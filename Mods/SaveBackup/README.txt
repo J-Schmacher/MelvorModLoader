@@ -16,14 +16,18 @@ INSTALL
 1. Open the game folder
    (Steam > right-click Melvor Idle 2 > Manage > Browse local files).
 2. Extract this zip there. The mod ends up in the "mods" folder:
-      mods\SaveBackup\SaveBackup.dll
+   - Windows: mods\SaveBackup\SaveBackup.dll
+   - macOS: mods/SaveBackup/SaveBackup.dll
 3. Start the game.
 
 
 HOW TO USE
 ----------
-Nothing to press. Every time the game starts, all save files are copied to
-   %APPDATA%\Games By Malcs\Melvor Idle 2\mod_save_backups\
+Nothing to press. Every time the game starts, all save files are copied to:
+
+- Windows: %APPDATA%\Games By Malcs\Melvor Idle 2\mod_save_backups\
+- macOS: ~/Library/Application Support/Games By Malcs/Melvor Idle 2/mod_save_backups/
+
 No new backup is made when nothing has changed since the last one.
 
 The window: open the loader's Mods menu (the Mods button in the top bar in game, or F1, which also works on the main
@@ -62,7 +66,12 @@ GOOD TO KNOW
 
 UNINSTALL
 ---------
-Delete the folder "mods\SaveBackup". Your backups stay where they are.
+Delete the folder:
+
+- Windows: mods\SaveBackup
+- macOS: mods/SaveBackup
+
+Your backups stay where they are.
 
 
 HELP AND UPDATES
