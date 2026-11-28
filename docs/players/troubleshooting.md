@@ -12,6 +12,10 @@ nav_order: 3
 
 ---
 
+> **macOS:** see [macOS help](install-macos#getting-help)
+> for external-launcher errors and the files to attach. The installation checks below
+> describe Windows.
+
 ## First: the log file
 
 The loader writes down everything it does in **`MelvorModLoader.log`**, in the game folder next to

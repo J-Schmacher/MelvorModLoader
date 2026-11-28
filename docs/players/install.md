@@ -1,11 +1,13 @@
 ---
-title: Installing
+title: Installing on Windows
 parent: For players
 nav_order: 1
 ---
 
-# Installing the loader and mods
+# Installing the loader and mods on Windows
 {: .no_toc }
+
+For macOS, follow [Installing on macOS](install-macos), including its Steam launch option.
 
 Five minutes, once. After that, adding a mod is one unzip.
 {: .fs-5 .fw-300 }

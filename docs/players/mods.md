@@ -74,9 +74,14 @@ several of its steps at once. A cheat.
 
 ## Save Backup
 
-Every time the game starts, all your save files are copied to a dated folder:
-`%APPDATA%\Games By Malcs\Melvor Idle 2\mod_save_backups`. The newest 20 are kept, and nothing is copied when
-nothing changed. Nothing to press.
+Every time the game starts, save files are copied to a dated folder under
+`mod_save_backups` in the game's user data directory:
+
+- Windows: `%APPDATA%\Games By Malcs\Melvor Idle 2\mod_save_backups`
+- macOS: `~/Library/Application Support/Games By Malcs/Melvor Idle 2/mod_save_backups`
+
+The newest 20 backups are kept, and nothing is copied when nothing changed.
+Nothing to press.
 
 [Download on Nexus Mods](https://www.nexusmods.com/melvoridle2/mods/6){: .btn .btn-primary }
 

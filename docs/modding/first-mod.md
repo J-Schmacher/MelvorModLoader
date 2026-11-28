@@ -22,8 +22,9 @@ the screen, and hides it when you press **F10**:
 
 ## 1. Check your tools
 
-You need the game with [Melvor Mod Loader installed](../players/install) (the green line appears when the game
-starts) and the **.NET 10 SDK**. Open a terminal (PowerShell or Command Prompt) and type:
+You need the game with Melvor Mod Loader installed ([Windows](../players/install) or [macOS](../players/install-macos))
+(the green line appears when the game starts) and the **.NET 10 SDK**. Open a terminal (PowerShell or Command
+Prompt on Windows, Terminal on macOS) and type:
 
 ```
 dotnet --version
@@ -35,8 +36,8 @@ open a new terminal.
 
 ## 2. Make a folder and a project file
 
-Make a folder for your mod anywhere outside the game, for example `Documents\MelvorMods\HelloMelvor`. In it,
-create a file named **`HelloMelvor.csproj`** with exactly this content:
+Make a folder for your mod anywhere outside the game, for example `Documents\MelvorMods\HelloMelvor` on Windows
+or `Documents/MelvorMods/HelloMelvor` on macOS. In it, create a file named **`HelloMelvor.csproj`** with this content:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -50,6 +51,8 @@ create a file named **`HelloMelvor.csproj`** with exactly this content:
 
     <!-- Where the game is installed. Change this if your Steam library is somewhere else. -->
     <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Melvor Idle 2</GameDir>
+    <GameData>$(GameDir)\data_GamesByMalcs.Melvor2_windows_x86_64</GameData>
+    <LoaderDir>$(GameDir)\data_MelvorModLoader_windows_x86_64</LoaderDir>
 
     <!-- Build straight into the game: mods\HelloMelvor\HelloMelvor.dll -->
     <OutputPath>$(GameDir)\mods\$(AssemblyName)\</OutputPath>
@@ -59,26 +62,37 @@ create a file named **`HelloMelvor.csproj`** with exactly this content:
   <ItemGroup>
     <!-- Compile against the loader, Godot and the game. Private=false: the game already has them. -->
     <Reference Include="MelvorModLoader">
-      <HintPath>$(GameDir)\data_MelvorModLoader_windows_x86_64\MelvorModLoader.dll</HintPath>
+      <HintPath>$(LoaderDir)\MelvorModLoader.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="GodotSharp">
-      <HintPath>$(GameDir)\data_GamesByMalcs.Melvor2_windows_x86_64\GodotSharp.dll</HintPath>
+      <HintPath>$(GameData)\GodotSharp.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="GamesByMalcs.Melvor2">
-      <HintPath>$(GameDir)\data_GamesByMalcs.Melvor2_windows_x86_64\GamesByMalcs.Melvor2.dll</HintPath>
+      <HintPath>$(GameData)\GamesByMalcs.Melvor2.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>
 </Project>
 ```
 
+The path settings above are for Windows. On macOS, replace the `GameDir`, `GameData` and `LoaderDir` lines with:
+
+```xml
+    <GameDir Condition="'$(GameDir)' == ''">$(HOME)/Library/Application Support/Steam/steamapps/common/Melvor Idle 2</GameDir>
+    <GameData>$(GameDir)/Melvor2.app/Contents/Resources/data_GamesByMalcs.Melvor2_macos_x86_64</GameData>
+    <LoaderDir>$(GameDir)/data_MelvorModLoader_macos/x86_64</LoaderDir>
+```
+
+Change `GameDir` if your Steam library is elsewhere. The rest of the project and C# code is shared.
+
 What it does, in plain words:
 
 - **`net10.0`**: the game runs on .NET 10, so your mod targets it too.
 - **`GameDir`**: where the game is. If your Steam library is elsewhere (say `D:\SteamLibrary`), change this
   line to that path.
+- **`GameData` and `LoaderDir`**: where the game and loader DLL references are found.
 - **`OutputPath`**: the build lands straight in the game's `mods` folder, so there is nothing to copy.
 - **The three references** let your code use the loader (`MelvorModLoader.dll`), the Godot engine
   (`GodotSharp.dll`) and the game itself (`GamesByMalcs.Melvor2.dll`). `Private=false` means "compile against
@@ -108,15 +122,14 @@ one of it and calls **`OnLoad`** once, when the game starts. `ctx` is your mod's
 
 ## 4. Build it
 
-Open a terminal **in your mod's folder** (in Windows 11: right-click the folder's empty space in Explorer,
-then **Open in Terminal**) and build:
+Open a terminal **in your mod's folder** (PowerShell or Command Prompt on Windows, Terminal on macOS) and build:
 
 ```
 dotnet build -c Release
 ```
 
 The last lines should say the build succeeded with 0 errors. Your mod is now in the game folder as
-`mods\HelloMelvor\HelloMelvor.dll`.
+`mods\HelloMelvor\HelloMelvor.dll` on Windows, or `mods/HelloMelvor/HelloMelvor.dll` on macOS.
 
 ## 5. See it run
 

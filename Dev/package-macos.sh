@@ -1,0 +1,65 @@
+#!/bin/bash
+# Build a folder with the game's layout, without installing or modifying the app.
+set -euo pipefail
+fail() { printf '%s\n' "$1" >&2; exit 1; }
+[ "$#" -ge 1 ] && [ "$#" -le 2 ] || fail 'Usage: Dev/package-macos.sh "<game folder>/Melvor2.app" [output directory]'
+[ "$(uname -s)" = Darwin ] || fail 'Build this package on macOS.'
+source_root="$(cd "$(dirname "$0")/.." && pwd -P)"
+app="$(cd "$1" && pwd -P)"
+[ -f "$app/Contents/Info.plist" ] || fail 'The game app was not found.'
+[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = com.gamesbymalcs.melvoridle2 ] || fail 'Select the Melvor Idle 2 game app.'
+for tool in dotnet clang codesign; do command -v "$tool" >/dev/null || fail "Install the developer tool: $tool"; done
+output="${2:-$source_root/dist}"
+mkdir -p "$output"
+output="$(cd "$output" && pwd -P)"
+case "$output/" in "$app/"*) fail 'Build output must be outside the game app.' ;; esac
+version=$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' "$source_root/Loader/MelvorModLoader.csproj" | head -n 1)
+[ -n "$version" ] || fail 'The loader version is missing.'
+name="MelvorModLoader-$version-macos"
+[ ! -L "$output/$name" ] || fail 'The output package is a symbolic link.'
+temporary=$(mktemp -d "$output/.build-macos.XXXXXX")
+trap 'rm -rf "$temporary"' EXIT
+package="$temporary/$name"
+data="$package/data_MelvorModLoader_macos"
+mkdir -p "$data"
+# The separate bootstrap has no Godot/game references and is AnyCPU.
+cp -R "$source_root/Loader" "$temporary/Loader"
+# Clean generated files that might exist in a developer's checkout.
+find "$temporary/Loader" -type d \( -name bin -o -name obj \) -prune -exec rm -rf {} +
+dotnet build "$temporary/Loader/MacOS/Bootstrap/MelvorModLoader.MacOS.csproj" -c Release -o "$temporary/bootstrap" --nologo -v q
+for architecture in arm64 x86_64; do
+  rid=osx-arm64; [ "$architecture" != x86_64 ] || rid=osx-x64
+  game_data="$app/Contents/Resources/data_GamesByMalcs.Melvor2_macos_$architecture"
+  [ -f "$game_data/GamesByMalcs.Melvor2.dll" ] && [ -f "$game_data/GodotSharp.dll" ] || fail "Missing game DLLs for $architecture"
+  folder="$data/$architecture"
+  mkdir -p "$folder"
+  dotnet build "$temporary/Loader/MelvorModLoader.csproj" -c Release -o "$temporary/managed-$architecture" \
+    -p:RuntimeIdentifier="$rid" -p:SelfContained=false -p:PlatformTarget=AnyCPU -p:PublishReadyToRun=false \
+    -p:GameData="$game_data" --nologo -v q
+  cp "$temporary/managed-$architecture/MelvorModLoader.dll" "$folder/"
+  cp "$temporary/bootstrap/MelvorModLoader.MacOS.dll" "$folder/"
+  clang -arch "$architecture" -mmacosx-version-min=14.0 -std=c11 -Wall -Wextra -Werror \
+    -fvisibility=hidden -dynamiclib -Wl,-install_name,@rpath/libmelvor_mod_loader.dylib \
+    -I "$source_root/Loader/MacOS/Native" "$source_root/Loader/MacOS/Native/bridge.c" \
+    -o "$folder/libmelvor_mod_loader.dylib"
+  codesign --force --sign - --timestamp=none "$folder/libmelvor_mod_loader.dylib"
+  codesign --verify --strict "$folder/libmelvor_mod_loader.dylib"
+done
+for file in melvor-mod-loader.sh uninstall-melvor-mod-loader.command; do
+  cp "$source_root/Loader/MacOS/$file" "$package/"
+done
+for file in melvor_mod_loader.gd melvor_mod_loader.gdextension user-config.awk; do
+  cp "$source_root/Loader/MacOS/$file" "$data/"
+done
+chmod 755 "$package/melvor-mod-loader.sh" "$package/uninstall-melvor-mod-loader.command"
+cp "$source_root/LICENSE" "$data/LICENSE.txt"
+cp "$source_root/Loader/MacOS/Native/LICENSE.Godot" "$data/GODOT-LICENSE.txt"
+cp "$source_root/Loader/MacOS/README.txt" "$package/README.txt"
+# Publish only this version; keep every other package and restore on failure.
+backup="$temporary/previous"
+if [ -d "$output/$name" ]; then mv "$output/$name" "$backup"; fi
+if ! mv "$package" "$output/$name"; then
+  [ ! -d "$backup" ] || mv "$backup" "$output/$name"
+  fail 'Could not publish the package; the previous package was restored.'
+fi
+printf '%s\n' "$output/$name"
