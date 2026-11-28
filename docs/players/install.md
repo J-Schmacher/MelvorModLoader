@@ -18,20 +18,21 @@ Five minutes, once. After that, adding a mod is one unzip.
 ## 1. Find the game folder
 
 In Steam: right-click **Melvor Idle 2** in your library, then **Manage → Browse local files**. A folder opens
-that contains `Melvor2.exe`. That is the game folder; everything below happens there.
+that contains `Melvor2.exe` (`Melvor2.app` for macOS). That is the game folder; everything below happens there.
 
 The usual place is:
 
-```
-C:\Program Files (x86)\Steam\steamapps\common\Melvor Idle 2
-```
+- Windows: `C:\Program Files (x86)\Steam\steamapps\common\Melvor Idle 2`
+- macOS: `~/Library/Application Support/Steam/steamapps/common/Melvor Idle 2`
 
 ## 2. Install Melvor Mod Loader
 
-1. Download **Melvor Mod Loader** from [Nexus Mods](https://www.nexusmods.com/melvoridle2/mods/2) (Files tab,
-   main file).
+1. Download **Melvor Mod Loader** from [Nexus Mods](https://www.nexusmods.com/melvoridle2/mods/2) (Files tab).
+   Choose the file for your platform.
 2. Close the game.
 3. Extract the zip **into the game folder**. When you are done, the folder looks like this:
+
+### Windows
 
 ```
 Melvor Idle 2\
@@ -46,6 +47,23 @@ Melvor Idle 2\
 > `override.cfg` must sit **right next to `Melvor2.exe`**, not in a sub-folder. Some unzip tools create an extra
 > folder named after the zip. If that happened, move the contents one level up.
 
+### macOS
+
+```
+Melvor Idle 2/
+  Melvor2.app                                 the game
+  melvor-mod-loader.sh                        NEW: starts the game with the loader
+  uninstall-melvor-mod-loader.command         NEW: removes the loader
+  data_MelvorModLoader_macos/                 NEW: the loader
+  README.txt                                  NEW: the loader's short manual
+```
+
+In Steam, open **Properties → General → Launch Options** for **Melvor Idle 2** and paste:
+
+```
+/bin/bash ./melvor-mod-loader.sh %command%
+```
+
 ## 3. Check that it works
 
 Start the game from Steam as usual. For about 15 seconds a small green line appears in the top-left corner:
@@ -53,7 +71,7 @@ Start the game from Steam as usual. For about 15 seconds a small green line appe
 ![The loader's line in the top-left corner of the game](../assets/img/loader-banner.png)
 
 The number at the end counts the mods it found (the picture was taken with 7 installed). Right now you will
-see `Melvor Mod Loader 0.1.3 - 0 mod`: the loader works and no mods are installed yet. That is the right
+see `Melvor Mod Loader 0.3.2 - 0 mod`: the loader works and no mods are installed yet. That is the right
 result at this point.
 
 No green line? See [When something goes wrong](troubleshooting).
@@ -81,14 +99,17 @@ Restart the game. The green line now counts your mods, for example `7 mod`.
 
 - **A mod:** close the game, extract the new zip over the old one, start the game. Your mod settings live in
   the mod's own folder and are kept.
-- **The loader:** the same. Extract the new zip over the old one.
+- **The loader:** the same. Extract the new zip over the old one. On macOS, keep the same Steam launch option.
 
 ## Removing
 
-- **One mod:** delete its folder in `mods`, for example `mods\CheatMenu`.
-- **Everything:** delete `override.cfg` and the folder `data_MelvorModLoader_windows_x86_64`. The game then
-  starts exactly as before. The `mods` folder and `MelvorModLoader.log` can stay or go; without the loader the
-  game ignores them.
+- **One mod:** delete its folder in `mods`, for example `mods\CheatMenu` (`mods/CheatMenu` for macOS).
+- **Everything on Windows:** delete `override.cfg` and the folder `data_MelvorModLoader_windows_x86_64`.
+- **Everything on macOS:** run `/bin/bash ./uninstall-melvor-mod-loader.command` in Terminal from the
+  game folder. Then remove the loader's Steam launch option.
+
+The game then starts exactly as before. The `mods` folder and `MelvorModLoader.log` can stay or go;
+without the loader the game ignores them. On macOS, the same applies to `MelvorModLoader-runtime.log`.
 
 {: .note }
 > **Your saves are safe either way.** The loader writes nothing into your save files. A mod that changes your
@@ -97,9 +118,11 @@ Restart the game. The green line now counts your mods, for example `7 mod`.
 
 ## Is it safe?
 
-- The loader and the mods on this wiki contain **no `.exe` and no script**: only `.dll` files and text.
+- **Windows:** The loader and the mods on this wiki contain **no `.exe` and no script**: only `.dll` files
+  and text. The loader folder includes Microsoft's .NET 10 runtime (MIT license), which the game engine
+  needs in order to start the loader. Those files are signed by Microsoft.
+- **macOS:** The loader includes a launch script and a removal command that use tools already included
+  with macOS. The loader uses the .NET runtime included with the game.
 - They are **open source**. Anyone can read the code and build it themselves:
   [github.com/falorfrozen-cmd/MelvorModLoader](https://github.com/falorfrozen-cmd/MelvorModLoader).
-- The loader folder includes Microsoft's .NET 10 runtime (MIT license), which the game engine needs in order
-  to start the loader. Those files are signed by Microsoft.
 - Nexus Mods scans every upload for viruses.
