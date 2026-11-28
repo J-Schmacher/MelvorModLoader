@@ -17,8 +17,13 @@ How to find your way in the game's code, and how to find out what your mod is do
 
 ## A decompiler: reading the game's code
 
-The game's code is in one file, `data_GamesByMalcs.Melvor2_windows_x86_64\GamesByMalcs.Melvor2.dll`. It is not
-obfuscated (apart from a few online-service classes), so a .NET decompiler turns it back into readable C#.
+The game's code is in `GamesByMalcs.Melvor2.dll`:
+
+- Windows: `data_GamesByMalcs.Melvor2_windows_x86_64\GamesByMalcs.Melvor2.dll` in the game folder.
+- macOS: `Melvor2.app/Contents/Resources/data_GamesByMalcs.Melvor2_macos_<cpu>/GamesByMalcs.Melvor2.dll`,
+  where `<cpu>` is `arm64` or `x86_64`.
+
+It is not obfuscated (apart from a few online-service classes), so a .NET decompiler turns it back into readable C#.
 
 - **[ILSpy](https://github.com/icsharpcode/ILSpy/releases)** is free and open source. Use a recent version:
   the game is built with .NET 10, and older ILSpy versions cannot read it.
@@ -57,6 +62,10 @@ rewritten on every start.
 - Log once, not every frame.
 - Watch the file while the game runs: in PowerShell,
   `Get-Content "...\Melvor Idle 2\MelvorModLoader.log" -Wait` shows new lines as they come.
+  On macOS, use `tail -f "<game folder>/MelvorModLoader.log"`.
+
+On macOS, `MelvorModLoader-runtime.log` beside the app also captures engine and bootstrap errors; its
+previous run is kept as `.previous`. The game folder means the folder beside the app, not its `Contents`.
 
 ## Looking around at runtime
 

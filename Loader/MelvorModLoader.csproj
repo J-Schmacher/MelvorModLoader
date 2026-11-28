@@ -25,6 +25,11 @@
     <GameData>..\..\data_GamesByMalcs.Melvor2_windows_x86_64</GameData>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="MacOS/**/*.cs" />
+    <Compile Remove="Bootstrap.MacOS.cs" Condition="'$(RuntimeIdentifier)' != 'osx-arm64' and '$(RuntimeIdentifier)' != 'osx-x64'" />
+    <Compile Remove="Entry.cs;Bootstrap.Windows.cs" Condition="'$(RuntimeIdentifier)' == 'osx-arm64' or '$(RuntimeIdentifier)' == 'osx-x64'" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Compile-time only: at runtime these are loaded from the game's own folder. -->
     <Reference Include="GodotSharp"><HintPath>$(GameData)\GodotSharp.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="GamesByMalcs.Melvor2"><HintPath>$(GameData)\GamesByMalcs.Melvor2.dll</HintPath><Private>false</Private></Reference>

@@ -1,0 +1,8 @@
+[configuration]
+entry_symbol="melvor_mod_loader_init"
+compatibility_minimum="4.7"
+reloadable=false
+
+[libraries]
+macos.arm64="./arm64/libmelvor_mod_loader.dylib"
+macos.x86_64="./x86_64/libmelvor_mod_loader.dylib"
