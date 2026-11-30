@@ -425,7 +425,7 @@
   "window.i_own_many_item": "I own this many of an item",
   "window.idle_action": "Idle action: {state}",
   "window.idle_action_above_also_runs": "ON: the idle action above also runs while the queue is paused, finished or not used at all,\nwhenever your character does nothing. Press Stop on it in the game and it waits until you start something yourself.\nOFF: it only runs while the queue runs and after the queue has finished.",
-  "window.if.currency": "you have at least",
+  "window.if.currency": "you have at least this much currency",
   "window.if.item": "the bank holds at least",
   "window.if.level": "a skill is at least level",
   "window.if.not_game": "(not in this game)",

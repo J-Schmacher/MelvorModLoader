@@ -302,8 +302,8 @@ turn comes and it does not hold, the step is not taken this round and the queue 
 the next one. For example, in one loop that makes every kind of bar: mine coal only if Mining
 is level 85+, so no coal is mined for Dragonite Bars before you can mine the ore.
   - Three kinds: "a skill is at least level" (every skill, and Agility's techniques), "the
-    bank holds at least" a number of an item, and "you have at least" an amount of gold or
-    Slayer Coins.
+    bank holds at least" a number of an item, and "you have at least this much currency" (gold or
+    Slayer Coins).
   - Next to it you see the number now and whether it holds ("now 61: not met").
   - It is looked at once, when the step's turn comes. A step that has started is never
     stopped by it, also when it waits for materials or you pause and start again.
@@ -396,8 +396,8 @@ currency, e.g. thieve until you have 10,000,000 gold, or fight slayer tasks unti
 50,000 Slayer Coins.
   - It reads the wallet, so all of it counts: what the step earns, sales, and what you had
     before. Already there when the step's turn comes: the step is done at once.
-  - It also works as an "or" goal, as "only if" ("you have at least", e.g. take a step
-    only if you have 1,000,000+ gold) and in "Stop the whole queue when".
+  - It also works as an "or" goal, as "only if" ("you have at least this much currency", e.g.
+    take a step only if you have 1,000,000+ gold) and in "Stop the whole queue when".
   - Side by side, a step whose "only if" is about gold or Slayer Coins does not wait for an
     earlier step: money comes from too many places to tell which step brings it.
 

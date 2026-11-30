@@ -455,7 +455,7 @@ public sealed class QueueWindow
         _ifRow.AddChild(_ifBox);
         _ifKind.AddItem(Lang.T("window.if.level", "a skill is at least level"), (int)Until.Level);
         _ifKind.AddItem(Lang.T("window.if.item", "the bank holds at least"), (int)Until.Item);
-        _ifKind.AddItem(Lang.T("window.if.currency", "you have at least"), (int)Until.Currency);
+        _ifKind.AddItem(Lang.T("window.if.currency", "you have at least this much currency"), (int)Until.Currency);
         _ifKind.Select(0);
         _ifKind.ItemSelected += _ => IfShown();
         _ifRow.AddChild(_ifKind);
