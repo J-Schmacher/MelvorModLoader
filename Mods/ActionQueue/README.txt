@@ -525,6 +525,15 @@ GOOD TO KNOW
   used up, it takes a trap the bank holds by itself. A plan counts the traps a hunt uses
   up and adds a step that makes them first (Fur Camo Hat: make the traps, hunt the fur,
   craft the hat).
+- Hunting trap and bait: a hunt step has a trap list and, for an animal that takes bait, a
+  bait list next to it. "Trap as set" and "Bait as set" leave the Hunting page as it is.
+  A trap picked there is the only one the step uses: it is skipped when the bank has none,
+  and ends ("done: out of ...") when they run out, instead of the game swapping to another
+  trap. "No trap" hunts without one, where the game allows it. "Bait: on" skips the step
+  when the bank has no bait for it and ends it when the bait runs out, instead of hunting on
+  without; "Bait: off" hunts without bait. When an earlier step makes the trap or bait, the
+  step waits for it. The choices are set on the Hunting page when the step starts, stay in
+  saved queues and share codes, and show in the step's name.
 - Agility needs a path chosen on the skill's own page first.
 - The queue is remembered per character in "queue.json" next to the mod.
 - With side by side switched off, the Multitask mod keeps what you were doing before

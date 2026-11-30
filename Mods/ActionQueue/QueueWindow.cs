@@ -119,6 +119,11 @@ public sealed class QueueWindow
     /// <summary>A recipe's other way of making for this step (Smithing's Sacrificial Anvil); shown only where the game offers one.</summary>
     readonly CheckBox _mode = new() { Visible = false };
     string _modeId = "";
+    /// <summary>A hunt's trap and bait for this step; shown only for a hunt. The trap list's ids: null as the game has
+    /// it, "" without a trap, else a trap; the bait list's: null as the game has it, true, false.</summary>
+    readonly OptionButton _trapPick = new() { Visible = false }, _baitPick = new() { Visible = false };
+    readonly List<string?> _trapIds = new();
+    static readonly bool?[] s_baitChoices = { null, true, false };
     readonly Label _untilLabel = Style.Label(Lang.T("window.label.until", "until"), Style.Text);
     /// <summary>The Do row asks how many to keep (a sale, an equip stack): for tests, which must not read the label's words.</summary>
     bool _keepShown;
@@ -323,6 +328,7 @@ public sealed class QueueWindow
             if (Pseudo) { UntilChanged(); return; }
             if (Kind == Until.ItemLeft) SuggestFood(); else SuggestItem();
             ShowMode();
+            ShowHunt();
             FillEvents();
             FillTasks();
             CapNodes(_amount, _nodePick, Kind);
@@ -335,6 +341,10 @@ public sealed class QueueWindow
         what.AddChild(_target.Control);
         _mode.TooltipText = Lang.T("window.tick_step_makes_recipe_other", "Tick it and this step makes the recipe this other way (as the switch under the recipe on the skill's page);\nuntick it and the step makes it the normal way. The queue sets the game's switch when the step starts.");
         what.AddChild(_mode);
+        _trapPick.TooltipText = Lang.T("window.trap_tooltip", "The trap this hunt uses. With one trap picked the step uses only that one: it is skipped when the bank has none\nand ends when they run out. \"Trap as set\" keeps the Hunting page's choice (or takes one the bank holds).");
+        _baitPick.TooltipText = Lang.T("window.bait_tooltip", "Whether this hunt uses the animal's bait. \"Bait on\" skips the step when the bank has none and ends it when the bait runs out;\n\"Bait as set\" keeps the box on the Hunting page as it is.");
+        what.AddChild(_trapPick);
+        what.AddChild(_baitPick);
         Button useNow = _useNow = MakeButton(Lang.T("window.use_what_i_am_doing", "Use what I am doing now"), UseCurrent);
         useNow.TooltipText = Lang.T("window.fills_skill_action_your_character", "Fills in the skill and the action your character is performing right now.");
         what.AddChild(useNow);
@@ -1910,6 +1920,7 @@ public sealed class QueueWindow
         List<PickEntry<Target>> entries = Catalog.For(_game, entity, action, select);
         _target.SetEntries(entries, KeyIn(entries, select) ?? entries.FirstOrDefault(e => !e.Muted)?.Key ?? entries.FirstOrDefault()?.Key);
         ShowMode();
+        ShowHunt();
         FillEvents();
         FillTasks();
         if (!suggest) return;
@@ -1964,6 +1975,41 @@ public sealed class QueueWindow
         _mode.Text = modes[0].Name;
         _mode.ButtonPressed = Targets.ModeOf(_skills[_skillPick.Selected].Action, _target.Selected!.Value.Id) == _modeId;
     }
+
+    /// <summary>The hunt's trap and bait lists: shown only for an animal, with "as set" chosen.</summary>
+    void ShowHunt()
+    {
+        _trapPick.Clear();
+        _trapIds.Clear();
+        _baitPick.Clear();
+        bool hunt = !Pseudo && _skillPick.Selected >= 0 && _skillPick.Selected < _skills.Count && _target.Selected is { } chosen
+            && _skills[_skillPick.Selected].Action is GamesByMalcs.Melvor2.Entities.Hunting.HuntingActionComponent;
+        _trapPick.Visible = _baitPick.Visible = false;
+        if (!hunt) return;
+        ActionComponent action = _skills[_skillPick.Selected].Action;
+        string id = _target.Selected!.Value.Id;
+        var (traps, trapless) = Targets.TrapChoices(action, id);
+        _trapPick.AddItem(Lang.T("window.trap_as_set", "Trap as set"));
+        _trapIds.Add(null);
+        foreach (var (trapId, name) in traps) { _trapPick.AddItem(name); _trapIds.Add(trapId); }
+        if (trapless) { _trapPick.AddItem(Lang.T("window.no_trap", "No trap")); _trapIds.Add(""); }
+        _trapPick.Select(0);
+        _trapPick.Visible = traps.Count > 0 || trapless;
+        if (Targets.BaitName(action, id) is { } bait)
+        {
+            _baitPick.AddItem(Lang.T("window.bait_as_set", "Bait as set"));
+            _baitPick.AddItem(Lang.F("window.bait_on", "{bait}: on", ("bait", bait)));
+            _baitPick.AddItem(Lang.F("window.bait_off", "{bait}: off", ("bait", bait)));
+            _baitPick.Select(0);
+            _baitPick.Visible = true;
+        }
+    }
+
+    /// <summary>For tests: the hunt's trap and bait lists as shown (null when hidden), and choosing in them as a click does.</summary>
+    public string? TrapShown => _trapPick.Visible ? _trapPick.GetItemText(_trapPick.Selected) : null;
+    public string? BaitShown => _baitPick.Visible ? _baitPick.GetItemText(_baitPick.Selected) : null;
+    public void PickTrap(int index) => _trapPick.Select(index);
+    public void PickBait(int index) => _baitPick.Select(index);
 
     /// <summary>For tests: the way-of-making box (null when it is hidden), and ticking it as a click does.</summary>
     public string? ModeShown => _mode.Visible ? $"{_mode.Text}: {(_mode.ButtonPressed ? "on" : "off")}" : null;
@@ -2283,6 +2329,7 @@ public sealed class QueueWindow
         _target.Control.Visible = !selling;
         _useNow.Visible = _untilPick.Visible = !pseudo;
         ShowMode();
+        ShowHunt();
         _nodePick.Visible = _eventPick.Visible = false;
         _taskPick.Control.Visible = false;
         _toolPick.Control.Visible = false;
@@ -2729,6 +2776,16 @@ public sealed class QueueWindow
             step.Mode = _mode.ButtonPressed ? _modeId : "";
             if (_mode.ButtonPressed) step.Name += $" ({_mode.Text})";
         }
+        if (_trapPick.Visible && _trapPick.Selected > 0)
+        {
+            step.Mode = _trapIds[_trapPick.Selected];
+            step.Name += $" ({_trapPick.GetItemText(_trapPick.Selected)})";
+        }
+        if (_baitPick.Visible && _baitPick.Selected > 0)
+        {
+            step.Bait = s_baitChoices[_baitPick.Selected];
+            step.Name += $" ({_baitPick.GetItemText(_baitPick.Selected)})";
+        }
         if (!ReadGoal(step.Until, step.Amount, _item, _levelPick, _nodePick, _eventPick, _taskPick, _toolPick, out Goal main)) return;
         step.Subject = main.Subject;
         step.SubjectName = main.SubjectName;
@@ -2893,6 +2950,8 @@ public sealed class QueueWindow
         }
         if (_lanePick.Visible) _lanePick.Select(Math.Clamp(s.Lane, 1, _lanePick.ItemCount) - 1);
         if (_mode.Visible) _mode.ButtonPressed = !string.IsNullOrEmpty(s.Mode);
+        if (_trapPick.Visible) _trapPick.Select(Math.Max(0, _trapIds.IndexOf(s.Mode)));
+        if (_baitPick.Visible) _baitPick.Select(Math.Max(0, Array.IndexOf(s_baitChoices, s.Bait)));
         LoadIf(s);   // (0.19.0: for every kind of step, Sell, Equip and go-to too)
         _editing = s;
         _addButton.Text = Lang.F("window.save_step", "Save step {number}", ("number", index + 1));

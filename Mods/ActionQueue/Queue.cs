@@ -92,9 +92,19 @@ public sealed class Step : IGoal
     /// <summary>The lane (1..MaxLanes): with steps in more than one lane, every lane does its own steps in order, side by side.</summary>
     public int Lane { get; set; } = 1;
     /// <summary>A recipe's other way of making for this step (Smithing's Sacrificial Anvil): its id to switch it on
-    /// when the step starts, "" to switch it off, null (older steps) to leave the game's switch as it is.</summary>
+    /// when the step starts, "" to switch it off, null (older steps) to leave the game's switch as it is.
+    /// For a hunt the same field holds its trap: an item id to use only that trap, "" to hunt without one, null to
+    /// leave it to the game (and to a trap the bank holds).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Mode { get; set; }
+
+    /// <summary>A hunt's bait: true to use the animal's bait (the step is over when there is none), false not to,
+    /// null (older steps) to leave the game's box as it is.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Bait { get; set; }
+
+    /// <summary>What the step does, with a hunt's own trap and bait (only a hunt reads them).</summary>
+    [JsonIgnore] public Target Target => new(TargetId, Name, Extra) { Trap = Mode, Bait = Bait };
 
     /// <summary>A second goal: the step is also over when this one is reached (null: only the goal above).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -1371,12 +1381,12 @@ public static class Queue
     static Step Copy(Step s) => new()
     {
         Entity = s.Entity, TargetId = s.TargetId, Extra = s.Extra, Name = s.Name,
-        Until = s.Until, Amount = s.Amount, Subject = s.Subject, SubjectName = s.SubjectName, Lane = s.Lane, Mode = s.Mode, Or = s.Or?.Copy(),
+        Until = s.Until, Amount = s.Amount, Subject = s.Subject, SubjectName = s.SubjectName, Lane = s.Lane, Mode = s.Mode, Bait = s.Bait, Or = s.Or?.Copy(),
         More = s.More is { Count: > 0 } ? s.More.Select(g => g.Copy()).ToList() : null, If = s.If?.Copy(),
     };
 
     static bool Same(Step a, Step b) => a.Entity == b.Entity && a.TargetId == b.TargetId && a.Extra == b.Extra
-        && a.Until == b.Until && a.Amount == b.Amount && a.Subject == b.Subject && LaneOf(a) == LaneOf(b) && a.Mode == b.Mode
+        && a.Until == b.Until && a.Amount == b.Amount && a.Subject == b.Subject && LaneOf(a) == LaneOf(b) && a.Mode == b.Mode && a.Bait == b.Bait
         && (a.Or == null ? b.Or == null : a.Or.SameAs(b.Or)) && (a.If == null ? b.If == null : a.If.SameAs(b.If))
         && (a.More?.Count ?? 0) == (b.More?.Count ?? 0) && Enumerable.Range(0, a.More?.Count ?? 0).All(i => a.More![i].SameAs(b.More![i]));
 
@@ -1938,7 +1948,7 @@ public static class Queue
         if (uses.Count > 0)
             foreach (Step step in Steps.Where(s => s.Run != RunState.Done))
                 if (Targets.Find(game, step.Entity) is { } stepAction
-                    && Targets.Ingredients(stepAction, new Target(step.TargetId, step.Name, step.Extra)).Overlaps(uses))
+                    && Targets.Ingredients(stepAction, step.Target).Overlaps(uses))
                     return Lang.T("queue.not_now_would_use_up", "not now: it would use up what a step of the queue needs");
         int free = FreeSlots(game) + (s_idleOwned && doing ? 1 : 0);
         if (free <= 0) return Lang.T("queue.not_now_no_free_slot", "not now: no free slot (switch on a Multitask slot for it)");
@@ -2308,12 +2318,13 @@ public static class Queue
         if (step.Run == RunState.Waiting && s_clock < step.RetryAt) return;
         step.RetryAt = s_clock + RetrySeconds;
 
-        var target = new Target(step.TargetId, step.Name, step.Extra);
+        Target target = step.Target;
         // The character already does just this (the player's half-made potion, a hunt under way, the same fight or
         // dungeon): the step takes it over as it runs. Starting it again would stop it first and throw away the progress
         // of the action under way (a Nexus report, 30 Nov). A step with its own way of making (the Sacrificial Anvil
         // switch) takes over only when that way is the one set now.
-        if (Targets.IsDoing(action, target) && (step.Mode == null || Targets.ModeOf(action, target.Id) == step.Mode))
+        if (Targets.IsDoing(action, target) && (step.Mode == null || Targets.ModeOf(action, target.Id) == step.Mode)
+            && (step.Bait == null || Targets.UsesBait(action, target.Id) == step.Bait))
         {
             if (s_idleOwned && Idle?.Entity == step.Entity) s_idleOwned = false;   // (the idle action's skill is the step's now)
             NowRunning(game, step, action, "took over what was already running");
@@ -2805,7 +2816,7 @@ public static class Queue
         if (action == null) { End(step, StepStatus.Skipped, Lang.T("queue.skipped_skill_not_game", "skipped: this skill is not in the game")); return; }
         // Fights waiting offline: a fight step is looked at again when the game is back; the time it fights meanwhile still counts (Time column, "for N minutes").
         if (HandsOff(action)) { if (StepDoing(action, step)) step.Seconds += seconds; return; }
-        var wanted = new Target(step.TargetId, step.Name, step.Extra);
+        Target wanted = step.Target;
         Target? now = Targets.Current(action);
         if (now == null)
         {
@@ -2891,6 +2902,15 @@ public static class Queue
             string done = DoneText(game, step);   // (before the stop: the count it read is the one that ended it)
             if (!action.TryStop()) action.TryStop(force: true);
             End(step, StepStatus.Done, done);
+            return;
+        }
+        // A hunt whose own trap or bait has run out: the game would swap to another trap or hunt on without bait, so
+        // the step ends there (or waits, when an earlier step is still making more).
+        if (Targets.HuntRunOut(action, wanted) is { } runOut)
+        {
+            if (!action.TryStop()) action.TryStop(force: true);
+            if (MoreComing(game, step, action, wanted)) { step.Pile = 0; step.GrewAt = s_clock; Wait(step, WaitingText(step)); }
+            else End(step, StepStatus.Done, Lang.F("state.done_because", "done: {why}", ("why", runOut)));
             return;
         }
         // A fight the player can no longer take part in (no ammo left for the weapon, not enough runes for the spell)
