@@ -59,7 +59,7 @@ columns' widths; a double-click on one puts the normal widths back. All of it is
      Astrology has two more goals (see ASTROLOGY). Every skill also has "a mastery task
      is complete" (see MASTERY TASKS). A fight, Thieving and Agility also have "the food
      runs out" (see FOOD). A skill that uses up potions or oven mitts also has "a toolbelt
-     item runs out" (see TOOLBELT). "I have this much gold or Slayer Coins" waits for your
+     item runs out" (see TOOLBELT). "I have this much currency" waits for your
      wallet (see GOLD AND SLAYER COINS).
   2b. Tick "or" to give the step a second goal: a row "or until ..." appears. "+ or" at
      the end of that row adds another one, up to four goals on a step, and "-" takes the
@@ -391,7 +391,7 @@ It is a setting of the character, like the idle action, not part of a saved queu
 
 GOLD AND SLAYER COINS
 ---------------------
-"I have this much gold or Slayer Coins" is a goal like the others: pick the amount and the
+"I have this much currency" is a goal like the others: pick the amount and the
 currency, e.g. thieve until you have 10,000,000 gold, or fight slayer tasks until you have
 50,000 Slayer Coins.
   - It reads the wallet, so all of it counts: what the step earns, sales, and what you had
@@ -416,7 +416,7 @@ then takes over (or the saved queue under "When the queue ends, go on with").
   - "I own this many of an item": e.g. thieve, fish and cook round after round until 1
     Bandit Gloves is in the bank, then stop.
   - "a skill reaches this level", "only this many of an item are left", "a mastery task is
-    complete" (see MASTERY TASKS), "I have this much gold or Slayer Coins" (see GOLD AND
+    complete" (see MASTERY TASKS), "I have this much currency" (see GOLD AND
     SLAYER COINS).
   - "never: the steps decide" switches it off (the queue ends when its steps are done, as
     before).

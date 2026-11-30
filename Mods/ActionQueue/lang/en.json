@@ -390,7 +390,7 @@
   },
   "window.copy_share_code": "Copy share code",
   "window.costs": "  Costs {money}.",
-  "window.currency_goal": "I have this much gold or Slayer Coins",
+  "window.currency_goal": "I have this much currency",
   "window.delete": "Delete",
   "window.do_then_then": "Do this, then that, then that.",
   "window.does_not_eat_food_game": " {skill} does not eat food in this game: pick the skill for it.",

@@ -20,7 +20,7 @@ public sealed class QueueWindow
         Lang.T("window.only_many_item_left", "only this many of an item are left"), Lang.T("window.i_make_many_more_item", "I make this many more of an item"), Lang.T("window.has_been_done_many_times", "it has been done this many times"),
         Lang.T("window.has_used_up_many_item", "it has used up this many of an item"), Lang.T("window.node_unlocks_constellation_earned", "node unlocks of this constellation are earned"),
         Lang.T("window.astrology_event_has_been_seen", "an astrology event has been seen this many times"), Lang.T("window.mastery_task_complete", "a mastery task is complete"), Lang.T("window.food_runs_out", "the food runs out"),
-        Lang.T("window.tool_runs_out", "a toolbelt item runs out"), Lang.T("window.currency_goal", "I have this much gold or Slayer Coins"),
+        Lang.T("window.tool_runs_out", "a toolbelt item runs out"), Lang.T("window.currency_goal", "I have this much currency"),
     };
 
     /// <summary>One theme for the window and for the popups of its pick lists (a popup is a window of its own).</summary>
@@ -588,7 +588,7 @@ public sealed class QueueWindow
         _stopPick.AddItem(Lang.T("window.skill_reaches_level", "a skill reaches this level"), (int)Until.Level);
         _stopPick.AddItem(Lang.T("window.only_many_item_left", "only this many of an item are left"), (int)Until.ItemLeft);
         _stopPick.AddItem(Lang.T("window.mastery_task_complete", "a mastery task is complete"), (int)Until.Mastery);
-        _stopPick.AddItem(Lang.T("window.currency_goal", "I have this much gold or Slayer Coins"), (int)Until.Currency);
+        _stopPick.AddItem(Lang.T("window.currency_goal", "I have this much currency"), (int)Until.Currency);
         _stopPick.ItemSelected += _ => { if (_syncing) return; StopKindShown(fresh: true); ApplyStop(fresh: true); };
         stopRow.AddChild(_stopPick);
         _stopAmount.ValueChanged += _ => { if (!_syncing) ApplyStop(); };
