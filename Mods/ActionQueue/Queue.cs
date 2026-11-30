@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Components.Actions;
+using GamesByMalcs.Melvor2.Data.Currencies;
 using GamesByMalcs.Melvor2.Data.Items;
 using GamesByMalcs.Melvor2.Entities;
 using GamesByMalcs.Melvor2.Entities.Bank;
@@ -26,7 +27,7 @@ using GamesByMalcs.Melvor2.Entities.Astrology;
 namespace ActionQueue;
 
 /// <summary>When a step is over.</summary>
-public enum Until { Stops, Item, Level, Minutes, ItemLeft, Made, Times, Spent, Nodes, Event, Mastery, FoodRunsOut, ToolRunsOut }   // new kinds go at the end: saved queues store the number
+public enum Until { Stops, Item, Level, Minutes, ItemLeft, Made, Times, Spent, Nodes, Event, Mastery, FoodRunsOut, ToolRunsOut, Currency }   // new kinds go at the end: saved queues store the number
 
 /// <summary>
 /// One goal of a step and what it counts from. A step is a goal itself; <see cref="Step.Or"/> is its second one.
@@ -87,7 +88,7 @@ public sealed class Step : IGoal
     public string Name { get; set; } = "";        // "Woodcutting: Oak Tree"
     public Until Until { get; set; }
     public double Amount { get; set; }
-    public string Subject { get; set; } = "";     // item id (Until.Item), skill name (Until.Level) or mastery task id (Until.Mastery)
+    public string Subject { get; set; } = "";     // item id (Until.Item), skill name (Until.Level), mastery task id (Until.Mastery) or currency id (Until.Currency)
     public string SubjectName { get; set; } = "";
     /// <summary>The lane (1..MaxLanes): with steps in more than one lane, every lane does its own steps in order, side by side.</summary>
     public int Lane { get; set; } = 1;
@@ -238,6 +239,7 @@ public sealed class Step : IGoal
         Until.Mastery => Lang.F("goal.mastery", "until the mastery task \"{task}\" is complete", ("task", Mastery.NameOf(subject, subjectName))),
         Until.FoodRunsOut => Lang.T("goal.food_runs_out", "until the food runs out"),
         Until.ToolRunsOut => Lang.F("goal.tool_runs_out", "until no {item} is left in the toolbelt", ("item", subjectName)),
+        Until.Currency => Lang.F("goal.currency", "until you have {amount:N0} {currency}", ("amount", amount), ("currency", subjectName)),
         _ => Lang.T("goal.stops_by_itself", "until it stops by itself"),
     };
 
@@ -497,7 +499,7 @@ public static class Queue
     public static string Then { get; private set; } = "";
 
     /// <summary>The kinds of goal the queue's own stop can be.</summary>
-    public static bool StopKind(Until until) => until is Until.Item or Until.Level or Until.ItemLeft or Until.Mastery;
+    public static bool StopKind(Until until) => until is Until.Item or Until.Level or Until.ItemLeft or Until.Mastery or Until.Currency;
 
     /// <summary>The highest level the queue's stop can wait for (the window's number box goes up to it too).</summary>
     public const int MaxStopLevel = 200;
@@ -514,14 +516,17 @@ public static class Queue
 
     /// <summary>A step's "only if" read from a file, a saved queue or a share code (0.19.0): kept only when it makes sense.</summary>
     public static Goal? CleanIf(Goal? goal) =>
-        goal is { Until: Until.Level or Until.Item } && !string.IsNullOrWhiteSpace(goal.Subject) && !double.IsNaN(goal.Amount) && !double.IsInfinity(goal.Amount)
+        goal is { Until: Until.Level or Until.Item or Until.Currency } && !string.IsNullOrWhiteSpace(goal.Subject) && !double.IsNaN(goal.Amount) && !double.IsInfinity(goal.Amount)
             && goal.Amount >= 1 && goal.Amount <= (goal.Until == Until.Level ? MaxStopLevel : MaxStopAmount)
             ? new Goal { Until = goal.Until, Amount = Math.Floor(goal.Amount), Subject = goal.Subject, SubjectName = goal.SubjectName ?? "" } : null;
 
     /// <summary>A step's "only if" in words ("Mining is level 85+", "the bank holds 250+ Dragonite Ore").</summary>
-    public static string IfText(Goal g) => g.Until == Until.Level
-        ? Lang.F("if.level", "{skill} is level {amount:0}+", ("skill", Techniques.NameFor(g.Subject, g.SubjectName)), ("amount", g.Amount))
-        : Lang.F("if.item", "the bank holds {amount:N0}+ {item}", ("amount", g.Amount), ("item", g.SubjectName));
+    public static string IfText(Goal g) => g.Until switch
+    {
+        Until.Level => Lang.F("if.level", "{skill} is level {amount:0}+", ("skill", Techniques.NameFor(g.Subject, g.SubjectName)), ("amount", g.Amount)),
+        Until.Currency => Lang.F("if.currency", "you have {amount:N0}+ {currency}", ("amount", g.Amount), ("currency", g.SubjectName)),
+        _ => Lang.F("if.item", "the bank holds {amount:N0}+ {item}", ("amount", g.Amount), ("item", g.SubjectName)),
+    };
 
     /// <summary>
     /// Offline the stop was reached while a fight step was at it, and fights wait for the game (the fight's music could
@@ -537,6 +542,7 @@ public static class Queue
         Until.Level => Lang.F("queue.reaches_level", "{subjectName} reaches level {amount:0}", ("subjectName", Techniques.NameFor(g.Subject, g.SubjectName)), ("amount", g.Amount)),
         Until.ItemLeft => g.Amount <= 0 ? Lang.F("queue.no_left_bank", "no {subjectName} is left in the bank", ("subjectName", g.SubjectName)) : Lang.F("queue.only_left_bank", "only {amount:N0} {subjectName} are left in the bank", ("amount", g.Amount), ("subjectName", g.SubjectName)),
         Until.Mastery => Lang.F("queue.mastery_task_complete", "the mastery task \"{task}\" is complete", ("task", Mastery.NameOf(g.Subject, g.SubjectName))),
+        Until.Currency => Lang.F("queue.you_have_currency", "you have {amount:N0} {currency}", ("amount", g.Amount), ("currency", g.SubjectName)),
         _ => g.Text,
     };
 
@@ -580,6 +586,7 @@ public static class Queue
         Until.ItemLeft => Owned(game, g) <= g.Amount,
         Until.Level => LevelReached(game, g),
         Until.Mastery => Mastery.Find(g.Subject) is { Done: true },
+        Until.Currency => Money(game, g) >= g.Amount,
         _ => false,
     };
 
@@ -1485,6 +1492,7 @@ public static class Queue
             {
                 if (Goals(step).Any(g => g.Until == Until.Mastery && Mastery.Find(g.Subject) == null)) continue;   // a mastery task it does not have
                 if (Goals(step).Any(g => g.Until == Until.Level && Techniques.Is(g.Subject) && Techniques.Find(s_game, g.Subject) == null)) continue;   // a technique it does not have
+                if (Goals(step).Any(g => g.Until == Until.Currency && CurrencyOf(s_game, g.Subject) == null)) continue;   // a currency it does not have
                 if (step.If is { } condition && IfMissing(s_game, condition)) continue;   // an "only if" for something it does not have (0.19.0)
                 if (step.IsSell) { if (ItemOf(s_game, step.TargetId) != null) known++; continue; }
                 if (step.IsSwitch) { known++; continue; }   // (a name: checked when its turn comes)
@@ -1511,6 +1519,7 @@ public static class Queue
                 Until.Level => Techniques.Is(kept.Subject) ? Techniques.Find(s_game, kept.Subject) == null
                     : !s_game.LeveledEntities.Any(s => s.DisplayName.Text == kept.Subject),
                 Until.Mastery => Mastery.Find(kept.Subject) == null,
+                Until.Currency => CurrencyOf(s_game, kept.Subject) == null,
                 _ => ItemOf(s_game, kept.Subject) == null,
             };
             stopNote = s_presets[unique].StopAtEnd
@@ -2206,13 +2215,21 @@ public static class Queue
         return false;
     }
 
-    /// <summary>An "only if" whose skill, technique or item this game does not have (a code from another version).</summary>
-    static bool IfMissing(Game game, Goal g) => g.Until == Until.Level
-        ? Techniques.Is(g.Subject) ? Techniques.Find(game, g.Subject) == null : !game.LeveledEntities.Any(s => s.DisplayName.Text == g.Subject)
-        : ItemOf(game, g.Subject) == null;
+    /// <summary>An "only if" whose skill, technique, item or currency this game does not have (a code from another version).</summary>
+    static bool IfMissing(Game game, Goal g) => g.Until switch
+    {
+        Until.Level => Techniques.Is(g.Subject) ? Techniques.Find(game, g.Subject) == null : !game.LeveledEntities.Any(s => s.DisplayName.Text == g.Subject),
+        Until.Currency => CurrencyOf(game, g.Subject) == null,
+        _ => ItemOf(game, g.Subject) == null,
+    };
 
-    /// <summary>What an "only if" reads now: the level (the real one: a technique's cap does not count) or the bank's count.</summary>
-    static int IfNow(Game game, Goal g) => g.Until == Until.Level ? Level(game, g) : Owned(game, g);
+    /// <summary>What an "only if" reads now: the level (the real one: a technique's cap does not count), the bank's count or the wallet's.</summary>
+    static int IfNow(Game game, Goal g) => g.Until switch
+    {
+        Until.Level => Level(game, g),
+        Until.Currency => (int)Math.Min(int.MaxValue, Money(game, g)),
+        _ => Owned(game, g),
+    };
 
     /// <summary>For the window: what an "only if" reads right now (-1: no character, or not in this game).</summary>
     internal static int IfNowShown(Goal g) => s_game == null || IfMissing(s_game, g) ? -1 : IfNow(s_game, g);
@@ -2228,6 +2245,7 @@ public static class Queue
         {
             ActionComponent? action = Targets.Find(game, step.Entity);
             if (action == null) return false;
+            if (g.Until == Until.Currency) return false;   // (money comes from many places: never waited for)
             if (g.Until == Until.Level)
                 return Techniques.Is(g.Subject) ? step.Entity == Techniques.AgilityId : action.Entity.DisplayName.Text == g.Subject;
             return Targets.Product(action, new Target(step.TargetId, step.Name, step.Extra))?.Id == g.Subject;
@@ -2297,6 +2315,7 @@ public static class Queue
                 Until.ItemLeft => Lang.F("queue.done_already_only_left_nothing", "done: already only {owned:N0} {subjectName} left, nothing to do", ("owned", Owned(game, already)), ("subjectName", already.SubjectName)),
                 Until.Nodes => Lang.F("queue.done_node_unlocks_already_earned", "done: {nodes:N0} {subjectName} node unlocks are already earned (of {mostNodes:N0}), nothing to do", ("nodes", Nodes(game, step, already)), ("subjectName", already.SubjectName), ("mostNodes", MostNodes(game, step.TargetId, already.Subject == "major"))),
                 Until.Mastery => Lang.T("queue.done_mastery_task_already_complete", "done: that mastery task is already complete, nothing to do"),
+                Until.Currency => Lang.F("queue.done_already_have_currency", "done: you already have {owned:N0} {currency}, nothing to do", ("owned", Money(game, already)), ("currency", already.SubjectName)),
                 Until.FoodRunsOut => FoodSlot(game, step.Entity)?.SelectedFood?.Item is { } food
                     ? Lang.F("queue.done_no_left_bank_food", "done: no {food} left in the bank (its food), nothing to do", ("food", food.DisplayName.GetPluralText(2)))
                     : Lang.T("queue.done_no_food_selected_nothing", "done: no food is selected for it, nothing to do"),
@@ -2987,6 +3006,24 @@ public static class Queue
     static int Owned(Game game, IGoal g) =>
         ItemOf(game, g.Subject) is { } item ? Bank(game)?.Inventory.GetQuantity(item) ?? 0 : 0;
 
+    /// <summary>The currency with this id (gold, Slayer Coins), or null when this game has none.</summary>
+    static Currency? CurrencyOf(Game game, string id)
+    {
+        try { return id != "" && game.Data.TryGetObject(id, out Currency? currency) ? currency : null; }
+        catch (Exception) { return null; }
+    }
+
+    /// <summary>How much of a currency goal's currency the wallet holds.</summary>
+    static long Money(Game game, IGoal g) =>
+        CurrencyOf(game, g.Subject) is { } currency ? Bank(game)?.Wallet.GetQuantity(currency) ?? 0 : 0;
+
+    /// <summary>For the window: the game's currencies (id and name), gold first.</summary>
+    public static List<(string Id, string Name)> Currencies(Game game)
+    {
+        try { return game.Data.GetDataRegistryOutput<Currency>().GetAllObjects().OrderBy(c => c.Id == CurrencyIds.GoldPieces ? 0 : 1).ThenBy(c => c.DisplayPriority).Select(c => (c.Id, c.DisplayName.Text)).ToList(); }
+        catch (Exception) { return new List<(string, string)>(); }
+    }
+
     static long Gained(IGoal g) { lock (s_gained) return s_gained.GetValueOrDefault(g.Subject); }
 
     static long SpentOf(Step step, IGoal g) { lock (s_gained) return s_spent.GetValueOrDefault($"{step.Entity}|{g.Subject}"); }
@@ -3204,11 +3241,12 @@ public static class Queue
         Until.Mastery => Mastery.Find(g.Subject) is { Done: true },
         Until.FoodRunsOut => FoodLeft(game, step) == 0,   // (a skill with no food slot never runs out)
         Until.ToolRunsOut => ToolLeft(game, step, g) == 0,   // (nor does an item no toolbelt takes)
+        Until.Currency => Money(game, g) >= g.Amount,
         _ => false,
     };
 
     /// <summary>Goals that read a number off the game (the bank, a level, a constellation): already reached before the step starts means nothing to do.</summary>
-    static bool ReadsTheGame(IGoal g) => g.Until is Until.Item or Until.Level or Until.ItemLeft or Until.Nodes or Until.Mastery or Until.FoodRunsOut or Until.ToolRunsOut;
+    static bool ReadsTheGame(IGoal g) => g.Until is Until.Item or Until.Level or Until.ItemLeft or Until.Nodes or Until.Mastery or Until.FoodRunsOut or Until.ToolRunsOut or Until.Currency;
 
     /// <summary>"done" with the reason when the step's second goal ended it (the first one is the plain "done").</summary>
     static string DoneText(Game game, Step step) =>
@@ -3253,6 +3291,7 @@ public static class Queue
         Until.Mastery => Mastery.Find(g.Subject) is { } task ? Lang.F("queue.mastery_task", "mastery task {progressText}", ("progressText", Mastery.ProgressText(task))) : Lang.T("queue.mastery_task_not_game", "mastery task not in this game"),
         Until.FoodRunsOut => FoodText(game, step),
         Until.ToolRunsOut => ToolText(game, step, g),
+        Until.Currency => $"{Money(game, g):N0} / {g.Amount:N0} {g.SubjectName}",
         _ => Clock(step.Seconds),
     };
 

@@ -37,10 +37,13 @@ public static class Share
     public const string Prefix7 = "AQ7:";
     /// <summary>Codes with a step's "only if" (0.19.0): an older version refuses them instead of always taking that step.</summary>
     public const string Prefix8 = "AQ8:";
+    /// <summary>Codes with a currency goal, "only if" or stop (gold, Slayer Coins): an older version refuses them as made by a newer one.</summary>
+    public const string Prefix9 = "AQ9:";
 
     static bool UsesNew(Step s) => s.Or != null || s.Until > Until.Spent || s.IsEquip || s.IsSwitch;
     static bool Uses018(Step s) => Techniques.Is(s.Subject) || s.Others.Any(g => Techniques.Is(g.Subject));
     static bool Uses019(Step s) => s.If != null;
+    static bool UsesCurrency(Step s) => s.Until == Until.Currency || s.Others.Any(g => g.Until == Until.Currency) || s.If?.Until == Until.Currency;
     static bool Uses015(Step s) => s.Or != null && s.More is { Count: > 0 };
     static bool Uses017(Step s) => s.IsToolbelt || s.Until == Until.ToolRunsOut || s.Others.Any(g => g.Until == Until.ToolRunsOut);
     static bool Uses013(Step s) => s.Until == Until.FoodRunsOut || s.Others.Any(g => g.Until == Until.FoodRunsOut) || s.IsFood;
@@ -92,7 +95,7 @@ public static class Share
     }
 
     static bool Sensible(int until, double amount) =>
-        until >= 0 && until <= (int)Until.ToolRunsOut && !double.IsNaN(amount) && !double.IsInfinity(amount) && amount >= 0 && amount <= 1_000_000_000;
+        until >= 0 && until <= (int)Until.Currency && !double.IsNaN(amount) && !double.IsInfinity(amount) && amount >= 0 && amount <= 1_000_000_000;
 
     public static string Export(string name, IEnumerable<Step> steps, bool repeat, Goal? stop = null, bool stopAtEnd = false)
     {
@@ -109,7 +112,7 @@ public static class Share
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(packed);
         using var buffer = new MemoryStream();
         using (var deflate = new DeflateStream(buffer, CompressionLevel.SmallestSize, leaveOpen: true)) deflate.Write(json, 0, json.Length);
-        string head = steps.Any(Uses019) ? Prefix8 : steps.Any(Uses018) || Techniques.Is(stop?.Subject) ? Prefix7 : steps.Any(Uses017) ? Prefix6 : steps.Any(Uses015) ? Prefix5 : stopAtEnd || steps.Any(Uses013) ? Prefix4 : stop != null ? Prefix3 : steps.Any(UsesNew) ? Prefix2 : Prefix;
+        string head = steps.Any(UsesCurrency) || stop?.Until == Until.Currency ? Prefix9 : steps.Any(Uses019) ? Prefix8 : steps.Any(Uses018) || Techniques.Is(stop?.Subject) ? Prefix7 : steps.Any(Uses017) ? Prefix6 : steps.Any(Uses015) ? Prefix5 : stopAtEnd || steps.Any(Uses013) ? Prefix4 : stop != null ? Prefix3 : steps.Any(UsesNew) ? Prefix2 : Prefix;
         return head + Convert.ToBase64String(buffer.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     }
 
@@ -130,14 +133,14 @@ public static class Share
         code = new string((code ?? "").Where(c => !char.IsWhiteSpace(c)).ToArray());
         if (code.Length == 0) { problem = Lang.T("share.there_no_code_read_paste", "There is no code to read. Paste one into the box first."); return false; }
         if (code.Length > MaxCodeLength) { problem = Lang.T("share.text_too_long_share_code", "That text is too long to be a share code."); return false; }
-        string prefix = new[] { Prefix8, Prefix7, Prefix6, Prefix5, Prefix4, Prefix3, Prefix2 }.FirstOrDefault(p => code.StartsWith(p, StringComparison.Ordinal)) ?? Prefix;
+        string prefix = new[] { Prefix9, Prefix8, Prefix7, Prefix6, Prefix5, Prefix4, Prefix3, Prefix2 }.FirstOrDefault(p => code.StartsWith(p, StringComparison.Ordinal)) ?? Prefix;
         if (!code.StartsWith(prefix, StringComparison.Ordinal))
         {
-            // "AQ9:..." and later: made by a newer Action Queue than this one.
+            // "AQ10:..." and later: made by a newer Action Queue than this one.
             int colon = code.IndexOf(':');
             problem = colon > 2 && colon <= 6 && code.StartsWith("AQ", StringComparison.Ordinal) && code[2..colon].All(char.IsDigit)
                 ? Lang.T("share.code_was_made_by_newer", "That code was made by a newer version of Action Queue. Update the mod to read it.")
-                : Lang.T("share.not_a_share_code", "That is not an Action Queue share code (it must start with AQ1: to AQ8:).");
+                : Lang.T("share.not_a_share_code", "That is not an Action Queue share code (it must start with AQ1: to AQ9:).");
             return false;
         }
 

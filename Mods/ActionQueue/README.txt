@@ -59,7 +59,8 @@ columns' widths; a double-click on one puts the normal widths back. All of it is
      Astrology has two more goals (see ASTROLOGY). Every skill also has "a mastery task
      is complete" (see MASTERY TASKS). A fight, Thieving and Agility also have "the food
      runs out" (see FOOD). A skill that uses up potions or oven mitts also has "a toolbelt
-     item runs out" (see TOOLBELT).
+     item runs out" (see TOOLBELT). "I have this much gold or Slayer Coins" waits for your
+     wallet (see GOLD AND SLAYER COINS).
   2b. Tick "or" to give the step a second goal: a row "or until ..." appears. "+ or" at
      the end of that row adds another one, up to four goals on a step, and "-" takes the
      last one away again. The step is over when any one of its goals is reached, and its
@@ -67,7 +68,8 @@ columns' widths; a double-click on one puts the normal widths back. All of it is
      Ring is in the bank, or until 780 Salmon are used up, or for 2 hours. Every goal keeps
      counting through pauses, "start over" and closing the game.
   2c. Tick "only if" to take the step only when something holds as its turn comes: a skill
-     is at least a level, or the bank holds at least a number of an item (see ONLY IF).
+     is at least a level, the bank holds at least a number of an item, or you have at least
+     an amount of gold or Slayer Coins (see ONLY IF).
   3. "Add step". Repeat for the next steps, then "Start the queue".
   A step can also sell, equip, or go on with a saved queue: choose "Sell from the bank",
   "Equip" or "Go to a saved queue" at the end of the skill list (see SELLING, EQUIP and
@@ -299,8 +301,9 @@ ONLY IF
 turn comes and it does not hold, the step is not taken this round and the queue goes on with
 the next one. For example, in one loop that makes every kind of bar: mine coal only if Mining
 is level 85+, so no coal is mined for Dragonite Bars before you can mine the ore.
-  - Two kinds: "a skill is at least level" (every skill, and Agility's techniques) and "the
-    bank holds at least" a number of an item.
+  - Three kinds: "a skill is at least level" (every skill, and Agility's techniques), "the
+    bank holds at least" a number of an item, and "you have at least" an amount of gold or
+    Slayer Coins.
   - Next to it you see the number now and whether it holds ("now 61: not met").
   - It is looked at once, when the step's turn comes. A step that has started is never
     stopped by it, also when it waits for materials or you pause and start again.
@@ -386,6 +389,19 @@ a saved queue you have since deleted is shown as "(no longer saved)" and the que
 It is a setting of the character, like the idle action, not part of a saved queue.
 
 
+GOLD AND SLAYER COINS
+---------------------
+"I have this much gold or Slayer Coins" is a goal like the others: pick the amount and the
+currency, e.g. thieve until you have 10,000,000 gold, or fight slayer tasks until you have
+50,000 Slayer Coins.
+  - It reads the wallet, so all of it counts: what the step earns, sales, and what you had
+    before. Already there when the step's turn comes: the step is done at once.
+  - It also works as an "or" goal, as "only if" ("you have at least", e.g. take a step
+    only if you have 1,000,000+ gold) and in "Stop the whole queue when".
+  - Side by side, a step whose "only if" is about gold or Slayer Coins does not wait for an
+    earlier step: money comes from too many places to tell which step brings it.
+
+
 STOP THE WHOLE QUEUE WHEN
 -------------------------
 Under the buttons: "Stop the whole queue when" [what] [number] [item or skill] [when]. Once
@@ -400,7 +416,8 @@ then takes over (or the saved queue under "When the queue ends, go on with").
   - "I own this many of an item": e.g. thieve, fish and cook round after round until 1
     Bandit Gloves is in the bank, then stop.
   - "a skill reaches this level", "only this many of an item are left", "a mastery task is
-    complete" (see MASTERY TASKS).
+    complete" (see MASTERY TASKS), "I have this much gold or Slayer Coins" (see GOLD AND
+    SLAYER COINS).
   - "never: the steps decide" switches it off (the queue ends when its steps are done, as
     before).
   - Pick the kind first, then the item or skill. Until you pick one the queue has no stop of
@@ -431,10 +448,12 @@ Press "Saved queues" at the top of the window.
     "Stop the whole queue when", AQ3:...; with food for a skill, "the food runs out" or a stop
     "when a round is over", AQ4:...; with a step of three or four goals, AQ5:...; with a
     toolbelt item or "a toolbelt item runs out", AQ6:...; with an Agility technique as a level
-    goal, AQ7:...; with a step's "only if", AQ8:...). Paste it in a chat. A version older
+    goal, AQ7:...; with a step's "only if", AQ8:...; with gold or Slayer Coins as a goal, an
+    "only if" or the stop, AQ9:...). Paste it in a chat. A version older
     than 0.10 cannot read an AQ2 code, one older than 0.12 an AQ3 code, one older than 0.13 an
     AQ4 code, one older than 0.15 an AQ5 code, one older than 0.17 an AQ6 code, one older
-    than 0.18 an AQ7 code and one older than 0.19 an AQ8 code: it
+    than 0.18 an AQ7 code, one older than 0.19 an AQ8 code and one without gold and Slayer
+    Coins an AQ9 code: it
     refuses it instead of running the queue without those parts. A code made by a newer version
     than yours says so: update the mod to read it.
   - To use somebody's code: paste it into the box and press Import, then Load it.

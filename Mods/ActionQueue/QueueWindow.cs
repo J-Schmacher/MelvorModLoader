@@ -20,7 +20,7 @@ public sealed class QueueWindow
         Lang.T("window.only_many_item_left", "only this many of an item are left"), Lang.T("window.i_make_many_more_item", "I make this many more of an item"), Lang.T("window.has_been_done_many_times", "it has been done this many times"),
         Lang.T("window.has_used_up_many_item", "it has used up this many of an item"), Lang.T("window.node_unlocks_constellation_earned", "node unlocks of this constellation are earned"),
         Lang.T("window.astrology_event_has_been_seen", "an astrology event has been seen this many times"), Lang.T("window.mastery_task_complete", "a mastery task is complete"), Lang.T("window.food_runs_out", "the food runs out"),
-        Lang.T("window.tool_runs_out", "a toolbelt item runs out"),
+        Lang.T("window.tool_runs_out", "a toolbelt item runs out"), Lang.T("window.currency_goal", "I have this much gold or Slayer Coins"),
     };
 
     /// <summary>One theme for the window and for the popups of its pick lists (a popup is a window of its own).</summary>
@@ -46,6 +46,7 @@ public sealed class QueueWindow
     readonly SpinBox _ifAmount = new() { MinValue = 1, MaxValue = Queue.MaxStopAmount, Step = 1, Value = 1, CustomMinimumSize = new Vector2(110, 0), SelectAllOnFocus = true };
     readonly OptionButton _ifLevel = new() { CustomMinimumSize = new Vector2(170, 0) };
     readonly PickList<Item> _ifItem = new(Lang.T("window.choose_item", "Choose an item"), s_theme);
+    readonly OptionButton _ifCurrency = new() { CustomMinimumSize = new Vector2(150, 0) };
     Label _ifNow = null!;
 
     /// <summary>One "or until" row: the controls of a goal of its own, like the until row's.</summary>
@@ -60,6 +61,7 @@ public sealed class QueueWindow
         public readonly OptionButton Event = new() { CustomMinimumSize = new Vector2(250, 0), FitToLongestItem = false, ClipText = true };
         public readonly PickList<string> Task = new(Lang.T("window.choose_mastery_task", "Choose a mastery task"), s_theme);
         public readonly PickList<Item> Tool = new(Lang.T("window.choose_toolbelt_item", "Choose a toolbelt item"), s_theme);
+        public readonly OptionButton Currency = new() { CustomMinimumSize = new Vector2(150, 0) };
         /// <summary>"+ or" (another row) and "-" (this row away): shown on the last row in use.</summary>
         public readonly Button More = new() { Text = Lang.T("window.goal.add", "+ or") };
         public readonly Button Less = new() { Text = Lang.T("window.goal.remove", "-") };
@@ -95,6 +97,7 @@ public sealed class QueueWindow
     public const string ToolKeyPrefix = "toolbelt:";
     /// <summary>"Until no X is left in the toolbelt" (0.17.0): the chosen skill's toolbelt items that get used up.</summary>
     readonly PickList<Item> _toolPick = new(Lang.T("window.choose_toolbelt_item", "Choose a toolbelt item"), s_theme);
+    readonly OptionButton _currencyPick = new() { CustomMinimumSize = new Vector2(150, 0) };
     /// <summary>Each skill's toolbelt items that get used up, by entity id (made when the window meets a character).</summary>
     Dictionary<string, List<Item>> _usedUp = new();
     /// <summary>The skill the toolbelt item lists were last made for ("" after the window opened again: made afresh).</summary>
@@ -140,6 +143,7 @@ public sealed class QueueWindow
     readonly SpinBox _stopAmount = new() { MinValue = 1, MaxValue = Queue.MaxStopAmount, Step = 1, Value = 1, CustomMinimumSize = new Vector2(110, 0), SelectAllOnFocus = true };
     readonly PickList<Item> _stopItem = new(Lang.T("window.choose_item", "Choose an item"), s_theme);
     readonly OptionButton _stopLevel = new() { CustomMinimumSize = new Vector2(170, 0) };
+    readonly OptionButton _stopCurrency = new() { CustomMinimumSize = new Vector2(150, 0) };
     /// <summary>The queue's stop "a mastery task is complete": every skill's tasks (filled when the kind is shown).</summary>
     readonly PickList<string> _stopTask = new(Lang.T("window.choose_mastery_task", "Choose a mastery task"), s_theme);
     bool _stopTasksFilled;
@@ -379,6 +383,7 @@ public sealed class QueueWindow
             tools.Control.TooltipText = Lang.T("window.toolbelt_goal_tip", "A potion, oven mitts or another toolbelt item this skill uses up. The step is over once none of it is left in the toolbelt\n(the game takes the last one out of its slot). The ones in the toolbelt now come first.");
         }
         until.AddChild(_toolPick.Control);
+        until.AddChild(_currencyPick);
         foreach (PickList<string> tasks in _ors.Select(r => r.Task).Prepend(_taskPick))
             tasks.Picked += e =>
             {
@@ -423,6 +428,7 @@ public sealed class QueueWindow
             row.Row.AddChild(row.Event);
             row.Row.AddChild(row.Task.Control);
             row.Row.AddChild(row.Tool.Control);
+            row.Row.AddChild(row.Currency);
             row.Row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
             row.More.TooltipText = Lang.F("window.goal.add_tip", "Another goal for this step: it is over when any one of its goals is reached (up to {most} goals).", ("most", Step.MostGoals));
             row.More.Pressed += () =>
@@ -449,6 +455,7 @@ public sealed class QueueWindow
         _ifRow.AddChild(_ifBox);
         _ifKind.AddItem(Lang.T("window.if.level", "a skill is at least level"), (int)Until.Level);
         _ifKind.AddItem(Lang.T("window.if.item", "the bank holds at least"), (int)Until.Item);
+        _ifKind.AddItem(Lang.T("window.if.currency", "you have at least"), (int)Until.Currency);
         _ifKind.Select(0);
         _ifKind.ItemSelected += _ => IfShown();
         _ifRow.AddChild(_ifKind);
@@ -460,6 +467,8 @@ public sealed class QueueWindow
         _ifItem.Control.TooltipText = Lang.T("window.click_type_search", "Click and type to search.");
         _ifItem.Picked += _ => PaintIfNow();
         _ifRow.AddChild(_ifItem.Control);
+        _ifCurrency.ItemSelected += _ => PaintIfNow();
+        _ifRow.AddChild(_ifCurrency);
         _ifNow = Style.Label("", Style.Muted);
         _ifRow.AddChild(_ifNow);
         _stepForm.AddChild(_ifRow);
@@ -579,6 +588,7 @@ public sealed class QueueWindow
         _stopPick.AddItem(Lang.T("window.skill_reaches_level", "a skill reaches this level"), (int)Until.Level);
         _stopPick.AddItem(Lang.T("window.only_many_item_left", "only this many of an item are left"), (int)Until.ItemLeft);
         _stopPick.AddItem(Lang.T("window.mastery_task_complete", "a mastery task is complete"), (int)Until.Mastery);
+        _stopPick.AddItem(Lang.T("window.currency_goal", "I have this much gold or Slayer Coins"), (int)Until.Currency);
         _stopPick.ItemSelected += _ => { if (_syncing) return; StopKindShown(fresh: true); ApplyStop(fresh: true); };
         stopRow.AddChild(_stopPick);
         _stopAmount.ValueChanged += _ => { if (!_syncing) ApplyStop(); };
@@ -589,6 +599,8 @@ public sealed class QueueWindow
         stopRow.AddChild(_stopItem.Control);
         _stopLevel.ItemSelected += i => { if (_syncing) return; CapLevelAmount(_stopAmount, i); ApplyStop(); };
         stopRow.AddChild(_stopLevel);
+        _stopCurrency.ItemSelected += _ => { if (!_syncing) ApplyStop(); };
+        stopRow.AddChild(_stopCurrency);
         // (narrower than 0.12's 480 to leave room for the stop's timing; it takes what a wider window gives)
         _stopTask.Control.CustomMinimumSize = new Vector2(300, 0);
         _stopTask.Control.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -801,10 +813,11 @@ public sealed class QueueWindow
     void IfShown()
     {
         bool on = _ifBox.ButtonPressed;
-        bool level = _ifKind.GetSelectedId() == (int)Until.Level;
+        bool level = _ifKind.GetSelectedId() == (int)Until.Level, currency = _ifKind.GetSelectedId() == (int)Until.Currency;
         _ifKind.Visible = _ifAmount.Visible = _ifNow.Visible = on;
         _ifLevel.Visible = on && level;
-        _ifItem.Control.Visible = on && !level;
+        _ifCurrency.Visible = on && currency;
+        _ifItem.Control.Visible = on && !level && !currency;
         _ifAmount.MaxValue = level ? Queue.MaxStopLevel : Queue.MaxStopAmount;
         PaintIfNow();
     }
@@ -814,11 +827,16 @@ public sealed class QueueWindow
     {
         ok = true;
         if (!_ifRow.Visible || !_ifBox.ButtonPressed) return null;
-        var goal = new Goal { Until = _ifKind.GetSelectedId() == (int)Until.Level ? Until.Level : Until.Item, Amount = Math.Max(1, Math.Floor(_ifAmount.Value)) };
+        Until kind = _ifKind.GetSelectedId() switch { (int)Until.Level => Until.Level, (int)Until.Currency => Until.Currency, _ => Until.Item };
+        var goal = new Goal { Until = kind, Amount = Math.Max(1, Math.Floor(_ifAmount.Value)) };
         if (goal.Until == Until.Level)
         {
             if (_ifLevel.Selected >= 0 && _ifLevel.Selected < _levelSkills.Count) SetLevelSubject(goal, _ifLevel.Selected);
             else if (_ifKept is { Until: Until.Level } kept) { goal.Subject = kept.Subject; goal.SubjectName = kept.SubjectName; }   // (not in this game: kept as it was)
+        }
+        else if (goal.Until == Until.Currency)
+        {
+            if (!ReadCurrency(_ifCurrency, goal) && _ifKept is { Until: Until.Currency } kept) { goal.Subject = kept.Subject; goal.SubjectName = kept.SubjectName; }
         }
         else if (_ifItem.Selected is { } item) { goal.Subject = item.Value.Id; goal.SubjectName = item.Value.DisplayName.GetPluralText(2); }
         else if (_ifKept is { Until: Until.Item } kept && _ifItem.SelectedKey == kept.Subject) { goal.Subject = kept.Subject; goal.SubjectName = kept.SubjectName; }
@@ -857,6 +875,7 @@ public sealed class QueueWindow
                 if (at >= 0) _ifLevel.Select(at);
                 else { _ifLevel.Select(-1); _ifLevel.Text = Lang.F("window.not_game_2", "{subjectName} (not in this game)", ("subjectName", Techniques.NameFor(g.Subject, g.SubjectName))); }
             }
+            else if (g.Until == Until.Currency) SelectCurrency(_ifCurrency, g);
             else if (!_ifItem.Select(g.Subject)) _ifItem.ShowMissing(g.Subject, Lang.F("window.not_game_2", "{subjectName} (not in this game)", ("subjectName", g.SubjectName)));
         }
         IfShown();
@@ -1197,6 +1216,7 @@ public sealed class QueueWindow
             foreach (GoalRow r in _ors) Fill(r.Level, _levelLabels);
             Fill(_stopLevel, _levelLabels);
             Fill(_ifLevel, _levelLabels);
+            FillCurrencies(game);
             _tasksFor = "";   // another character: its own first task
             _makeable = Planner.Makeable(game);
             _target.SetEntries(new List<PickEntry<Target>>());
@@ -1318,6 +1338,7 @@ public sealed class QueueWindow
         _stopAmount.Visible = kind is not (null or Until.Mastery);
         _stopItem.Control.Visible = kind is Until.Item or Until.ItemLeft;
         _stopLevel.Visible = kind == Until.Level;
+        _stopCurrency.Visible = kind == Until.Currency;
         _stopTask.Control.Visible = kind == Until.Mastery;
         _stopTiming.Visible = kind != null;
         if (kind == Until.Mastery) FillStopTasks();
@@ -1337,6 +1358,8 @@ public sealed class QueueWindow
         _stopTask.Select(null);
         _stopLevel.Select(-1);
         _stopLevel.Text = Lang.T("window.choose_skill", "Choose a skill");
+        _stopCurrency.Select(-1);
+        _stopCurrency.Text = Lang.T("window.choose_currency", "Choose a currency");
     }
 
     /// <summary>
@@ -1367,6 +1390,11 @@ public sealed class QueueWindow
             if (_stopTask.SelectedKey is { Length: > 0 } id && Mastery.Find(id) is { } task) { goal.Subject = id; goal.SubjectName = task.Text; }
             // A task this game does not have (shown as such): it stays the stop's task.
             else if (old is { Until: Until.Mastery } && _stopTask.SelectedKey == old.Subject) { goal.Subject = old.Subject; goal.SubjectName = old.SubjectName; }
+        }
+        else if (kind == Until.Currency)
+        {
+            // A currency this game does not have (shown as such): it stays the stop's currency.
+            if (!ReadCurrency(_stopCurrency, goal) && old is { Until: Until.Currency }) { goal.Subject = old.Subject; goal.SubjectName = old.SubjectName; }
         }
         else if (_stopLevel.Selected >= 0 && _stopLevel.Selected < _levelSkills.Count) SetLevelSubject(goal, _stopLevel.Selected);
         else if (old is { Until: Until.Level } && !_levelSkills.Contains(old.Subject)) { goal.Subject = old.Subject; goal.SubjectName = old.SubjectName; }
@@ -1476,6 +1504,7 @@ public sealed class QueueWindow
             int at = _levelSkills.IndexOf(g.Subject);
             if (g.Until == Until.Level && at >= 0) _stopLevel.Select(at);
             else if (g.Until == Until.Level) _stopLevel.Text = Lang.F("window.not_game_2", "{subjectName} (not in this game)", ("subjectName", g.SubjectName));
+            if (g.Until == Until.Currency) SelectCurrency(_stopCurrency, g);
             if (g.Until == Until.Mastery && !_stopTask.Select(g.Subject)) _stopTask.ShowMissing(g.Subject, Lang.F("window.not_game_2", "{subjectName} (not in this game)", ("subjectName", g.SubjectName)));
         }
         _syncing = false;
@@ -2286,6 +2315,7 @@ public sealed class QueueWindow
         _nodePick.Visible = _eventPick.Visible = false;
         _taskPick.Control.Visible = false;
         _toolPick.Control.Visible = false;
+        _currencyPick.Visible = false;
         if (pseudo)
         {
             // Sell: which item, and how many to keep in the bank. Equip: what to put on (and for a stack, how many to
@@ -2335,6 +2365,7 @@ public sealed class QueueWindow
         _amount.Visible = kind is not (Until.Stops or Until.Mastery or Until.FoodRunsOut or Until.ToolRunsOut);
         _item.Control.Visible = kind is Until.Item or Until.ItemLeft or Until.Made or Until.Spent;
         _toolPick.Control.Visible = kind == Until.ToolRunsOut;
+        _currencyPick.Visible = kind == Until.Currency;
         _amount.MinValue = kind == Until.ItemLeft ? 0 : 1;
         if (kind == Until.ItemLeft && _lastKind != Until.ItemLeft)
         {
@@ -2359,7 +2390,7 @@ public sealed class QueueWindow
         FillTasks();
         FillTools();
         _amount.Suffix = kind == Until.Minutes ? Lang.T("window.plan.min", " min") : "";
-        _amount.MaxValue = kind == Until.Level ? 999 : 100_000_000;
+        _amount.MaxValue = kind switch { Until.Level => 999, Until.Currency => Queue.MaxStopAmount, _ => 100_000_000 };
         if (kind == Until.Level && _amount.Value > 999) _amount.Value = 99;
         if (kind != Until.Nodes) _amount.TooltipText = "";
         CapNodes(_amount, _nodePick, kind);
@@ -2396,6 +2427,7 @@ public sealed class QueueWindow
         var kind = r.Kind;
         r.Amount.Visible = kind is not (Until.Stops or Until.Mastery or Until.FoodRunsOut or Until.ToolRunsOut);
         r.Tool.Control.Visible = kind == Until.ToolRunsOut;
+        r.Currency.Visible = kind == Until.Currency;
         r.Item.Control.Visible = kind is Until.Item or Until.ItemLeft or Until.Made or Until.Spent;
         r.Level.Visible = kind == Until.Level;
         r.Node.Visible = kind == Until.Nodes;
@@ -2403,7 +2435,7 @@ public sealed class QueueWindow
         r.Task.Control.Visible = kind == Until.Mastery;
         r.Amount.MinValue = kind == Until.ItemLeft ? 0 : 1;
         r.Amount.Suffix = kind == Until.Minutes ? Lang.T("window.plan.min", " min") : "";
-        r.Amount.MaxValue = kind == Until.Level ? 999 : 100_000_000;
+        r.Amount.MaxValue = kind switch { Until.Level => 999, Until.Currency => Queue.MaxStopAmount, _ => 100_000_000 };
         if (kind == Until.Level && r.Amount.Value > 999) r.Amount.Value = 99;
         r.Amount.TooltipText = "";
         CapNodes(r.Amount, r.Node, kind);
@@ -2612,7 +2644,7 @@ public sealed class QueueWindow
     }
 
     /// <summary>Reads one goal from its controls (the step's own row, or the "or until" row).</summary>
-    bool ReadGoal(Until kind, double amount, PickList<Item> item, OptionButton level, OptionButton node, OptionButton ev, PickList<string> task, PickList<Item> tool, out Goal goal)
+    bool ReadGoal(Until kind, double amount, PickList<Item> item, OptionButton level, OptionButton node, OptionButton ev, PickList<string> task, PickList<Item> tool, OptionButton currency, out Goal goal)
     {
         goal = new Goal { Until = kind, Amount = amount };
         if (kind is Until.Item or Until.ItemLeft or Until.Made or Until.Spent)
@@ -2651,6 +2683,7 @@ public sealed class QueueWindow
             goal.SubjectName = used.Value.DisplayName.GetPluralText(1);
             goal.Amount = 0;
         }
+        else if (kind == Until.Currency && !ReadCurrency(currency, goal)) { Say(Lang.T("window.pick_currency_first", "Pick the currency first.")); return false; }
         return true;
     }
 
@@ -2661,7 +2694,7 @@ public sealed class QueueWindow
     {
         // (0.19.0) the "only if" goes with every kind of step: actions, Sell, Equip, food, toolbelt, go to a saved queue
         _ifForAdd = IfPicked(out bool ifOk);
-        if (!ifOk) { Say(Lang.T("window.if.pick_first", "Pick the skill or item for \"only if\" first, or untick it.")); return; }
+        if (!ifOk) { Say(Lang.T("window.if.pick_first", "Pick the skill, item or currency for \"only if\" first, or untick it.")); return; }
         if (Selling)
         {
             if (_item.Selected is not { } toSell) { Say(Lang.T("window.pick_item_sell_first", "Pick the item to sell first.")); return; }
@@ -2729,14 +2762,14 @@ public sealed class QueueWindow
             step.Mode = _mode.ButtonPressed ? _modeId : "";
             if (_mode.ButtonPressed) step.Name += $" ({_mode.Text})";
         }
-        if (!ReadGoal(step.Until, step.Amount, _item, _levelPick, _nodePick, _eventPick, _taskPick, _toolPick, out Goal main)) return;
+        if (!ReadGoal(step.Until, step.Amount, _item, _levelPick, _nodePick, _eventPick, _taskPick, _toolPick, _currencyPick, out Goal main)) return;
         step.Subject = main.Subject;
         step.SubjectName = main.SubjectName;
         step.Amount = main.Amount;
         var others = new List<Goal>();
         foreach (GoalRow r in OrRows)
         {
-            if (!ReadGoal(r.Kind, r.Amount.Value, r.Item, r.Level, r.Node, r.Event, r.Task, r.Tool, out Goal or)) return;
+            if (!ReadGoal(r.Kind, r.Amount.Value, r.Item, r.Level, r.Node, r.Event, r.Task, r.Tool, r.Currency, out Goal or)) return;
             others.Add(or);
         }
         step.SetOthers(others);
@@ -2870,7 +2903,7 @@ public sealed class QueueWindow
             if (kindAt >= 0) _untilPick.Select(kindAt);
         }
         UntilChanged();
-        if (!Pseudo) LoadGoal(s, _item, _levelPick, _nodePick, _eventPick, _taskPick, _toolPick);
+        if (!Pseudo) LoadGoal(s, _item, _levelPick, _nodePick, _eventPick, _taskPick, _toolPick, _currencyPick);
         if (!Pseudo) CapNodes(_amount, _nodePick, Kind);   // a node goal's cap is the chosen kind's (minor or major)
         _amount.Value = s.Amount;
         List<Goal> theirs = Pseudo ? new List<Goal>() : s.Others.ToList();
@@ -2887,7 +2920,7 @@ public sealed class QueueWindow
             FillEvents();
             FillTasks();
             FillTools();
-            LoadGoal(or, r.Item, r.Level, r.Node, r.Event, r.Task, r.Tool);
+            LoadGoal(or, r.Item, r.Level, r.Node, r.Event, r.Task, r.Tool, r.Currency);
             CapNodes(r.Amount, r.Node, r.Kind);
             r.Amount.Value = or.Amount;
         }
@@ -2901,7 +2934,7 @@ public sealed class QueueWindow
     }
 
     /// <summary>Puts a goal's item, skill, node kind or event back into its pickers.</summary>
-    void LoadGoal(IGoal g, PickList<Item> item, OptionButton level, OptionButton node, OptionButton ev, PickList<string> task, PickList<Item> tool)
+    void LoadGoal(IGoal g, PickList<Item> item, OptionButton level, OptionButton node, OptionButton ev, PickList<string> task, PickList<Item> tool, OptionButton currency)
     {
         switch (g.Until)
         {
@@ -2925,7 +2958,43 @@ public sealed class QueueWindow
             case Until.ToolRunsOut:
                 if (!tool.Select(g.Subject)) tool.ShowMissing(g.Subject, g.SubjectName + Lang.T("window.not_list", " (not in this list)"));
                 break;
+            case Until.Currency:
+                SelectCurrency(currency, g);
+                break;
         }
+    }
+
+    /// <summary>The currency lists (step goals, "only if", the queue's stop): the game's currencies, each with its id.</summary>
+    void FillCurrencies(Game game)
+    {
+        var currencies = Queue.Currencies(game);
+        foreach (OptionButton pick in _ors.Select(r => r.Currency).Prepend(_currencyPick).Append(_ifCurrency))
+        {
+            pick.Clear();
+            foreach (var (id, name) in currencies) { pick.AddItem(name); pick.SetItemMetadata(pick.ItemCount - 1, id); }
+            if (pick.ItemCount > 0) pick.Select(0);
+        }
+        _stopCurrency.Clear();
+        foreach (var (id, name) in currencies) { _stopCurrency.AddItem(name); _stopCurrency.SetItemMetadata(_stopCurrency.ItemCount - 1, id); }
+    }
+
+    /// <summary>A goal's currency back into its list (false: not in this game, shown as such).</summary>
+    static bool SelectCurrency(OptionButton pick, IGoal g)
+    {
+        for (int i = 0; i < pick.ItemCount; i++)
+            if (pick.GetItemMetadata(i).AsString() == g.Subject) { pick.Select(i); return true; }
+        pick.Select(-1);
+        pick.Text = Lang.F("window.not_game_2", "{subjectName} (not in this game)", ("subjectName", g.SubjectName));
+        return false;
+    }
+
+    /// <summary>The picked currency into a goal (false: none picked).</summary>
+    static bool ReadCurrency(OptionButton pick, Goal goal)
+    {
+        if (pick.Selected < 0) return false;
+        goal.Subject = pick.GetItemMetadata(pick.Selected).AsString();
+        goal.SubjectName = pick.GetItemText(pick.Selected);
+        return true;
     }
 
     /// <summary>For tests: the list's Edit on the step at <paramref name="index"/>, and the form's button text.</summary>
