@@ -524,7 +524,7 @@ public static class Queue
     public static string IfText(Goal g) => g.Until switch
     {
         Until.Level => Lang.F("if.level", "{skill} is level {amount:0}+", ("skill", Techniques.NameFor(g.Subject, g.SubjectName)), ("amount", g.Amount)),
-        Until.Currency => Lang.F("if.currency", "you have {amount:N0}+ {currency}", ("amount", g.Amount), ("currency", g.SubjectName)),
+        Until.Currency => Lang.F("if.currency", "the wallet holds {amount:N0}+ {currency}", ("amount", g.Amount), ("currency", g.SubjectName)),
         _ => Lang.F("if.item", "the bank holds {amount:N0}+ {item}", ("amount", g.Amount), ("item", g.SubjectName)),
     };
 
