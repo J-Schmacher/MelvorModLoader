@@ -9,8 +9,8 @@ INSTALL
 1. Open the game folder
    (Steam > right-click Melvor Idle 2 > Manage > Browse local files).
 2. Extract this zip there, so that "override.cfg" sits next to "Melvor2.exe"
-   (on Linux: next to "MelvorIdle2.x86_64"; use the Linux zip, whose name ends
-   in "-linux").
+   (on Linux: next to "MelvorIdle2.x86_64"; use the Linux zip, the one with
+   "linux" in its name).
 3. Start the game from Steam as usual.
    A green "Melvor Mod Loader" line shows in the top-left corner for 15 seconds.
 

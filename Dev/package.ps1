@@ -2,9 +2,8 @@
 #   powershell -File Dev\package.ps1 -Mod OneStyle
 #   powershell -File Dev\package.ps1 -Mod BulkSell
 #   powershell -File Dev\package.ps1 -Mod MelvorModLoader     (the loader itself: override.cfg, README.txt, its folder)
-#   pwsh -File Dev/package.ps1 -Mod MelvorModLoader            (on Linux: the Linux loader, MelvorModLoader-<version>-linux.zip)
-# A mod's zip is the same on Windows and Linux. The loader is not: it carries the .NET runtime of its platform, so it is
-# built on the platform it is for.
+# A mod's zip is the same for Windows and Linux; this script also runs under pwsh on Linux. The loader packed here is the
+# Windows one (it carries the Windows .NET runtime).
 # The zip has the game folder's own layout (mods\<Mod>\...), so a player extracts it into the game folder.
 # Nothing personal can get in: only the DLL, README.txt and the folders named in $extra are taken, from the SOURCE tree
 # (never from the installed mods folder, where the player's own settings and progress files live).
@@ -29,11 +28,8 @@ function New-Package([string]$stage, [string]$zip) {
 $src  = Split-Path $PSScriptRoot -Parent
 $temp = [IO.Path]::GetTempPath()
 if ($Mod -eq 'MelvorModLoader') {
-    # The loader: the game folder's layout again. override.cfg next to the game's program (Melvor2.exe or
-    # MelvorIdle2.x86_64), the loader's own folder with the .NET runtime the engine needs to start it, and the README
-    # from the repository's root. $IsLinux is only set by PowerShell 7 (pwsh); in Windows PowerShell it is empty.
-    if ($IsLinux) { $platform = 'linuxbsd'; $suffix = '-linux'; $runtime = 'libcoreclr.so', 'libhostfxr.so' }
-    else          { $platform = 'windows';  $suffix = '';       $runtime = 'coreclr.dll', 'hostfxr.dll' }
+    # The loader: the game folder's layout again. override.cfg next to Melvor2.exe, the loader's own folder with the
+    # .NET runtime the engine needs to start it, and the README from the repository's root.
     $proj = Join-Path $src 'Loader'
     [xml]$csproj = Get-Content (Join-Path $proj 'MelvorModLoader.csproj')
     $version = ($csproj.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)
@@ -43,22 +39,22 @@ if ($Mod -eq 'MelvorModLoader') {
     $out = & dotnet build $proj -c Release -o $build 2>&1
     if ($LASTEXITCODE -ne 0) { $out | Select-String 'error' | Select-Object -First 10 | ForEach-Object { $_.Line }; throw 'the build of the loader failed' }
     $warnings = @($out | Select-String -Pattern 'warning CS').Count
-    $folder = "data_MelvorModLoader_$($platform)_x86_64"
+    $folder = 'data_MelvorModLoader_windows_x86_64'
     New-Item -ItemType Directory -Force (Join-Path $stage $folder) | Out-Null
-    # no program and no debug file ships (the README says so): createdump(.exe) is part of the runtime but not needed
-    $files = @(Get-ChildItem $build -File | Where-Object { $_.Extension -notin '.exe', '.pdb' -and $_.Name -ne 'createdump' })
+    # no program and no debug file ships (the README says so): createdump.exe is part of the runtime but not needed
+    $files = @(Get-ChildItem $build -File | Where-Object { $_.Extension -notin '.exe', '.pdb' })
     foreach ($f in $files) { Copy-Item $f.FullName (Join-Path $stage $folder) }
     [IO.File]::WriteAllText((Join-Path $stage 'override.cfg'), "[dotnet]`n`nproject/assembly_name=`"MelvorModLoader`"`n", (New-Object Text.UTF8Encoding $false))
     Copy-Item (Join-Path $src 'README.txt') $stage
     $readme = Get-Content (Join-Path $stage 'README.txt') -TotalCount 3
     if (-not ($readme -join ' ').Contains($version)) { throw "README.txt does not name version $version in its first lines" }
     $expected = @('override.cfg', 'README.txt') + @($files | ForEach-Object { "$folder/" + $_.Name })
-    foreach ($must in @('MelvorModLoader.dll', 'MelvorModLoader.runtimeconfig.json', 'MelvorModLoader.deps.json', 'System.Private.CoreLib.dll') + $runtime) {
+    foreach ($must in 'MelvorModLoader.dll', 'MelvorModLoader.runtimeconfig.json', 'MelvorModLoader.deps.json', 'coreclr.dll', 'hostfxr.dll', 'System.Private.CoreLib.dll') {
         if ($expected -notcontains "$folder/$must") { throw "the loader build has no $must" }
     }
     $dist = Join-Path $src 'dist'
     New-Item -ItemType Directory -Force $dist | Out-Null
-    $zip = Join-Path $dist "MelvorModLoader-$version$suffix.zip"
+    $zip = Join-Path $dist "MelvorModLoader-$version.zip"
     if (Test-Path $zip) { Remove-Item $zip }
     New-Package $stage $zip
     $archive = [IO.Compression.ZipFile]::OpenRead($zip)
@@ -66,14 +62,13 @@ if ($Mod -eq 'MelvorModLoader') {
     finally { $archive.Dispose() }
     $missing = @($expected | Where-Object { $entries -notcontains $_ })
     $unexpected = @($entries | Where-Object { $expected -notcontains $_ })
-    $banned = @($entries | Where-Object { $_ -match '\.(exe|pdb|json\.tmp|sav|log)$' -or $_ -match 'rescue-pending|hotkeys\.json|/createdump$' })
+    $banned = @($entries | Where-Object { $_ -match '\.(exe|pdb|json\.tmp|sav|log)$' -or $_ -match 'rescue-pending|hotkeys\.json' })
     if ($missing.Count -or $unexpected.Count -or $banned.Count) {
         Remove-Item $zip
         throw "package check failed. missing: $($missing -join ', '); unexpected: $($unexpected -join ', '); must never ship: $($banned -join ', ')"
     }
     # what changed against the last package of the loader, by file name (a new runtime file is worth a look)
-    $last = Get-ChildItem $dist -Filter 'MelvorModLoader-0*.zip' |
-        Where-Object { $_.FullName -ne $zip -and ($_.Name -like '*-linux.zip') -eq [bool]$suffix } | Sort-Object Name | Select-Object -Last 1
+    $last = Get-ChildItem $dist -Filter 'MelvorModLoader-0*.zip' | Where-Object { $_.FullName -ne $zip } | Sort-Object Name | Select-Object -Last 1
     if ($last) {
         $a = [IO.Compression.ZipFile]::OpenRead($last.FullName)
         try { $before = @($a.Entries | ForEach-Object { $_.FullName }) } finally { $a.Dispose() }
