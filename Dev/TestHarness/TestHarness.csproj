@@ -7,9 +7,8 @@
     <Nullable>enable</Nullable>
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>
-    <GameRoot>..\..\..</GameRoot>
-    <GameData>$(GameRoot)\data_GamesByMalcs.Melvor2_windows_x86_64</GameData>
-    <LoaderDir>$(GameRoot)\data_MelvorModLoader_windows_x86_64</LoaderDir>
+    <!-- GameDir, GameData and LoaderDir come from Directory.Build.props. -->
+    <GameRoot>$(GameDir)</GameRoot>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="MelvorModLoader"><HintPath>$(LoaderDir)\MelvorModLoader.dll</HintPath><Private>false</Private></Reference>

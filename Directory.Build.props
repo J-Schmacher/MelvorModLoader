@@ -1,0 +1,15 @@
+<Project>
+  <!-- Where the game is, shared by the loader, every mod and the test harness.
+       GameDir: the game folder. Default: the folder this repository is cloned into (<game folder>/MelvorModLoader_src).
+         When the clone is somewhere else, pass it:  dotnet build -p:GameDir="/path/to/Melvor Idle 2"
+         or set it once as an environment variable named GameDir (MSBuild reads environment variables as properties).
+       GamePlatform: the suffix Godot gives the data folders: windows (Melvor2.exe) or linuxbsd (MelvorIdle2.x86_64).
+         Default: the platform you build on. -->
+  <PropertyGroup>
+    <GameDir Condition="'$(GameDir)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))</GameDir>
+    <GamePlatform Condition="'$(GamePlatform)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">linuxbsd</GamePlatform>
+    <GamePlatform Condition="'$(GamePlatform)' == ''">windows</GamePlatform>
+    <GameData Condition="'$(GameData)' == ''">$(GameDir)/data_GamesByMalcs.Melvor2_$(GamePlatform)_x86_64</GameData>
+    <LoaderDir Condition="'$(LoaderDir)' == ''">$(GameDir)/data_MelvorModLoader_$(GamePlatform)_x86_64</LoaderDir>
+  </PropertyGroup>
+</Project>

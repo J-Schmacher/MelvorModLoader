@@ -82,6 +82,17 @@ You need the game installed and the .NET 10 SDK. The projects reference the game
 
 Then run `dotnet build -c Release` in `Loader` or in any mod folder. Mods need the loader installed first, because they reference `MelvorModLoader.dll` in the game folder.
 
+If the clone is somewhere else, tell the build where the game is, on the command line or once as an environment variable:
+
+```
+dotnet build -c Release -p:GameDir="D:\SteamLibrary\steamapps\common\Melvor Idle 2"
+export GameDir="$HOME/.local/share/Steam/steamapps/common/Melvor Idle 2"
+```
+
+### Linux
+
+The native Linux version of the game (`MelvorIdle2.x86_64`) works the same way. Its folders end in `_linuxbsd_x86_64` instead of `_windows_x86_64`, and [`Directory.Build.props`](Directory.Build.props) picks those names when you build on Linux. On Linux, the loader builds for `linux-x64` and carries the Linux .NET runtime. Its build output goes in `data_MelvorModLoader_linuxbsd_x86_64` (drop `createdump`), with the same `override.cfg` next to `MelvorIdle2.x86_64`. `pwsh -File Dev/package.ps1 -Mod MelvorModLoader` packs it as `MelvorModLoader-<version>-linux.zip`. Mod DLLs are the same on both systems. Start the game from Steam: started directly, it relaunches itself through Steam. `Dev/run-test.ps1` is Windows-only.
+
 No game files are included here, and none may be added.
 
 ## How it works

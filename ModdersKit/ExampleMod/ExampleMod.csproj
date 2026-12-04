@@ -8,9 +8,14 @@
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>
 
-    <!-- Where the game is installed. Change this line if your Steam library is somewhere else,
-         or pass it on the command line:  dotnet build -p:GameDir="D:\SteamLibrary\steamapps\common\Melvor Idle 2" -->
+    <!-- Where the game is installed: the usual Steam folder on Windows or on Linux. Change these lines if your
+         Steam library is somewhere else, or pass it on the command line:
+         dotnet build -p:GameDir="D:\SteamLibrary\steamapps\common\Melvor Idle 2" -->
+    <GameDir Condition="'$(GameDir)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">$(HOME)/.local/share/Steam/steamapps/common/Melvor Idle 2</GameDir>
     <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Melvor Idle 2</GameDir>
+    <!-- The game's folders end in _windows_x86_64 on Windows and _linuxbsd_x86_64 on Linux. -->
+    <GamePlatform Condition="'$(GamePlatform)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">linuxbsd</GamePlatform>
+    <GamePlatform Condition="'$(GamePlatform)' == ''">windows</GamePlatform>
 
     <!-- Build straight into the game's mods folder: mods\ExampleMod\ExampleMod.dll -->
     <OutputPath>$(GameDir)\mods\$(AssemblyName)\</OutputPath>
@@ -21,15 +26,15 @@
     <!-- Compile against the loader, Godot and the game itself. Private=false: these are not copied next to
          your mod, the running game already has them. -->
     <Reference Include="MelvorModLoader">
-      <HintPath>$(GameDir)\data_MelvorModLoader_windows_x86_64\MelvorModLoader.dll</HintPath>
+      <HintPath>$(GameDir)\data_MelvorModLoader_$(GamePlatform)_x86_64\MelvorModLoader.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="GodotSharp">
-      <HintPath>$(GameDir)\data_GamesByMalcs.Melvor2_windows_x86_64\GodotSharp.dll</HintPath>
+      <HintPath>$(GameDir)\data_GamesByMalcs.Melvor2_$(GamePlatform)_x86_64\GodotSharp.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="GamesByMalcs.Melvor2">
-      <HintPath>$(GameDir)\data_GamesByMalcs.Melvor2_windows_x86_64\GamesByMalcs.Melvor2.dll</HintPath>
+      <HintPath>$(GameDir)\data_GamesByMalcs.Melvor2_$(GamePlatform)_x86_64\GamesByMalcs.Melvor2.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>

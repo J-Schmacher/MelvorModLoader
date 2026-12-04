@@ -8,7 +8,9 @@ INSTALL
 -------
 1. Open the game folder
    (Steam > right-click Melvor Idle 2 > Manage > Browse local files).
-2. Extract this zip there, so that "override.cfg" sits next to "Melvor2.exe".
+2. Extract this zip there, so that "override.cfg" sits next to "Melvor2.exe"
+   (on Linux: next to "MelvorIdle2.x86_64"; use the Linux zip, whose name ends
+   in "-linux").
 3. Start the game from Steam as usual.
    A green "Melvor Mod Loader" line shows in the top-left corner for 15 seconds.
 
@@ -18,6 +20,7 @@ After extracting, the game folder contains:
    override.cfg                              (mod loader)
    data_MelvorModLoader_windows_x86_64       (mod loader)
    mods                                      (your mods; create it if missing)
+On Linux the folders end in "_linuxbsd_x86_64" instead of "_windows_x86_64".
 
 
 INSTALLING MODS
@@ -76,7 +79,8 @@ The other mods go on. Look for a newer version of the mod that is named.
 
 UNINSTALL
 ---------
-Delete "override.cfg" and the folder "data_MelvorModLoader_windows_x86_64".
+Delete "override.cfg" and the folder "data_MelvorModLoader_windows_x86_64"
+(on Linux: "data_MelvorModLoader_linuxbsd_x86_64").
 The game then starts exactly as before. The "mods" folder and the log file
 "MelvorModLoader.log" can stay or go.
 Do you use a mod that keeps items of its own (see above)? Then remove that mod
@@ -87,7 +91,7 @@ those items back.
 
 TROUBLESHOOTING
 ---------------
-The loader writes a log on every start, next to Melvor2.exe:
+The loader writes a log on every start, next to Melvor2.exe (or MelvorIdle2.x86_64):
    MelvorModLoader.log
 If the game does not start after a game update, delete "override.cfg" to run
 without mods and look for a newer loader version.
@@ -95,11 +99,11 @@ One broken mod does not stop the others: it is reported in the log and skipped.
 A mod that holds a frame up for more than a quarter second is named in the log
 ("Slow frame").
 
-Linux and Steam Deck: the loader is made for the Windows version of the game.
-The native Linux version cannot start it and says ".NET assemblies not found".
-Run the Windows version through Proton instead: back up your saves, then in
-Steam right-click Melvor Idle 2 > Properties > Compatibility and tick "Force the
-use of a specific Steam Play compatibility tool". Put the loader's files next to
+Linux and Steam Deck: the native Linux version of the game needs the Linux zip
+of the loader. With the Windows zip it cannot start and says ".NET assemblies
+not found". You can also run the Windows version through Proton: back up your
+saves, then in Steam right-click Melvor Idle 2 > Properties > Compatibility and
+tick "Force the use of a specific Steam Play compatibility tool". Put the loader's files next to
 Melvor2.exe as usual. To go back, untick it again and delete "override.cfg".
 We have not tested Proton ourselves yet.
 

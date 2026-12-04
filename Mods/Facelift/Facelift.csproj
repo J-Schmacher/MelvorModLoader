@@ -13,8 +13,6 @@
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <GameData>..\..\..\data_GamesByMalcs.Melvor2_windows_x86_64</GameData>
-    <LoaderDir>..\..\..\data_MelvorModLoader_windows_x86_64</LoaderDir>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Shared\WindowKey.cs" Link="WindowKey.cs" />

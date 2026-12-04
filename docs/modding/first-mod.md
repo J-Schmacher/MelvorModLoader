@@ -48,8 +48,12 @@ create a file named **`HelloMelvor.csproj`** with exactly this content:
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>
 
-    <!-- Where the game is installed. Change this if your Steam library is somewhere else. -->
+    <!-- Where the game is installed (Linux, then Windows). Change this if your Steam library is somewhere else. -->
+    <GameDir Condition="'$(GameDir)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">$(HOME)/.local/share/Steam/steamapps/common/Melvor Idle 2</GameDir>
     <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Melvor Idle 2</GameDir>
+    <!-- The game's folders end in _windows_x86_64 on Windows and _linuxbsd_x86_64 on Linux. -->
+    <GamePlatform Condition="'$(GamePlatform)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">linuxbsd</GamePlatform>
+    <GamePlatform Condition="'$(GamePlatform)' == ''">windows</GamePlatform>
 
     <!-- Build straight into the game: mods\HelloMelvor\HelloMelvor.dll -->
     <OutputPath>$(GameDir)\mods\$(AssemblyName)\</OutputPath>
@@ -59,15 +63,15 @@ create a file named **`HelloMelvor.csproj`** with exactly this content:
   <ItemGroup>
     <!-- Compile against the loader, Godot and the game. Private=false: the game already has them. -->
     <Reference Include="MelvorModLoader">
-      <HintPath>$(GameDir)\data_MelvorModLoader_windows_x86_64\MelvorModLoader.dll</HintPath>
+      <HintPath>$(GameDir)\data_MelvorModLoader_$(GamePlatform)_x86_64\MelvorModLoader.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="GodotSharp">
-      <HintPath>$(GameDir)\data_GamesByMalcs.Melvor2_windows_x86_64\GodotSharp.dll</HintPath>
+      <HintPath>$(GameDir)\data_GamesByMalcs.Melvor2_$(GamePlatform)_x86_64\GodotSharp.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="GamesByMalcs.Melvor2">
-      <HintPath>$(GameDir)\data_GamesByMalcs.Melvor2_windows_x86_64\GamesByMalcs.Melvor2.dll</HintPath>
+      <HintPath>$(GameDir)\data_GamesByMalcs.Melvor2_$(GamePlatform)_x86_64\GamesByMalcs.Melvor2.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>
@@ -77,8 +81,10 @@ create a file named **`HelloMelvor.csproj`** with exactly this content:
 What it does, in plain words:
 
 - **`net10.0`**: the game runs on .NET 10, so your mod targets it too.
-- **`GameDir`**: where the game is. If your Steam library is elsewhere (say `D:\SteamLibrary`), change this
-  line to that path.
+- **`GameDir`**: where the game is. If your Steam library is elsewhere (say `D:\SteamLibrary`), change the
+  line for your system to that path.
+- **`GamePlatform`**: the game's folder names end in `_windows_x86_64` on Windows and `_linuxbsd_x86_64` on
+  Linux; this picks the right one. The mod you build works on both.
 - **`OutputPath`**: the build lands straight in the game's `mods` folder, so there is nothing to copy.
 - **The three references** let your code use the loader (`MelvorModLoader.dll`), the Godot engine
   (`GodotSharp.dll`) and the game itself (`GamesByMalcs.Melvor2.dll`). `Private=false` means "compile against
