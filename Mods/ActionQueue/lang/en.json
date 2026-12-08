@@ -343,7 +343,7 @@
   "share.code_holds_stop_queue_makes": "That code holds a stop for the queue that makes no sense, so none of it was taken.",
   "share.code_unpacks_far_more_than": "That code unpacks to far more than a queue can be.",
   "share.code_was_made_by_newer": "That code was made by a newer version of Action Queue. Update the mod to read it.",
-  "share.not_a_share_code": "That is not an Action Queue share code (it must start with AQ1: to AQ13:).",
+  "share.not_a_share_code": "That is not an Action Queue share code (it must start with AQ1: to AQ14:).",
   "share.text_too_long_share_code": "That text is too long to be a share code.",
   "share.there_no_code_read_paste": "There is no code to read. Paste one into the box first.",
   "state.done": "done",

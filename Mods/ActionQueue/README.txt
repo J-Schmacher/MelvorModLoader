@@ -452,7 +452,7 @@ is level 85+, so no coal is mined for Dragonite Bars before you can mine the ore
     kinds are simply looked at when the step's turn comes.
   - A round in which nothing at all could be taken still ends the queue, as before.
   - It is kept in saved queues and share codes (AQ8:..., or AQ9:... with the kinds 0.20.0 added,
-    or AQ13:... with a currency).
+    or AQ14:... with a currency).
 
 
 CURRENCY
@@ -590,12 +590,12 @@ Press "Saved queues" at the top of the window.
     goal, AQ7:...; with a step's "only if", AQ8:...; with "below", "fewer than" or two items
     compared in it, AQ9:...; with a bait for Fishing, AQ10:...; with an Unequip step,
     AQ11:...; with a loadout for each monster, AQ12:...; with a currency as a goal, an "only
-    if" or the stop, AQ13:...). Paste it in a chat. A
+    if" or the stop, AQ14:...). Paste it in a chat. A
     version older than 0.10 cannot read an AQ2 code, one older than 0.12 an AQ3 code, one
     older than 0.13 an AQ4 code, one older than 0.15 an AQ5 code, one older than 0.17 an AQ6
     code, one older than 0.18 an AQ7 code, one older than 0.19 an AQ8 code, one older than
     0.20 an AQ9 code, one older than 0.21 an AQ10 code, one older than 0.22 an AQ11 code,
-    one older than 0.23 an AQ12 code, and one without currencies an AQ13 code: it
+    one older than 0.23 an AQ12 code, and one without currencies an AQ14 code: it
     refuses it instead of running the queue without those parts. A code made by a newer version
     than yours says so: update the mod to read it.
   - To use somebody's code: paste it into the box and press Import, then Load it.
