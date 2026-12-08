@@ -571,12 +571,12 @@ Press "Saved queues" at the top of the window.
     goal, AQ7:...; with a step's "only if", AQ8:...; with "below", "fewer than" or two items
     compared in it, AQ9:...; with a bait for Fishing, AQ10:...; with an Unequip step,
     AQ11:...; with a loadout for each monster, AQ12:...; with a hunt's own trap or bait,
-    AQ13:...). Paste it in a chat. A
+    AQ15:...). Paste it in a chat. A
     version older than 0.10 cannot read an AQ2 code, one older than 0.12 an AQ3 code, one
     older than 0.13 an AQ4 code, one older than 0.15 an AQ5 code, one older than 0.17 an AQ6
     code, one older than 0.18 an AQ7 code, one older than 0.19 an AQ8 code, one older than
     0.20 an AQ9 code, one older than 0.21 an AQ10 code, one older than 0.22 an AQ11 code
-    one older than 0.23 an AQ12 code, and one without a hunt's own trap and bait an AQ13
+    one older than 0.23 an AQ12 code, and one without a hunt's own trap and bait an AQ15
     code: it
     refuses it instead of running the queue without those parts. A code made by a newer version
     than yours says so: update the mod to read it.
@@ -683,7 +683,7 @@ GOOD TO KNOW
   when the bank has no bait for it and ends it when the bait runs out, instead of hunting on
   without; "[bait]: off" hunts without bait. When an earlier step makes the trap or bait the
   step ran out of, it waits for that. The choices are set on the Hunting page as the step
-  starts, stay in saved queues and share codes (AQ13:...), and show in the step's name.
+  starts, stay in saved queues and share codes (AQ15:...), and show in the step's name.
   For a step that picked its own trap or bait, changing that on the Hunting page while the
   step runs pauses the queue.
 - Agility needs a path chosen on the skill's own page first.
