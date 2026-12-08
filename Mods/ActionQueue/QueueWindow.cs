@@ -1637,8 +1637,8 @@ public sealed partial class QueueWindow
         _stopTask.SetEntries(entries, _stopTask.SelectedKey);
         _syncing = wasSyncing;
     }
-    /// <summary>What the stop row shows: "kind|amount|item|skill" (kind -1: never).</summary>
-    public string StopShown => $"{(_stopPick.Selected < 0 ? -2 : StopKindPicked is { } k ? (int)k : -1)}|{_stopAmount.Value}|{_stopItem.SelectedKey}|{(_stopLevel.Visible && _stopLevel.Selected >= 0 ? _levelSkills[_stopLevel.Selected] : "")}";
+    /// <summary>What the stop row shows: "kind|amount|item|skill|currency" (kind -1: never).</summary>
+    public string StopShown => $"{(_stopPick.Selected < 0 ? -2 : StopKindPicked is { } k ? (int)k : -1)}|{_stopAmount.Value}|{_stopItem.SelectedKey}|{(_stopLevel.Visible && _stopLevel.Selected >= 0 ? _levelSkills[_stopLevel.Selected] : "")}|{(_stopCurrency.Visible && _stopCurrency.Selected >= 0 ? _stopCurrency.GetItemMetadata(_stopCurrency.Selected).AsString() : "")}";
 
     /// <summary>
     /// "Side by side" and the lane controls: only worth showing when the Multitask mod has made room for more than
@@ -2136,6 +2136,7 @@ public sealed partial class QueueWindow
         IfShown();
         _ifAmount.Value = amount;
         if (Queue.IfIsLevel(kind)) { int at = _levelSkills.IndexOf(subject); _ifLevel.Select(at); }
+        else if (kind == Until.Currency) SelectCurrency(_ifCurrency, new Goal { Until = kind, Subject = subject, SubjectName = subject });
         else
         {
             _ifItem.Select(subject);
@@ -2500,6 +2501,8 @@ public sealed partial class QueueWindow
         _untilLabel.Text = Lang.T("window.label.until", "until");
         _keepShown = false;
         _amount.TooltipText = "";
+        // widest limit while amounts are saved and restored; the kind's own limit is set below
+        _amount.MaxValue = Queue.MaxStopAmount;
         if (_wasSelling)
         {
             _wasSelling = false;
@@ -3104,6 +3107,7 @@ public sealed partial class QueueWindow
         _ifBox.SetPressedNoSignal(false);
         IfShown();
         ClearGear();
+        foreach (OptionButton pick in _ors.Select(r => r.Currency).Prepend(_currencyPick).Append(_ifCurrency)) ResetCurrency(pick);
     }
 
     /// <summary>The list's Edit: the selected step in the form, ready to be changed and saved back in its place.</summary>

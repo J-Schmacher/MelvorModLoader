@@ -1619,7 +1619,7 @@ public static partial class Queue
             {
                 if (Goals(step).Any(g => g.Until == Until.Mastery && Mastery.Find(g.Subject) == null)) continue;   // a mastery task it does not have
                 if (Goals(step).Any(g => g.Until == Until.Level && Techniques.Is(g.Subject) && Techniques.Find(s_game, g.Subject) == null)) continue;   // a technique it does not have
-                if (Goals(step).Any(g => g.Until == Until.Currency && CurrencyOf(s_game, g.Subject) == null)) continue;   // a currency it does not have
+                if (step.Until == Until.Currency && CurrencyOf(s_game, step.Subject) == null) continue;   // a currency it does not have (an "or" goal for one is only ignored)
                 if (step.If is { } condition && IfMissing(s_game, condition)) continue;   // an "only if" for something it does not have (0.19.0)
                 if (step.IsSell) { if (ItemOf(s_game, step.TargetId) != null) known++; continue; }
                 if (step.IsSwitch) { known++; continue; }   // (a name: checked when its turn comes)
