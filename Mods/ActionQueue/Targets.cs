@@ -266,6 +266,8 @@ public static class Targets
     {
         problem = "";
         if (!Allowed(action, target, out problem)) return false;
+        // its own skill already on this animal another way (another trap): stopped, since starting beside needs it free
+        if (action is HuntingActionComponent && action.IsStarted && IsDoing(action, target) && !action.TryStop()) action.TryStop(force: true);
         List<ActionComponent> running = RunningList(game.ActionManager);
         List<ActionComponent> kept = running.ToList();
         running.Clear();
@@ -899,9 +901,18 @@ public static class Targets
         return null;
     }
 
-    /// <summary>The same hunt narrowed to one of its materials, so what waits for it waits only for that item.</summary>
-    public static Target HuntOnly(Target target, string itemId, bool isBait) =>
-        isBait ? target with { Trap = "", Bait = true } : target with { Trap = itemId, Bait = false };
+    /// <summary>
+    /// A hunt narrowed to what it has run out of (its traps, else its bait), so a step waiting for more waits only
+    /// for that; any other target as it is.
+    /// </summary>
+    public static Target HuntAwaited(ActionComponent action, Target target)
+    {
+        if (action is not HuntingActionComponent h || Animal(h, target.Id) is not { } animal) return target;
+        Target traps = target with { Bait = false };
+        if (TrapBatches(h, traps) <= 0) return traps;
+        if (target.Bait == true && BaitOf(animal) is { } bait && h.Inventory.GetQuantity(bait) <= 0) return target with { Trap = "", Bait = true };
+        return target;
+    }
 
     /// <summary>Whether a hunt's trap or bait on the Hunting page is no longer the step's own (changed by hand, not run out).</summary>
     public static bool HuntChanged(ActionComponent action, Target target)

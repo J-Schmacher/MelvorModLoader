@@ -278,8 +278,11 @@ public static partial class Queue
         {
             if (MakerFor(game, other) is not { } om) { anything = true; continue; }
             foreach (Item made in s_makes.GetValueOrDefault(other.Entity + "|" + other.TargetId) ?? new List<Item>()) unsure.Add(made.Id);
-            foreach (var c in om.Costs) unsure.Add(c.Item.Id);
+            foreach (string id in UsedBy(other, om)) unsure.Add(id);
         }
+        // what a step uses up: a hunt its own trap and bait (its maker's trap is any one), anything else its costs
+        IEnumerable<string> UsedBy(Step s, Maker m) => s.Entity == HuntingId && Targets.Find(game, s.Entity) is { } hunt
+            ? Targets.Ingredients(hunt, s.Target) : m.Costs.Select(c => c.Item.Id);
         double Have(string id) => stock.TryGetValue(id, out double n) ? n : ItemOf(game, id) is { } item ? Bank(game)?.Inventory.GetQuantity(item) ?? 0 : 0;
         // An "only if" by its turn: as far as the forecast knows (a level as it is now); unknown when it reads an item not judged.
         bool? WouldHold(Goal c)
@@ -319,9 +322,7 @@ public static partial class Queue
             {
                 // No plain end: what it makes and uses is not judged from here on (a hunt: also its own trap and bait).
                 unsure.Add(product);
-                foreach (var c in m.Costs) unsure.Add(c.Item.Id);
-                if (step.Entity == HuntingId && Targets.Find(game, step.Entity) is { } hunt)
-                    foreach (string id in Targets.Ingredients(hunt, step.Target)) unsure.Add(id);
+                foreach (string id in UsedBy(step, m)) unsure.Add(id);
                 continue;
             }
             double possible = n;

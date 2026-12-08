@@ -983,6 +983,7 @@ public static partial class Queue
         + (s.Or == null ? "" : $"|or {s.Or.Until}|{s.Or.Amount}|{s.Or.Subject}")
         + (s.More == null ? "" : string.Concat(s.More.Select(g => $"|or {g.Until}|{g.Amount}|{g.Subject}")))
         + (s.If == null ? "" : $"|if {s.If.Until}|{s.If.Amount}|{s.If.Subject}" + (s.If.Than != null ? $"|{s.If.Than}" : ""))
+        + (s.Mode == null ? "" : $"|mode {s.Mode}") + (s.Bait == null ? "" : $"|bait {s.Bait}")
         + (s.Loadouts is { Count: > 0 } ? "|gear " + string.Join(",", s.Loadouts.Select(r => $"{(r.Monster ? "m:" : "")}{r.Against}={r.Loadout}")) : "")
         + (lanes ? $"|{LaneOf(s)}" : "")));
 
@@ -2489,14 +2490,15 @@ public static partial class Queue
         // of the action under way (a Nexus report, 30 Nov). A step with its own way of making (the Sacrificial Anvil
         // switch, a hunt's own trap and bait) takes over only when that way is the one set now.
         bool sameWay = (step.Mode == null || Targets.ModeOf(action, target.Id) == step.Mode)
-            && (step.Bait == null || Targets.BaitName(action, target.Id) == null || Targets.UsesBait(action, target.Id) == step.Bait);
+            && (step.Bait == null || Targets.BaitName(action, target.Id) == null || Targets.UsesBait(action, target.Id) == step.Bait)
+            && Targets.HuntRunOut(action, target, out _) == null;
         if (Targets.IsDoing(action, target) && sameWay)
         {
             if (s_idleOwned && Idle?.Entity == step.Entity) s_idleOwned = false;   // (the idle action's skill is the step's now)
             NowRunning(game, step, action, "took over what was already running");
             return;
         }
-        bool earlier = MoreComing(game, step, action, target);
+        bool earlier = MoreComing(game, step, action, Targets.HuntAwaited(action, target));
         string problem;
         if (earlier)
         {
@@ -2527,9 +2529,6 @@ public static partial class Queue
             othersAtWork = true;
             if (action.IsStarted) StopAction(action);   // the step's own skill does one thing at a time
         }
-        // Beside the others, its own skill already doing this but another way (a hunt with another trap): stopped first,
-        // since starting beside needs the skill free.
-        if (othersAtWork && action.IsStarted && Targets.IsDoing(action, target)) StopAction(action);
         MakeRoomFor(game, step, othersAtWork);
         // The step's own choice of the recipe's other way of making (the Sacrificial Anvil switch), as the game's switch sets it.
         // (A hunt's trap and bait are set as it starts, once it is allowed: a step that is not started leaves them be.)
@@ -3153,9 +3152,14 @@ public static partial class Queue
             if (action is CombatActionComponent && CannotAttack(game) is { Length: > 0 } cannot) { End(step, StepStatus.Done, Lang.F("state.done_because", "done: {why}", ("why", WithLoadout(step, cannot)))); return; }
             // It stopped by itself. Out of materials while an earlier step, or something running beside it, is
             // still making them: wait for more instead of calling the step done. A hunt waits only for what it ran out of.
-            string? huntOut = Targets.HuntRunOut(action, wanted, out string huntMissing);
-            Target awaited = huntOut == null ? wanted : Targets.HuntOnly(wanted, huntMissing, isBait: huntMissing != wanted.Trap);
-            if (Targets.Batches(game, action, wanted) == 0 && MoreComing(game, step, action, awaited))
+            // A hunt the game stopped because its trap or trapless hunting was changed on the Hunting page: the player's change.
+            if (Targets.OnMainThread && Targets.HuntChanged(action, wanted))
+            {
+                Pause(Lang.T("queue.you_changed_hunt_trap_bait", "You changed this hunt's trap or bait, so the queue is paused."));
+                return;
+            }
+            string? huntOut = Targets.HuntRunOut(action, wanted, out _);
+            if (Targets.Batches(game, action, wanted) == 0 && MoreComing(game, step, action, Targets.HuntAwaited(action, wanted)))
             {
                 step.Pile = 0;
                 step.GrewAt = s_clock;
@@ -3205,10 +3209,11 @@ public static partial class Queue
         }
         // A hunt whose own trap or bait has run out: the game would swap to another trap or hunt on without bait, so
         // the step ends there (or waits, when an earlier step is still making the one it ran out of).
-        if (Targets.HuntRunOut(action, wanted, out string missing) is { } runOut)
+        if (Targets.HuntRunOut(action, wanted, out _) is { } runOut)
         {
+            Target awaited = Targets.HuntAwaited(action, wanted);
             if (!action.TryStop()) action.TryStop(force: true);
-            if (MoreComing(game, step, action, Targets.HuntOnly(wanted, missing, isBait: missing != wanted.Trap))) { step.Pile = 0; step.GrewAt = s_clock; Wait(step, WaitingText(step)); }
+            if (MoreComing(game, step, action, awaited)) { step.Pile = 0; step.GrewAt = s_clock; Wait(step, WaitingText(step)); }
             else End(step, StepStatus.Done, Lang.F("state.done_because", "done: {why}", ("why", runOut)));
             return;
         }

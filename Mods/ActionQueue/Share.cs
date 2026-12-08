@@ -212,6 +212,7 @@ public static class Share
                 || s.P != null && (s.O == null || s.P.Count > Step.MostGoals - 2 || s.P.Any(g => g == null || !Sensible(g.U, g.A) || g.U == (int)Until.Stops))
                 || (s.O != null || s.P != null) && s.E is Step.SellEntity or Step.EquipEntity or Step.UnequipEntity or Step.SwitchEntity
                 || s.C != null && IfOf(s.C) == null
+                || s.B != null && s.E != Step.HuntingId   // (hunt steps only)
                 || s.G != null && (s.G.Count == 0 || s.G.Count > Queue.CombatStyles.Length + Queue.MostMonsterRules || s.E != "MelvorBase:Combat"   // (fight steps only)
                     || Queue.CleanLoadouts(RulesOf(s.G)) is not { } clean || clean.Count != s.G.Count))
             {

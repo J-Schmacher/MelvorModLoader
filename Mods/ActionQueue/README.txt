@@ -675,7 +675,8 @@ GOOD TO KNOW
   up and adds a step that makes them first (Fur Camo Hat: make the traps, hunt the fur,
   craft the hat).
 - Hunting trap and bait: a hunt step has a trap list and, for an animal that takes bait, a
-  bait list next to it. "Trap as set" and "Bait as set" leave the Hunting page as it is.
+  bait list next to it. "Trap as set" uses the trap chosen on the Hunting page (with none
+  chosen, or none left, a trap the bank holds); "Bait as set" leaves the bait box as it is.
   A trap picked there is the only one the step uses: it is skipped when the bank has none,
   and ends ("done: out of ...") when they run out, instead of the game swapping to another
   trap. "No trap" hunts without one, where the game allows it. "[bait]: on" skips the step
@@ -683,7 +684,8 @@ GOOD TO KNOW
   without; "[bait]: off" hunts without bait. When an earlier step makes the trap or bait the
   step ran out of, it waits for that. The choices are set on the Hunting page as the step
   starts, stay in saved queues and share codes (AQ13:...), and show in the step's name.
-  Changing the trap or bait on the Hunting page while the step runs pauses the queue.
+  For a step that picked its own trap or bait, changing that on the Hunting page while the
+  step runs pauses the queue.
 - Agility needs a path chosen on the skill's own page first.
 - The queue is remembered per character in "queue.json" next to the mod.
 - With side by side switched off, the Multitask mod keeps what you were doing before
