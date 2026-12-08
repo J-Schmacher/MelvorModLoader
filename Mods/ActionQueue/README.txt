@@ -1,4 +1,4 @@
-Action Queue 0.23.0  -  a mod for Melvor Idle 2
+Action Queue 0.24.0  -  a mod for Melvor Idle 2
 ==============================================
 
 Chains actions: do one thing until a goal is reached, then start the next. For example:
@@ -430,12 +430,13 @@ is level 85+, so no coal is mined for Dragonite Bars before you can mine the ore
     of an item; two that compare two items in the bank: "the bank holds fewer [item] than
     [item]" and "the bank holds at least as many [item] as [item]"; and "the wallet holds at
     least" an amount of a currency (see CURRENCY).
-  - The two that compare two items make a pair that takes turns, round after round: make 1,000 Air Runes only
-    if the bank holds fewer Air Runes than Earth Runes, and 1,000 Earth Runes only if it holds
-    at least as many Air Runes as Earth Runes. On a tie the second step is taken, so the loop
-    never stops there. Two steps that both say "fewer ... than" are both not taken on a tie,
-    and a round in which nothing is taken ends the queue. Both steps can run in one round: the
-    Air Runes made by the first can turn the comparison before the second one's turn.
+  - The two that compare two items make a pair that takes turns, round after round: make 1,000
+    Air Runes only if the bank holds fewer Air Runes than Earth Runes, and 1,000 Earth Runes
+    only if it holds at least as many Air Runes as Earth Runes. On a tie the second step is
+    taken, so the loop never stops there. Two steps that both say "fewer ... than" are both
+    not taken on a tie, and a round in which nothing is taken ends the queue. Both steps can
+    run in one round: the Air Runes made by the first can turn the comparison before the
+    second one's turn.
   - Next to it you see the number now and whether it holds ("now 61: not met"; for two items
     "now 800 vs 1,000: met").
   - It is looked at once, when the step's turn comes. A step that has started is never
@@ -556,8 +557,8 @@ then takes over (or the saved queue under "When the queue ends, go on with").
     complete" (see MASTERY TASKS), "I have this much currency" (see CURRENCY).
   - "never: the steps decide" switches it off (the queue ends when its steps are done, as
     before).
-  - Pick the kind first, then the item, skill or currency. Until you pick one the queue has no stop of
-    its own, so nothing left over from before can stop it by surprise.
+  - Pick the kind first, then the item, skill or currency. Until you pick one the queue has
+    no stop of its own, so nothing left over from before can stop it by surprise.
   - Already reached when you set it or press Start: the window says so, and the queue stops
     or does not start ("at once"), or does this one round ("when a round is over").
   - A sale or an equip step that brings you there ends the queue at once: the next step does
@@ -596,8 +597,7 @@ Press "Saved queues" at the top of the window.
     older than 0.13 an AQ4 code, one older than 0.15 an AQ5 code, one older than 0.17 an AQ6
     code, one older than 0.18 an AQ7 code, one older than 0.19 an AQ8 code, one older than
     0.20 an AQ9 code, one older than 0.21 an AQ10 code, one older than 0.22 an AQ11 code,
-    one older than 0.23 an AQ12 code, one without currencies an AQ14 code, and one without
-    a hunt's own trap and bait an AQ15 code: it
+    one older than 0.23 an AQ12 code, and one older than 0.24 an AQ14 or AQ15 code: it
     refuses it instead of running the queue without those parts. A code made by a newer version
     than yours says so: update the mod to read it.
   - To use somebody's code: paste it into the box and press Import, then Load it.
@@ -690,10 +690,10 @@ GOOD TO KNOW
   unlocked), a "Sacrificial Anvil" box shows next to it. Ticked, that step switches the
   anvil on when it starts; unticked, it switches it off. So one step can smith with the
   anvil and the next without. Steps show "(Sacrificial Anvil)" in their name.
-- Hunting: the step uses the trap chosen on the Hunting page; when none is chosen, or it is
-  used up, it takes a trap the bank holds by itself. A plan counts the traps a hunt uses
-  up and adds a step that makes them first (Fur Camo Hat: make the traps, hunt the fur,
-  craft the hat).
+- Hunting: unless the step picks its own trap (see the next point), it uses the trap chosen
+  on the Hunting page; when none is chosen, or it is used up, it takes a trap the bank holds
+  by itself. A plan counts the traps a hunt uses up and adds a step that makes them first
+  (Fur Camo Hat: make the traps, hunt the fur, craft the hat).
 - Hunting trap and bait: a hunt step has a trap list and, for an animal that takes bait, a
   bait list next to it. "Trap as set" uses the trap chosen on the Hunting page (with none
   chosen, or none left, a trap the bank holds); "Bait as set" leaves the bait box as it is.
@@ -725,6 +725,9 @@ Lizlet found the Astral ring that the queue should not have made, and MrTimcakes
 fishing bait. Thank you!
 The Unequip step (0.22.0) was asked for by rmobis on Nexus. Thank you!
 The loadout for each monster (0.23.0) was asked for on Nexus. Thank you!
+Currencies as a goal, an "only if" and the queue's stop, and a hunt step's own trap and bait
+(0.24.0) were made by Pdiddy973 on GitHub, who also fixed everything the reviews found.
+Thank you!
 
 
 UNINSTALL

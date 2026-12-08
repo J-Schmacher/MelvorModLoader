@@ -15,12 +15,20 @@ GEREKSINIM (Requirements):
 Melvor Mod Loader (link the loader's mod page)
 
 YUKLENECEK DOSYALAR (MelvorModLoader_src klasorunden):
-MAIN FILE:  dist\ActionQueue-0.23.0.zip   (name: Action Queue, version 0.23.0)  -  0.22.0 dosyasini Archived yap
+MAIN FILE:  dist\ActionQueue-0.24.0.zip   (name: Action Queue, version 0.24.0)  -  0.23.0 dosyasini Archived yap
 
 YUKLENECEK GORUNTULER (MelvorModLoader_src klasorunden):
 Dev\shots\sira-2-pencere.png (main image), sira-5-yan-yana.png, sira-3-plan.png, sira-4-kayitli.png, sira-1-ekran-seridi.png
 
 DEGISIKLIK LISTESI (Changelogs sekmesi):
+0.24.0
+- New: "I have this much currency" as a step's goal, an "or" goal, an "only if" ("the wallet holds at least") and in "Stop the whole queue when". It works for every currency in the wallet (gold, Slayer Coins, Prayer Points) and reads the wallet itself, so sales and what you had before count too
+- New: a hunt step can pick its own trap ("Trap as set", one trap, or "No trap" where the game allows it) and bait ("Bait as set", on or off). The queue sets them on the Hunting page as the step starts, and they show in the step's name
+- A trap or bait the step picked that runs out ends the step ("done: out of ..."), or the step waits when an earlier step makes more. Changing them on the Hunting page while the step runs pauses the queue
+- Share codes with a currency start with AQ14:, with a hunt's own trap or bait with AQ15: (older versions refuse them)
+- Fixed: picking Level as a goal after a big number now gives 99 instead of 999
+- Both new features were made by Pdiddy973 on GitHub. Thank you!
+
 0.23.0
 - New: "switch loadout for each monster" on slayer and dungeon steps. Pick a loadout for melee, ranged and magic monsters, and up to three single monsters with a loadout of their own (or "(keep)" for no switch). The queue switches each time a different monster appears, while it spawns, so no attack is cut short. On a slayer step a new task's loadout goes on the same way, as its first monster spawns (asked on Nexus, thank you!)
 - A step with these rules starts in its first monster's loadout, so a loadout that cannot attack no longer keeps it from starting when the rule names another one
@@ -223,7 +231,10 @@ Not a cheat: it only presses the buttons you would press, at the moment you woul
 [center][b][url=https://discord.gg/q6aexZZSAf]Join Discord for updates, support and feedback[/url]  |  [url=https://falorfrozen-cmd.github.io/MelvorModLoader/]Wiki and guides[/url]  |  [url=https://github.com/falorfrozen-cmd/MelvorModLoader]Source on GitHub[/url]  |  [url=https://www.patreon.com/cw/ModPact]Support on Patreon[/url][/b][/center]
 
 [size=5][b]Start here[/b][/size]
-This is Action Queue [b]0.23.0[/b], tested on game version [b]0.11.8[/b] (the update of 2 December 2026) with Melvor Mod Loader 0.3.0. Open a character and press [b]F6[/b] (or use the [b]Mods[/b] button in the top bar, where the key can be changed). Drag the window by its title bar to put it where you like; a double-click there centres it again. Its right edge and bottom-right corner make it bigger.
+This is Action Queue [b]0.24.0[/b], tested on game version [b]0.11.8[/b] (the update of 2 December 2026) with Melvor Mod Loader 0.3.1. Open a character and press [b]F6[/b] (or use the [b]Mods[/b] button in the top bar, where the key can be changed). Drag the window by its title bar to put it where you like; a double-click there centres it again. Its right edge and bottom-right corner make it bigger.
+
+[size=5][b]New in 0.24: gold as a goal, a hunt's own trap and bait[/b][/size]
+Pick [b]I have this much currency[/b] as a step's goal: "Thieving until I have 10,000,000 gold" or "slayer tasks until I have 50,000 Slayer Coins". Every currency in the wallet works, and it also works as an "or" goal, as [b]only if[/b] ("only if the wallet holds 1,000,000+ gold") and in [b]Stop the whole queue when[/b]. A hunt step now has a trap list and a bait list next to the animal, so one step can hunt Wild Chickens with Dragonrune Snares and Seed Bait and the next one another animal with a different trap and no bait. The queue sets them on the Hunting page as each step starts. When a trap or bait the step picked runs out, the step ends, or it waits if an earlier step is making more. Both were made by [b]Pdiddy973[/b] on GitHub: thank you!
 
 [size=5][b]New in 0.23: a loadout for each monster[/b][/size]
 Choose a slayer master's tasks or a dungeon and tick [b]switch loadout for each monster[/b]. Pick one of the game's loadouts for melee, ranged and magic monsters, and add up to three single monsters with a loadout of their own (a boss, say). The queue switches as each different monster spawns, before the fight starts. On a slayer step a new task's loadout goes on the same way, as its first monster spawns. A loadout you pick by hand stays until a different monster comes. The State column shows the loadout in use: "running 12 / 50 (in 'Magic' for Golbin)". Gear is only changed while the game is open: while you are away, a monster that needs another loadout makes the step wait for you instead of fighting in the wrong gear. Asked for on Nexus: thank you!
@@ -387,7 +398,7 @@ On its own the queue does one step after another. Add the [url=https://www.nexus
 [*][b]Out of ammo ends the fight.[/b] When your bow has no arrows left (or your spell no runes), the fight step ends and the queue moves on, instead of standing in the fight while the monster hits you.
 [*][b]Death pauses it.[/b] If your character dies the queue stops and does not walk back into the fight, even with "start over" switched on.
 [*][b]Runs while the game is closed too.[/b] During offline progress the queue moves on to its next steps, fights included. After a restart it carries on where it was.
-[*]Hunting uses the trap chosen on the Hunting page, or a trap from your bank when none is chosen. Agility needs a path chosen on the skill's own page first.
+[*]Hunting uses the trap and bait the step picked, or else the ones chosen on the Hunting page (a trap from your bank when none is chosen). Agility needs a path chosen on the skill's own page first.
 [/list]
 
 [size=5][b]Install[/b][/size]
