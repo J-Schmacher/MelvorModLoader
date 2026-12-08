@@ -32,6 +32,7 @@ public class ActionQueueMod : IMod
         _ctx = ctx;
         Queue.Dir = ctx.Directory;
         Queue.Log = ctx.Log;
+        Targets.Log = ctx.Log;
         Lang.Dir = ctx.Directory;
         Lang.Load();
         // the words the pick lists write themselves (the Cheat Menu's files): their English is their id

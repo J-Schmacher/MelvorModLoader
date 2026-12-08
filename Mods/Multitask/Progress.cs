@@ -50,7 +50,8 @@ public static class Progress
         public void Dispose()
         {
             if (Course == null || Fee == null) return;
-            SetEntryCost(Course, Fee);
+            try { SetEntryCost(Course, Fee); }
+            catch (Exception e) { Log("Multitask: the Agility entry fee could not be put back: " + e.Message); }
             Course = null;
         }
     }
@@ -94,6 +95,7 @@ public static class Progress
     public static void Forget(string entity) { lock (s_notes) s_notes.Remove(entity); }
 
     /// <summary>Notes the progress of a stepped action each time the game moves it on, and when it starts.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]   // (never inside Slots.Bind: a game build where these differ fails here, 0.7.4)
     public static void Watch(ActionComponent action)
     {
         if (action is not (ThievingActionComponent or HerbloreActionComponent or HuntingActionComponent or AgilityActionComponent or CombatActionComponent)) return;
@@ -133,9 +135,8 @@ public static class Progress
                 g.CurrentPathChanged += (_, e) =>
                 {
                     if (Restarting || e.NewValue is not { } now) return;
-                    lock (s_notes)
-                        if (s_notes.TryGetValue(id, out Note? n) && n is Run r && (r.Target != now.Course.Course.Id || r.Path != now.Path.Id))
-                            s_notes.Remove(id);
+                    try { PathChanged(id, now); }
+                    catch (Exception) { }   // (never into the game's own event)
                 };
                 break;
         }
@@ -143,29 +144,54 @@ public static class Progress
         Take(action);   // running already (a character just opened): what it has reached so far
     }
 
+    /// <summary>Another course or path chosen: a noted run of another one is over (a method of its own, 0.7.4).</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static void PathChanged(string id, ActiveAgilityCoursePath now)
+    {
+        lock (s_notes)
+            if (s_notes.TryGetValue(id, out Note? n) && n is Run r && (r.Target != now.Course.Course.Id || r.Path != now.Path.Id))
+                s_notes.Remove(id);
+    }
+
+    static volatile bool s_readMissing;
+
     static void Take(ActionComponent action)
     {
-        if (!action.IsStarted || Restarting) return;
+        if (!action.IsStarted || Restarting || s_readMissing) return;
         try
         {
-            Note? note = action switch
-            {
-                ThievingActionComponent { CurrentRecipe: { } r } => new Heist(r.Recipe.Id, r.CurrentStage),
-                HerbloreActionComponent { CreatingRecipe: { } p } => new Potion(p.Recipe.Id, p.State, p.BottlesRemaining),
-                HuntingActionComponent { CurrentAnimal: { } a } => new Hunt(a.Animal.Id, a.Tracks, a.CurrentStep, a.RequiredSteps, a.State,
-                    a.CurrentSpecies, a.SpeciesSet, a.TrapFailCount, a.SelectedTrap?.Id ?? "", a.BaitConsumed, a.FailedOnce, SurveyFails(a)),
-                // only a path that has started (its fee paid); before that there is no run to keep
-                AgilityActionComponent { CurrentPath: { IsActive: true } p } => new Run(p.Course.Course.Id, p.Path.Id, p.CurrentObstacleIndex,
-                    p.Obstacles.Select(o => o.Status).ToArray(), GetTicks(p)),
-                CombatActionComponent when action.Entity is CombatEntity { Areas: { CurrentArea.Area: Dungeon d, CurrentProgress: > 0 } areas }
-                    => new DungeonRun(d.Id, areas.CurrentProgress),
-                _ => null,
-            };
+            Note? note = Read(action);
             // (the offline catch-up runs the game's steps on a thread of its own)
             if (note != null) lock (s_notes) s_notes[action.Entity.Id] = note;
         }
+        // (a game build that differs from the one Multitask was made for: told once, not on every step, 0.7.4)
+        catch (Exception e) when (e is MemberAccessException or TypeLoadException)
+        {
+            if (s_readMissing) return;
+            s_readMissing = true;
+            Log("Multitask: this game build is not the one it was made for, so the progress of a heist, hunt, potion, course or dungeon is not kept (" + e.Message + ")");
+        }
         catch (Exception e) { Log("Multitask: the progress of " + action.Entity.Id + " could not be noted: " + e.Message); }
     }
+
+    /// <summary>
+    /// What a stepped action has reached. A method of its own: on a game build where one of these members differs, .NET
+    /// refuses only this method, inside <see cref="Take"/>'s catch (0.7.4; before, it ran up into the game's own events).
+    /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static Note? Read(ActionComponent action) => action switch
+    {
+        ThievingActionComponent { CurrentRecipe: { } r } => new Heist(r.Recipe.Id, r.CurrentStage),
+        HerbloreActionComponent { CreatingRecipe: { } p } => new Potion(p.Recipe.Id, p.State, p.BottlesRemaining),
+        HuntingActionComponent { CurrentAnimal: { } a } => new Hunt(a.Animal.Id, a.Tracks, a.CurrentStep, a.RequiredSteps, a.State,
+            a.CurrentSpecies, a.SpeciesSet, a.TrapFailCount, a.SelectedTrap?.Id ?? "", a.BaitConsumed, a.FailedOnce, SurveyFails(a)),
+        // only a path that has started (its fee paid); before that there is no run to keep
+        AgilityActionComponent { CurrentPath: { IsActive: true } p } => new Run(p.Course.Course.Id, p.Path.Id, p.CurrentObstacleIndex,
+            p.Obstacles.Select(o => o.Status).ToArray(), GetTicks(p)),
+        CombatActionComponent when action.Entity is CombatEntity { Areas: { CurrentArea.Area: Dungeon d, CurrentProgress: > 0 } areas }
+            => new DungeonRun(d.Id, areas.CurrentProgress),
+        _ => null,
+    };
 
     /// <summary>
     /// Just before Multitask starts an action again: for an Agility run that was paid for and will be put back, the course's
@@ -184,18 +210,20 @@ public static class Progress
         }
         if (note is not Run run) return null;
         var hold = new Hold { Laps = laps };
-        try
-        {
-            AgilityCourse? course = agility.Courses.Values.FirstOrDefault(c => c.Course.Id == run.Target)?.Course;
-            if (course?.EntryCost is { } fee)
-            {
-                hold.Course = course;
-                hold.Fee = fee;
-                SetEntryCost(course, null);
-            }
-        }
+        try { SetFeeAside(agility, run, hold); }
         catch (Exception e) { Log("Multitask: the Agility entry fee could not be set aside: " + e.Message); hold.Dispose(); }
         return hold;
+    }
+
+    /// <summary>(a method of its own, so a game build where these differ fails inside <see cref="Before"/>'s catch, 0.7.4)</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static void SetFeeAside(AgilityActionComponent agility, Run run, Hold hold)
+    {
+        AgilityCourse? course = agility.Courses.Values.FirstOrDefault(c => c.Course.Id == run.Target)?.Course;
+        if (course?.EntryCost is not { } fee) return;
+        SetEntryCost(course, null);   // (first: when this fails, the hold has nothing to give back)
+        hold.Course = course;
+        hold.Fee = fee;
     }
 
     /// <summary>
@@ -206,69 +234,75 @@ public static class Progress
     {
         Note? note;
         lock (s_notes) if (!s_notes.TryGetValue(action.Entity.Id, out note)) return "";
-        string told = "";
-        try
-        {
-            switch (action)
-            {
-                case ThievingActionComponent { CurrentRecipe: { } r } when note is Heist h && r.Recipe.Id == h.Target && h.Stage > r.CurrentStage:
-                    r.CurrentStage = h.Stage;
-                    told = $"heist stage {h.Stage}";
-                    break;
-                case HerbloreActionComponent herblore when herblore.CreatingRecipe is { } p && note is Potion pot && p.Recipe.Id == pot.Target
-                                                          && pot.State != HerbloreRecipeState.Idle
-                                                          && (pot.State != p.State || pot.Bottles != p.BottlesRemaining):
-                    SetBottles(p, pot.Bottles);
-                    p.State = pot.State;
-                    herblore.ActionTimer?.StartWithInterval(herblore.GetIntervalForRecipeState(p));
-                    told = pot.State.ToString().ToLowerInvariant();
-                    break;
-                case HuntingActionComponent hunting when hunting.CurrentAnimal is { } a && note is Hunt n && a.Animal.Id == n.Target
-                                                        && (n.State is HuntState.Tracking or HuntState.Trapping || n.SurveyFails > 0):
-                    SetSpecies(a, n.Species);
-                    SetSpeciesSet(a, n.SpeciesSet);
-                    SetRequired(a, n.Required);
-                    SetStep(a, n.Step);
-                    SetTracks(a, n.Tracks);
-                    SurveyFails(a) = n.SurveyFails;
-                    SetBait(a, n.Bait);
-                    SetFailedOnce(a, n.FailedOnce);
-                    if (n.TrapFails > 0 && !a.TraplessEnabled && a.SelectedTrap != null && a.SelectedTrap.Id == n.Trap)
-                    {
-                        SetTrapFails(a, n.TrapFails);
-                        AddFailBonus(a, a.SelectedTrap);
-                    }
-                    SetHuntState(a, n.State);
-                    hunting.ActionTimer?.StartWithInterval(a.GetNextInterval());
-                    told = n.State == HuntState.Surveying ? "survey" : $"{n.State.ToString().ToLowerInvariant()} {n.Step}/{n.Required}";
-                    break;
-                // The same course and path (another path chosen meanwhile is a new run, paid for by the player). The game's
-                // start runs through obstacles that have a shortcut at once; when that already reached the noted obstacle or
-                // finished the course (a skipped obstacle can do that), the game's own result stands: no reward twice.
-                case AgilityActionComponent agility when before != null && agility.CurrentPath is { IsActive: true } p && note is Run n
-                                                         && p.Course.Course.Id == n.Target && p.Path.Id == n.Path
-                                                         && n.Marks.Length == p.Obstacles.Count && n.Obstacle >= 0 && n.Obstacle < p.Obstacles.Count
-                                                         && p.CurrentObstacleIndex < n.Obstacle && Laps(action) == before.Laps:
-                    SetObstacle(p, n.Obstacle);
-                    for (int i = 0; i < n.Marks.Length; i++) p.Obstacles[i].Status = n.Marks[i];
-                    SetTicks(p, n.Ticks);
-                    agility.ActionTimer?.StartWithInterval(p.CurrentObstacle.Stats.Interval.Value);
-                    told = $"obstacle {n.Obstacle + 1} of {p.Obstacles.Count}";
-                    break;
-                // The same dungeon, just started again by Multitask: the game began it at its first monster (still coming in,
-                // not fighting yet). That one goes, and the monster the run had reached comes instead (its health full again).
-                case CombatActionComponent fight when note is DungeonRun n && fight.Entity is CombatEntity { Areas: var areas }
-                                                      && areas.CurrentArea?.Area.Id == n.Target && areas.CurrentProgress <= 1
-                                                      && n.Progress > 1 && n.Progress <= areas.MaxProgress && fight.State == CombatActionState.Spawning:
-                    CleanupSpawning(fight);
-                    SetDungeonProgress(areas, n.Progress - 1);
-                    StartSpawning(fight);
-                    told = $"dungeon monster {n.Progress} of {areas.MaxProgress}";
-                    break;
-            }
-        }
+        string told;
+        try { told = Restore(action, note, before); }
         catch (Exception e) { Log("Multitask: the progress of " + action.Entity.Id + " could not be put back: " + e.Message); told = ""; }
         Take(action);
+        return told;
+    }
+
+    /// <summary>(a method of its own, so a game build where these members differ fails inside <see cref="PutBack"/>'s catch, 0.7.4)</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static string Restore(ActionComponent action, Note note, Hold? before)
+    {
+        string told = "";
+        switch (action)
+        {
+            case ThievingActionComponent { CurrentRecipe: { } r } when note is Heist h && r.Recipe.Id == h.Target && h.Stage > r.CurrentStage:
+                r.CurrentStage = h.Stage;
+                told = $"heist stage {h.Stage}";
+                break;
+            case HerbloreActionComponent herblore when herblore.CreatingRecipe is { } p && note is Potion pot && p.Recipe.Id == pot.Target
+                                                      && pot.State != HerbloreRecipeState.Idle
+                                                      && (pot.State != p.State || pot.Bottles != p.BottlesRemaining):
+                SetBottles(p, pot.Bottles);
+                p.State = pot.State;
+                herblore.ActionTimer?.StartWithInterval(herblore.GetIntervalForRecipeState(p));
+                told = pot.State.ToString().ToLowerInvariant();
+                break;
+            case HuntingActionComponent hunting when hunting.CurrentAnimal is { } a && note is Hunt n && a.Animal.Id == n.Target
+                                                    && (n.State is HuntState.Tracking or HuntState.Trapping || n.SurveyFails > 0):
+                SetSpecies(a, n.Species);
+                SetSpeciesSet(a, n.SpeciesSet);
+                SetRequired(a, n.Required);
+                SetStep(a, n.Step);
+                SetTracks(a, n.Tracks);
+                SurveyFails(a) = n.SurveyFails;
+                SetBait(a, n.Bait);
+                SetFailedOnce(a, n.FailedOnce);
+                if (n.TrapFails > 0 && !a.TraplessEnabled && a.SelectedTrap != null && a.SelectedTrap.Id == n.Trap)
+                {
+                    SetTrapFails(a, n.TrapFails);
+                    AddFailBonus(a, a.SelectedTrap);
+                }
+                SetHuntState(a, n.State);
+                hunting.ActionTimer?.StartWithInterval(a.GetNextInterval());
+                told = n.State == HuntState.Surveying ? "survey" : $"{n.State.ToString().ToLowerInvariant()} {n.Step}/{n.Required}";
+                break;
+            // The same course and path (another path chosen meanwhile is a new run, paid for by the player). The game's
+            // start runs through obstacles that have a shortcut at once; when that already reached the noted obstacle or
+            // finished the course (a skipped obstacle can do that), the game's own result stands: no reward twice.
+            case AgilityActionComponent agility when before != null && agility.CurrentPath is { IsActive: true } p && note is Run n
+                                                     && p.Course.Course.Id == n.Target && p.Path.Id == n.Path
+                                                     && n.Marks.Length == p.Obstacles.Count && n.Obstacle >= 0 && n.Obstacle < p.Obstacles.Count
+                                                     && p.CurrentObstacleIndex < n.Obstacle && Laps(action) == before.Laps:
+                SetObstacle(p, n.Obstacle);
+                for (int i = 0; i < n.Marks.Length; i++) p.Obstacles[i].Status = n.Marks[i];
+                SetTicks(p, n.Ticks);
+                agility.ActionTimer?.StartWithInterval(p.CurrentObstacle.Stats.Interval.Value);
+                told = $"obstacle {n.Obstacle + 1} of {p.Obstacles.Count}";
+                break;
+            // The same dungeon, just started again by Multitask: the game began it at its first monster (still coming in,
+            // not fighting yet). That one goes, and the monster the run had reached comes instead (its health full again).
+            case CombatActionComponent fight when note is DungeonRun n && fight.Entity is CombatEntity { Areas: var areas }
+                                                  && areas.CurrentArea?.Area.Id == n.Target && areas.CurrentProgress <= 1
+                                                  && n.Progress > 1 && n.Progress <= areas.MaxProgress && fight.State == CombatActionState.Spawning:
+                CleanupSpawning(fight);
+                SetDungeonProgress(areas, n.Progress - 1);
+                StartSpawning(fight);
+                told = $"dungeon monster {n.Progress} of {areas.MaxProgress}";
+                break;
+        }
         return told;
     }
 }

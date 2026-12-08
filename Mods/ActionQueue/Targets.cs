@@ -53,6 +53,34 @@ public static class Targets
 
     internal static string W(string id, string en, params (string Name, object? Value)[] args) => Say(id, en, args);
 
+    /// <summary>Where a line for the mod's log goes (0.24.1): a check of the game's own that this game build does not have.</summary>
+    public static Action<string> Log { get; set; } = _ => { };
+
+    static readonly HashSet<string> s_missing = new();
+    static volatile bool s_checksMissing, s_basicMissing;
+
+    /// <summary>
+    /// A game build other than the one these mods were built against (an older one, or one from another store) may lack
+    /// a method or property they use, or have it changed. .NET then refuses the whole method that uses it, the first time
+    /// it runs ("Method not found"), so every check of every skill failed and the mod stopped (0.24.1, Bleiu on Nexus).
+    /// Such uses are kept in small methods of their own, called through these.
+    /// </summary>
+    static bool GameDiffers(Exception e) => e is MemberAccessException or TypeLoadException;   // (MissingMethodException is one)
+
+    /// <summary>One of the game's own checks: left out (true) when this game build does not have it; the rest still holds.</summary>
+    static bool GameAllows<T>(string check, Func<T, bool> allows, T arg)
+    {
+        lock (s_missing) if (s_missing.Contains(check)) return true;
+        try { return allows(arg); }
+        catch (Exception e) when (GameDiffers(e)) { LeftOut(check, e); return true; }
+    }
+
+    static void LeftOut(string check, Exception e)
+    {
+        lock (s_missing) if (!s_missing.Add(check)) return;
+        Log($"This game build is not the one this mod was made for, so {check} is left out ({e.Message})");
+    }
+
     static string English(string id, string en, (string Name, object? Value)[] args)
     {
         if (args.Length == 0) return en;
@@ -444,15 +472,19 @@ public static class Targets
     {
         var modes = new List<(string Id, string Name)>();
         if (action is not ArtisanActionComponent c) return modes;
-        try
-        {
-            ActiveArtisanRecipe? recipe = c.ActiveRecipes.FirstOrDefault(r => r.Key.Id == recipeId).Value;
-            if (recipe == null) return modes;
-            foreach (AlternativeRewardMode mode in c.Config.RewardModes)
-                if (mode.ShowAlternativeMode(recipe) && mode.UnlockRequirements.AreMet) modes.Add((mode.Id, mode.DisplayName.Text));
-        }
+        try { AddModes(c, recipeId, modes); }
         catch (Exception) { }
         return modes;
+    }
+
+    /// <summary>(a method of its own, so a game build with other reward modes fails inside <see cref="Modes"/>'s catch, 0.24.1)</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    static void AddModes(ArtisanActionComponent c, string recipeId, List<(string Id, string Name)> modes)
+    {
+        ActiveArtisanRecipe? recipe = c.ActiveRecipes.FirstOrDefault(r => r.Key.Id == recipeId).Value;
+        if (recipe == null) return;
+        foreach (AlternativeRewardMode mode in c.Config.RewardModes)
+            if (mode.ShowAlternativeMode(recipe) && mode.UnlockRequirements.AreMet) modes.Add((mode.Id, mode.DisplayName.Text));
     }
 
     /// <summary>The id of the other way of making that is switched on for a recipe ("" for the normal way).
@@ -555,8 +587,69 @@ public static class Targets
     /// </summary>
     public static bool Unlocked(ActionComponent action, Target target, out string problem) => Allowed(action, target, out problem, materials: false);
 
-    /// <summary>The game's own requirement check for a target; nothing is started here.</summary>
+    /// <summary>
+    /// The game's own requirement check for a target; nothing is started here. When this game build lacks something the
+    /// full check reads (0.24.1), the simpler check of 0.20 is used; when even that cannot run, the game alone decides,
+    /// as it does when the target is started.
+    /// </summary>
     static bool Allowed(ActionComponent action, Target target, out string problem, bool materials = true)
+    {
+        problem = "";
+        if (!s_checksMissing)
+            try { return Checks(action, target, out problem, materials); }
+            catch (Exception e) when (GameDiffers(e)) { s_checksMissing = true; LeftOut("the full lock check (the simpler one of 0.20 is used)", e); }
+        if (!s_basicMissing)
+            try { return BasicChecks(action, target, out problem); }
+            catch (Exception e) when (GameDiffers(e)) { s_basicMissing = true; LeftOut("every lock check (the game alone decides)", e); }
+        problem = "";
+        return true;
+    }
+
+    /// <summary>
+    /// The lock check of 0.20 and older: each target's own requirement list, which every game build so far has had. Used
+    /// only when <see cref="Checks"/> cannot run on this game build (0.24.1); the game's own start still refuses what it
+    /// keeps locked.
+    /// </summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    static bool BasicChecks(ActionComponent action, Target target, out string problem)
+    {
+        problem = W("targets.no_longer_exists_game", "it no longer exists in the game");
+        ConditionGroup? needs = action switch
+        {
+            HuntingActionComponent c => c.Locations.Values.SelectMany(l => l.Animals).FirstOrDefault(a => a.Animal.Id == target.Id)?.Animal.Requirements,
+            CombatActionComponent when target.Extra == Slayer => Master(target.Id)?.Data.UnlockRequirements,
+            AgilityActionComponent c => c.Courses.Keys.FirstOrDefault(k => k.Id == target.Id)?.Requirements,
+            ThievingActionComponent c => c.ActiveRecipes.Keys.FirstOrDefault(r => r.Id == target.Id)?.Requirements,
+            WoodcuttingActionComponent c => c.Trees.Keys.FirstOrDefault(r => r.Id == target.Id)?.Requirements,
+            MiningActionComponent c => c.Rocks.Keys.FirstOrDefault(r => r.Id == target.Id)?.Requirements,
+            FishingActionComponent c => c.Locations.Values.SelectMany(l => l.Recipes).FirstOrDefault(r => r.Recipe.Id == target.Id)?.Recipe.Requirements,
+            ArtisanActionComponent c => RecipeNeeds(c, target.Id),
+            CookingActionComponent c => RecipeNeeds(c, target.Id),
+            FiremakingActionComponent c => RecipeNeeds(c, target.Id),
+            HerbloreActionComponent c => RecipeNeeds(c, target.Id),
+            AstrologyActionComponent c => c.ActiveConstellations.Keys.FirstOrDefault(r => r.Id == target.Id)?.Requirements,
+            CombatActionComponent { Entity: CombatEntity combat } => CombatNeeds(combat, target),
+            _ => null,
+        };
+        if (needs == null) return false;
+        problem = needs.AreMet ? "" : Missing(needs);
+        return needs.AreMet;
+    }
+
+    static ConditionGroup? RecipeNeeds<TRecipe, TActive>(CraftingActionComponent<TRecipe, TActive> c, string id)
+        where TRecipe : class, ICraftingRecipe, INamespacedDataClass<TRecipe> where TActive : class, IActiveCraftingRecipe =>
+        c.ActiveRecipes.Keys.FirstOrDefault(r => r.Id == id)?.Requirements;
+
+    static ConditionGroup? CombatNeeds(CombatEntity combat, Target target)
+    {
+        BaseCombatArea? area = CombatArea(combat, target);
+        if (area == null) return null;
+        if (!area.UnlockRequirements.AreMet || area is not CombatArea normal) return area.UnlockRequirements;
+        return normal.Enemies.FirstOrDefault(e => e.Id == target.Id)?.Requirements;   // (a monster no longer there: null, not allowed)
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    static bool Checks(ActionComponent action, Target target, out string problem, bool materials)
     {
         string locked = W("targets.requirements_not_met", "its requirements are not met yet");
         problem = Targets.W("targets.no_longer_exists_game", "it no longer exists in the game");
@@ -569,7 +662,7 @@ public static class Targets
             // The animal and its location, as the game's own hunting page and AreAnimalRequirementsMet see them (0.21.0).
             if (!Gates(out problem, new[] { animal.Animal.Requirements, animal.Location.Location.Requirements },
                     new[] { animal.Animal.DisplayRequirements, animal.Location.Location.DisplayRequirements })) return false;
-            if (!HuntingActionComponent.AreAnimalRequirementsMet(animal)) { problem = locked; return false; }
+            if (!GameAllows("the Hunting lock check", static a => HuntingActionComponent.AreAnimalRequirementsMet(a), animal)) { problem = locked; return false; }
             // The step's own trap (or none) and bait. Without one of its own a trap is needed unless the animal is hunted
             // without one; the queue picks one the bank holds itself.
             Item? ownTrap = target.Trap is { Length: > 0 } ? TrapItem(animal, target.Trap) : null;
@@ -612,7 +705,7 @@ public static class Targets
             if (recipe == null) return false;
             if (!Gates(out problem, new[] { recipe.Recipe.Category?.Requirements, recipe.Recipe.AccessRequirements, recipe.Recipe.Requirements },
                     new[] { recipe.Recipe.DisplayRequirements, recipe.Recipe.Category?.DisplayRequirements })) return false;
-            problem = thieving.CanThieveRecipe(recipe) ? "" : locked;
+            problem = GameAllows("the Thieving lock check", static x => x.Skill.CanThieveRecipe(x.Recipe), (Skill: thieving, Recipe: recipe)) ? "" : locked;
             return problem == "";
         }
 
@@ -647,7 +740,7 @@ public static class Targets
                 var pair = c.ActiveConstellations.FirstOrDefault(x => x.Key.Id == target.Id);
                 if (pair.Key == null) return false;
                 if (!Gates(out problem, new[] { pair.Key.Requirements, pair.Key.SecondaryRequirements }, new[] { pair.Key.DisplayRequirements })) return false;
-                if (AstrologyActionComponent.AreConstellationRequirementsMet(pair.Value)) return true;
+                if (GameAllows("the Astrology lock check", static c => AstrologyActionComponent.AreConstellationRequirementsMet(c), pair.Value)) return true;
                 problem = locked;
                 return false;
             }
@@ -686,7 +779,7 @@ public static class Targets
         RecipeCategory? category = (pair.Key as ICategorizedRecipe<RecipeCategory>)?.Category;
         if (!Gates(out problem, new[] { pair.Key.Requirements, category?.Requirements, group?.Requirements },
                 new[] { pair.Key.DisplayRequirements, category?.DisplayRequirements, group?.DisplayRequirements })) return false;
-        if (c.AreRecipeRequirementsMet(pair.Value)) return true;
+        if (GameAllows("the crafting lock check", static x => x.Skill.AreRecipeRequirementsMet(x.Recipe), (Skill: c, Recipe: pair.Value))) return true;
         problem = W("targets.requirements_not_met", "its requirements are not met yet");
         return false;
     }
@@ -788,7 +881,10 @@ public static class Targets
                 if (task == null) break;
                 CombatArea? taskArea = master.GetCurrentTaskArea(task);
                 // (a task just given may be a monster the character cannot fight yet: never fought around the locks, 0.21.0)
-                if (taskArea == null || !Gates(out _, new[] { taskArea.UnlockRequirements, task.Requirements }, new[] { taskArea.DisplayRequirements, task.DisplayRequirements })) break;
+                // (the display lists in a lambda of their own, so a game build without them cannot stop every skill's start, 0.24.1)
+                if (taskArea == null || !taskArea.UnlockRequirements.AreMet || !task.Requirements.AreMet
+                    || !GameAllows("the slayer task's display check", static x => x.Area.DisplayRequirements is not { AreMet: false }
+                        && x.Task.DisplayRequirements is not { AreMet: false }, (Area: taskArea, Task: task))) break;
                 combat.Areas.SelectEnemy(taskArea, task);
                 if (!c.IsStarted) c.TryStart();
                 break;

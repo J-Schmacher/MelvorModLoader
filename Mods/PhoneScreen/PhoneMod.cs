@@ -68,6 +68,7 @@ public class PhoneMod : IMod
         Instance = this;
         _ctx = ctx;
         Server.Log = ctx.Log;
+        ActionQueue.Targets.Log = ctx.Log;
         Server.Page = Page.Html;
         Relay = new RelayLink(Server, ctx.Log);
         try { if (File.Exists(SettingsFile)) Settings = JsonSerializer.Deserialize<PhoneSettings>(File.ReadAllText(SettingsFile)) ?? new(); }

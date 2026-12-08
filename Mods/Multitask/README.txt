@@ -1,4 +1,4 @@
-Multitask 0.7.3  -  a mod for Melvor Idle 2
+Multitask 0.7.4  -  a mod for Melvor Idle 2
 ===========================================
 
 Do more than one thing at a time. Nothing to set up: pick how many extra slots and play as usual.
@@ -15,7 +15,7 @@ Fish, then start cooking: both run. Go mining, then start a fight: both run.
 This is a cheat: the game is balanced around one action at a time. Use it if that is the
 game you want to play.
 
-Tested with game version 0.11.6-alpha.1 and Melvor Mod Loader 0.2.0.
+Tested with game version 0.11.8 (the update of 2 December 2026) and Melvor Mod Loader 0.3.1.
 
 
 REQUIRES
