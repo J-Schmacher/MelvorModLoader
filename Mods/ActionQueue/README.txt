@@ -575,7 +575,7 @@ Press "Saved queues" at the top of the window.
     version older than 0.10 cannot read an AQ2 code, one older than 0.12 an AQ3 code, one
     older than 0.13 an AQ4 code, one older than 0.15 an AQ5 code, one older than 0.17 an AQ6
     code, one older than 0.18 an AQ7 code, one older than 0.19 an AQ8 code, one older than
-    0.20 an AQ9 code, one older than 0.21 an AQ10 code, one older than 0.22 an AQ11 code
+    0.20 an AQ9 code, one older than 0.21 an AQ10 code, one older than 0.22 an AQ11 code,
     one older than 0.23 an AQ12 code, and one without a hunt's own trap and bait an AQ15
     code: it
     refuses it instead of running the queue without those parts. A code made by a newer version

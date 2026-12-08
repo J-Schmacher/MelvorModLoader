@@ -983,7 +983,7 @@ public static partial class Queue
         + (s.Or == null ? "" : $"|or {s.Or.Until}|{s.Or.Amount}|{s.Or.Subject}")
         + (s.More == null ? "" : string.Concat(s.More.Select(g => $"|or {g.Until}|{g.Amount}|{g.Subject}")))
         + (s.If == null ? "" : $"|if {s.If.Until}|{s.If.Amount}|{s.If.Subject}" + (s.If.Than != null ? $"|{s.If.Than}" : ""))
-        + (s.Mode == null ? "" : $"|mode {s.Mode}") + (s.Bait == null ? "" : $"|bait {s.Bait}")
+        + (string.IsNullOrEmpty(s.Mode) ? "" : $"|mode {s.Mode}") + (s.Bait == null ? "" : $"|bait {s.Bait}")
         + (s.Loadouts is { Count: > 0 } ? "|gear " + string.Join(",", s.Loadouts.Select(r => $"{(r.Monster ? "m:" : "")}{r.Against}={r.Loadout}")) : "")
         + (lanes ? $"|{LaneOf(s)}" : "")));
 

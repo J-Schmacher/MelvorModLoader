@@ -3153,6 +3153,7 @@ public sealed partial class QueueWindow
         IfShown();
         ClearGear();
         _huntFor = "";
+        ShowHunt();
     }
 
     /// <summary>The list's Edit: the selected step in the form, ready to be changed and saved back in its place.</summary>
