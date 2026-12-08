@@ -15,12 +15,16 @@ GEREKSINIM (Requirements):
 Melvor Mod Loader (file requirement, min 0.1.3)
 
 YUKLENECEK DOSYALAR (MelvorModLoader_src klasorunden):
-MAIN FILE:  dist\Multitask-0.7.2.zip   (name: Multitask, version 0.7.2)  -  0.7.1 dosyasini Archived yap
+MAIN FILE:  dist\Multitask-0.7.3.zip   (name: Multitask, version 0.7.3)  -  0.7.2 dosyasini Archived yap
 
 YUKLENECEK GORUNTULER (MelvorModLoader_src klasorunden):
 Dev\shots\coklu-1-pencere.png (main image)
 
 DEGISIKLIK LISTESI (Changelogs sekmesi):
+0.7.3
+- Fixed: something the game keeps locked (a recipe in a tab you have not unlocked, like the Astral jewellery, or a target in a locked area) could be started in a slot, or the recipe selected before it was made instead. Every lock of the skill's own page now counts (found through Action Queue, reported by Lizlet on Nexus, thank you!)
+- Checked on the game's 0.11.8 update (2 December 2026)
+
 0.7.2
 - Fixed: a dungeon went back to its first monster when you started another action while it ran beside it. The game ends the dungeon whenever it stops the fight; Multitask now starts it again at the monster it had reached (reported on Nexus, thank you!)
 
@@ -79,7 +83,7 @@ When you start a new action, the ones you were doing keep running next to it.[/c
 [center][b][url=https://discord.gg/q6aexZZSAf]Join Discord for updates, support and feedback[/url]  |  [url=https://falorfrozen-cmd.github.io/MelvorModLoader/]Wiki and guides[/url]  |  [url=https://github.com/falorfrozen-cmd/MelvorModLoader]Source on GitHub[/url]  |  [url=https://www.patreon.com/cw/ModPact]Support on Patreon[/url][/b][/center]
 
 [size=5][b]Start here[/b][/size]
-This is Multitask [b]0.7.2[/b], tested on game version [b]0.11.7[/b] (the update of 25 November 2026) with Melvor Mod Loader 0.3.0. Open a character, press [b]F5[/b] (or use the [b]Mods[/b] button in the top bar) and set [b]Extra slots[/b] with + and -.
+This is Multitask [b]0.7.3[/b], tested on game version [b]0.11.8[/b] (the update of 2 December 2026) with Melvor Mod Loader 0.3.0. Open a character, press [b]F5[/b] (or use the [b]Mods[/b] button in the top bar) and set [b]Extra slots[/b] with + and -.
 
 [b]This is a cheat.[/b] The game is balanced around one action at a time; this mod lets two of them run together, or more, up to all of them. Use it if that is the game you want to play.
 

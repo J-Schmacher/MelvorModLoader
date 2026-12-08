@@ -19,7 +19,7 @@ SRC = os.path.join(HERE, '..', 'Mods', 'ActionQueue')
 CHEAT = os.path.join(HERE, '..', 'Mods', 'CheatMenu')
 OUT = os.path.join(SRC, 'lang', 'en.json')
 FILES = ['ActionQueueMod.cs', 'Catalog.cs', 'GameButtons.cs', 'Mastery.cs', 'Offline.cs', 'Planner.cs', 'Queue.cs',
-         'QueueWindow.cs', 'Rares.cs', 'Share.cs', 'Targets.cs', 'Techniques.cs']
+         'QueueWindow.cs', 'QueueWindowList.cs', 'QueueEdit.cs', 'Rares.cs', 'Share.cs', 'Targets.cs', 'Techniques.cs', 'Loadouts.cs', 'QueueWindowLoadouts.cs']
 PICKLIST = ['PickList.cs', 'ItemPicks.cs']
 CALL = re.compile(r'(Lang\.T|Lang\.F|Lang\.P|Targets\.W|(?<![\w.])W)\(\s*"([^"]+)"\s*,\s*')
 PICK = re.compile(r'PickListText\.(T|F)\(\s*"((?:[^"\\]|\\.)*)"')

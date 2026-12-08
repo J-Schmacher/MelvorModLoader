@@ -37,7 +37,8 @@ public static partial class RareItems
         switch (tier)
         {
             case EliteTier.Normal:
-                yield return (System.FormattableString.Invariant($"Rare drops: Magic {NormalMagic * 100:0.##}%, Rare {NormalRare * 100:0.##}% a kill  ·  item level {iLvl}{task}, tiers up to T{best}"), Colors[Rarity.Rare], null);
+                var (pm, pr) = NormalChances();
+                yield return (System.FormattableString.Invariant($"Rare drops: Magic {pm * 100:0.##}%, Rare {pr * 100:0.##}% a kill  ·  item level {iLvl}{task}, tiers up to T{best}"), Colors[Rarity.Rare], null);
                 break;
             case EliteTier.Champion:
                 yield return ("Rare drops: 1 item (Magic 60%, Rare 33%, Rare with 4 affixes 7%)", Colors[Rarity.Magic], null);
@@ -47,7 +48,7 @@ public static partial class RareItems
                 if (Uniques.ForMonster(enemy.Id) is { } u)
                 {
                     double chance = Uniques.ChanceNow(u);
-                    yield return ($"Unique item: {u.Name} ({u.Slot}). Chance: {chance * 100:0}% on every Unique kill.",
+                    yield return (System.FormattableString.Invariant($"Unique item: {u.Name} ({u.Slot}). Chance: {chance * 100:0.#}% on every Unique kill."),
                         Colors[Rarity.Unique], Uniques.IconOf(u));
                     foreach (UniqueStat s in u.Stats) yield return ("   " + s.Text, new Color(1f, 0.78f, 0.55f), null);
                     if (u.MechanicName != "") yield return ($"   {u.MechanicName}: {u.Mechanic}", new Color(1f, 0.78f, 0.55f), null);

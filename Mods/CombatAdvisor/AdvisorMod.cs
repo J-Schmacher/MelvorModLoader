@@ -22,6 +22,8 @@ public class AdvisorMod : IMod
     ModContext _ctx = null!;
     AdvisorWindow? _window;
     CombatAreasMenu? _menu;
+    /// <summary>The game the tree was searched for the menu once (0.1.2); after that the menu is noted when it enters the tree.</summary>
+    Game? _searched;
     readonly Dictionary<EnemyOptionsPanel, Strip> _strips = new();
     int _frame;
     string _signature = "";
@@ -43,6 +45,9 @@ public class AdvisorMod : IMod
         Forecast.Log = ctx.Log;
         _window = new AdvisorWindow(ctx.Tree);
         ctx.Frame += Tick;
+        // (0.1.2) The menu is part of the combat page and enters the tree with it. Searching the whole tree for it twice a
+        // second while another page is open took 20-30 ms each time, a dropped frame at 60 FPS (Nexus: lag spikes).
+        ctx.Tree.NodeAdded += node => { if (node is CombatAreasMenu menu) _menu = menu; };
         ctx.Log("Ready. Open the combat area menu: each monster card shows the advisor's line.");
     }
 
@@ -74,6 +79,7 @@ public class AdvisorMod : IMod
             if (_window is { Visible: true }) _window.Close();
             _strips.Clear();
             _menu = null;
+            _searched = null;
             return;
         }
         Forecast.Update();
@@ -89,7 +95,9 @@ public class AdvisorMod : IMod
         _frame++;
         if (_menu == null || !GodotObject.IsInstanceValid(_menu))
         {
-            if (_frame % 30 != 0) return;
+            // one search per opened game, for a menu already there when the mod came; then only what enters the tree
+            if (ReferenceEquals(_searched, game)) return;
+            _searched = game;
             _menu = GameAccess.FindNode<CombatAreasMenu>();
             if (_menu == null) return;
         }
@@ -102,10 +110,11 @@ public class AdvisorMod : IMod
             if (_setup.Signature != _signature)
             {
                 _signature = _setup.Signature;
+                Prune();
                 foreach (Strip s in _strips.Values) s.Bind("", s.Area!, s.Enemy!);   // everything again with the new setup
             }
         }
-        if (_frame % 5 == 0) FindCards(_menu);
+        if (_frame % 5 == 0) { Prune(); FindCards(_menu); }
 
         // the strips that wait for their numbers: as many as fit in a few milliseconds of this frame
         ulong start = Time.GetTicksMsec();
@@ -127,10 +136,22 @@ public class AdvisorMod : IMod
         }
     }
 
+    /// <summary>
+    /// (0.1.2) Lets go of the strips of cards the game has freed (the combat page closed, another visit): binding one of
+    /// those after a change of gear threw, and the cards after it kept the numbers of the old gear.
+    /// </summary>
+    void Prune()
+    {
+        List<EnemyOptionsPanel>? gone = null;
+        foreach (var pair in _strips)
+            if (!GodotObject.IsInstanceValid(pair.Key) || !GodotObject.IsInstanceValid(pair.Value.Root)) (gone ??= new()).Add(pair.Key);
+        if (gone != null) foreach (EnemyOptionsPanel card in gone) _strips.Remove(card);
+    }
+
     /// <summary>The cards of the area on show: each gets its strip, bound to the monster the card shows now.</summary>
     void FindCards(Node root)
     {
-        foreach (EnemyOptionsPanel card in All<EnemyOptionsPanel>(root).ToList())
+        foreach (EnemyOptionsPanel card in Cards(root))
         {
             try { FindCard(card); }
             catch (Exception e) { Report("a monster card", e); }
@@ -181,10 +202,22 @@ public class AdvisorMod : IMod
         return true;
     }
 
-    static IEnumerable<T> All<T>(Node root) where T : Node
+    /// <summary>
+    /// The monster cards under the menu, in tree order. (0.1.2) Every 5 frames, so walked with GetChild (no array per
+    /// node), not into a card (a card holds no other card) and not into a hidden part (its cards get no strip anyway).
+    /// </summary>
+    static List<EnemyOptionsPanel> Cards(Node root)
     {
-        if (root is T t) yield return t;
-        foreach (Node c in root.GetChildren())
-            foreach (T x in All<T>(c)) yield return x;
+        var cards = new List<EnemyOptionsPanel>();
+        var stack = new Stack<Node>();
+        stack.Push(root);
+        while (stack.Count > 0)
+        {
+            Node n = stack.Pop();
+            if (n is EnemyOptionsPanel card) { cards.Add(card); continue; }
+            if (n != root && n is CanvasItem { Visible: false }) continue;
+            for (int i = n.GetChildCount() - 1; i >= 0; i--) stack.Push(n.GetChild(i));
+        }
+        return cards;
     }
 }

@@ -146,7 +146,7 @@ public static partial class RareItems
             if (u.Stats.Count > 0) lines.Add("UNIQUE BONUSES: " + string.Join(", ", u.Stats.Select(x => x.Text)));
             if (BaseItem(u.BaseId) is { } ubase) lines.Add(BaseLine(ubase));
             if (u.Flavour != "") lines.Add($"\"{u.Flavour}\"");
-            lines.Add($"Drops from {u.SourceName} ({Uniques.Chance:0%} each time you kill it).");
+            lines.Add($"Drops from {u.SourceName} ({Uniques.ChanceNow(u):0%} of the times you kill it).");
             lines.Add("Its power works while you play, not while the game works out the time it was closed.");
             return string.Join("\n", lines);
         }
@@ -229,7 +229,16 @@ public static partial class RareItems
         BetterTooltipsPass();
         try
         {
-            foreach (Node n in Walk(tree.Root))
+            // (0.6.1) Only the nodes this pass works on, noted as they entered the tree: walking every node on the
+            // screen ten times a second cost a few ms each time, and dropped frames at 60 FPS (Nexus: lag spikes).
+            if (!ReferenceEquals(s_seeded, s_game)) Seed(tree);
+            s_pass.Clear();
+            s_pass.AddRange(s_watched);
+            foreach (Node n in s_pass)
+            {
+                if (!GodotObject.IsInstanceValid(n)) { s_watched.Remove(n); continue; }
+                // what the walk reached before: in the tree, and shown (a hidden one gets its turn once it is shown)
+                if (n is not CanvasItem shown || !shown.IsVisibleInTree()) continue;
                 switch (n)
                 {
                     case ItemStackButton button:
@@ -259,8 +268,37 @@ public static partial class RareItems
                         Worn(tip);
                         break;
                 }
+            }
         }
         catch (Exception e) { Log("One Style: rare item colours: " + e.Message); }
+    }
+
+    /// <summary>The nodes the colour pass looks at (bank cells, slots, drop lists, item panels...), from when they enter the tree.</summary>
+    static readonly HashSet<Node> s_watched = new();
+    static readonly List<Node> s_pass = new();
+    static object? s_seeded;
+
+    static bool Watched(Node n) => n is ItemStackButton or EquipmentSlotView
+        or GamesByMalcs.Melvor2.Components.CombatLoot.CombatDropsContainer or GamesByMalcs.Melvor2.Components.CombatAreas.EnemyOptionsPanel
+        or GamesByMalcs.Melvor2.Components.ItemOpening.ItemDropView or GamesByMalcs.Melvor2.Components.ItemOpening.OpenableItemDropsView
+        or ItemInfoPanel or EquipmentSlotTooltip;
+
+    /// <summary>From the mod's one SceneTree.NodeAdded handler (made when the mod loads): every node of those kinds that enters the tree is noted.</summary>
+    public static void Entered(Node node) { if (Watched(node)) s_watched.Add(node); }
+
+    /// <summary>Once per opened character: the ones already in the tree (all of them, hidden too), should any have come before the mod.</summary>
+    static void Seed(SceneTree tree)
+    {
+        s_seeded = s_game;
+        var stack = new Stack<Node>();
+        stack.Push(tree.Root);
+        while (stack.Count > 0)
+        {
+            Node n = stack.Pop();
+            if (Watched(n)) s_watched.Add(n);
+            Elites.Entered(n);
+            for (int i = n.GetChildCount(true) - 1; i >= 0; i--) stack.Push(n.GetChild(i, true));
+        }
     }
 
     /// <summary>For tests: what the last pass over the screen found (cells, cells with an item, rare cells).</summary>

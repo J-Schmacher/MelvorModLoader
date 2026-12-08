@@ -77,7 +77,7 @@ public static partial class RareItems
             if (have != null) { tables.RemoveChild(have); have.QueueFree(); }
             return;
         }
-        string key = enemy.Id + "|" + DropStyle() + "|" + PreviewItemLevel(enemy) + "|" + KeepDrops;
+        string key = enemy.Id + "|" + DropStyle() + "|" + PreviewItemLevel(enemy) + "|" + KeepDrops + "|" + Tuning.Version + "|" + UniquePowers.RareLootMultiplier;
         if (have != null && !have.IsQueuedForDeletion() && have.GetMeta("enemy", "").AsString() == key) return;
         if (have != null) { tables.RemoveChild(have); have.QueueFree(); }
 
@@ -129,13 +129,13 @@ public static partial class RareItems
         }
         bool elite = Elites.InfoOf(enemy.Id) != null && Elites.Enabled;
         int iLvl = PreviewItemLevel(enemy);
-        double m = UniquePowers.RareLootMultiplier;
+        var (pm, pr) = NormalChances();
         string Pct(double p) => FormattableString.Invariant($"{Math.Min(1, p) * 100:0.##}%");
-        Row("Magic item", Pct(NormalMagic * m), Colors[Rarity.Magic]);
-        Row("Rare item", Pct(NormalRare * m), Colors[Rarity.Rare]);
+        Row("Magic item", Pct(pm), Colors[Rarity.Magic]);
+        Row("Rare item", Pct(pr), Colors[Rarity.Rare]);
         if (elite)
         {
-            var (champion, unique) = Elites.Chances(enemy, inArea: true);
+            var (champion, unique) = Elites.SpawnChances(enemy, inArea: true);
             Row($"Champion ({Pct(champion)} of kills)", "1 item", new Color(0.55f, 0.75f, 1f));
             Row($"Unique ({Pct(unique)} of kills)", "2 items", new Color(1f, 0.6f, 0.3f));
         }
@@ -244,7 +244,8 @@ public static partial class RareItems
         HBoxContainer icons = LootIconsOf(card);
         const string name = "OneStyleUniqueIcon";
         Node? have = icons.GetNodeOrNull(name);
-        if (have != null && !have.IsQueuedForDeletion() && have.GetMeta("enemy", "").AsString() == enemy.Id) return;
+        string key = enemy.Id + "|" + Tuning.Version;
+        if (have != null && !have.IsQueuedForDeletion() && have.GetMeta("enemy", "").AsString() == key) return;
         if (have != null) { icons.RemoveChild(have); have.QueueFree(); }
         if (!Elites.Enabled || Elites.InfoOf(enemy.Id) == null || Uniques.ForMonster(enemy.Id) is not { } u || Make(game, Uniques.RecordOf(u)) is not { } item
             || Combat(game) is not { } combat) return;
@@ -253,7 +254,7 @@ public static partial class RareItems
         table.AddItem(new WeightedItemDrop(1, item, 1, 1));
         var view = LootIconSceneOf(card).Instantiate<GamesByMalcs.Melvor2.Components.DropTables.EnemyLootTableIconView>();
         view.Name = name;
-        view.SetMeta("enemy", enemy.Id);
+        view.SetMeta("enemy", key);
         icons.AddChild(view);
         view.SetDrops(perKill, table, combat.Areas.Inventory);
         // its own header, so it is not a second "Chance for one of these"

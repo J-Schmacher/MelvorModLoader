@@ -50,16 +50,92 @@ public sealed class ModContext
 /// <summary>Shortcuts into the running game. Returns null when no save is loaded.</summary>
 public static class GameAccess
 {
+    /// <summary>
+    /// The first node of type T in the tree (or under <paramref name="root"/>), depth first, or null.
+    /// Since 0.3.1 a search of the whole tree is kept: the node found is handed out again while it is still in the
+    /// tree, and a type that is not there is answered at once until a node of it enters the tree (or ten seconds
+    /// have passed). Walking the whole tree takes 20-30 ms on a busy page, longer than a frame at 60 FPS, and some
+    /// mods look for a page's part twice a second while another page is open (Nexus: "Lag spikes intermittently").
+    /// </summary>
     public static T? FindNode<T>(Node? root = null) where T : Node
     {
-        root ??= ((SceneTree)Engine.GetMainLoop()).Root;
-        if (root is T hit) return hit;
-        foreach (Node child in root.GetChildren(includeInternal: true))
+        if (root != null) return Walk<T>(root);
+        Node top = ((SceneTree)Engine.GetMainLoop()).Root;
+        // (only on the main thread, where nodes enter the tree: elsewhere a search is not kept)
+        if (!s_watching || OS.GetThreadCallerId() != OS.GetMainThreadId()) return Walk<T>(top);
+        Type type = typeof(T);
+        long now = System.Environment.TickCount64;
+        lock (s_gate)
         {
-            T? found = FindNode<T>(child);
-            if (found != null) return found;
+            if (s_found.TryGetValue(type, out Node? kept))
+            {
+                if (GodotObject.IsInstanceValid(kept) && kept.IsInsideTree()) return (T)kept;
+                s_found.Remove(type);
+            }
+            if (s_missing.TryGetValue(type, out long until) && now < until) return null;
+            s_missing.Remove(type);
+        }
+        T? hit = Walk<T>(top);
+        lock (s_gate)
+        {
+            if (hit != null) s_found[type] = hit;
+            else s_missing[type] = now + MissKeptMs;
+        }
+        return hit;
+    }
+
+    /// <summary>How long "not in the tree" is believed without a node of that type entering it.</summary>
+    const long MissKeptMs = 10_000;
+    static readonly object s_gate = new();
+    static readonly System.Collections.Generic.Dictionary<Type, Node> s_found = new();
+    static readonly System.Collections.Generic.Dictionary<Type, long> s_missing = new();
+    static bool s_watching;
+
+    /// <summary>Depth first, children in order (internal ones too), without an array per node (GetChildren made one).</summary>
+    static T? Walk<T>(Node root) where T : Node
+    {
+        var stack = new System.Collections.Generic.Stack<Node>();
+        stack.Push(root);
+        while (stack.Count > 0)
+        {
+            Node n = stack.Pop();
+            if (n is T hit) return hit;
+            for (int i = n.GetChildCount(includeInternal: true) - 1; i >= 0; i--) stack.Push(n.GetChild(i, includeInternal: true));
         }
         return null;
+    }
+
+    /// <summary>The loader's one look at every node entering the tree (made before the mods load).</summary>
+    internal static void Watch()
+    {
+        if (s_watching) return;
+        try
+        {
+            ((SceneTree)Engine.GetMainLoop()).NodeAdded += Added;
+            s_watching = true;
+        }
+        catch (Exception e) { MelvorModLoader.Log.Write("Loader: the scene tree cannot be watched, searches are not kept: " + e.Message); }
+    }
+
+    static void Added(Node node)
+    {
+        if (s_missing.Count > 0 || s_found.Count > 0)
+        {
+            Type type = node.GetType();
+            lock (s_gate)
+            {
+                // a type that was not there may be now, and a second node of a kept type may come first in the
+                // tree: either way the next search for that type walks again, so it answers as a fresh search would
+                System.Collections.Generic.List<Type>? back = null;
+                foreach (Type missing in s_missing.Keys)
+                    if (missing.IsAssignableFrom(type)) (back ??= new()).Add(missing);
+                if (back != null) { foreach (Type missing in back) s_missing.Remove(missing); back.Clear(); }
+                foreach (Type kept in s_found.Keys)
+                    if (kept.IsAssignableFrom(type)) (back ??= new()).Add(kept);
+                if (back != null) foreach (Type kept in back) s_found.Remove(kept);
+            }
+        }
+        Rescue.Added(node);
     }
 
     /// <summary>

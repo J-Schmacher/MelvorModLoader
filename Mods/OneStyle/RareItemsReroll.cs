@@ -50,7 +50,7 @@ public static partial class RareItems
     {
         if (!CanReroll(record) || !HasRange(record) || !InBank(game, record)) return null;
         int cost = RerollCost(record);
-        if (!Elites.SpendEmber(cost)) return null;
+        if (!Elites.TakeEmber(cost)) return null;   // written after the game's save (SaveNow), as enchanting does
         var old = record.Affixes.Select(x => x.Value).ToList();
         List<double> next;
         int tries = 0;
@@ -68,6 +68,7 @@ public static partial class RareItems
         UpdateCaps(game);
         RerollVersion++;
         Log($"One Style: {record.Name} rerolled for {cost} Ember: {string.Join(", ", old)} -> {string.Join(", ", next)}.");
+        SaveNow(game);
         return old;
     }
 
@@ -95,39 +96,67 @@ public static partial class RareItems
         bool inBank = false;
         for (Node? n = info; n != null && !inBank; n = n.GetParent()) inBank = n is SelectedItemView;
         RolledItem? record = item == null ? null : RecordOf(item);
-        if (!inBank || item == null || record == null || !CanReroll(record) || s_game is not { } game || !InBank(game, record))
+        Game? g = s_game;
+        bool reroll = g != null && record != null && CanReroll(record) && InBank(g, record);
+        // enchanting (0.6.0): normal gear becomes Magic, Magic becomes Rare, Rare gets a fourth affix (RareItemsEnchant.cs)
+        Offer? offer = g != null && inBank && item != null ? EnchantOffer(g, item) : null;
+        if (!inBank || item == null || g is not { } game || (!reroll && offer == null))
         {
             if (have != null) { holder.RemoveChild(have); have.QueueFree(); }
             return;
         }
-        string key = $"{record.LocalId}|{RerollVersion}|{Elites.Progress.Ember}";
+        long ember = Elites.Progress.Ember;
+        string key = $"{item.Id}|{RerollVersion}|{ember}|{offer?.Blocked}|{offer?.Note}|{reroll}";
         if (have != null && !have.IsQueuedForDeletion() && have.GetMeta("key", "").AsString() == key) return;
         if (have != null) { holder.RemoveChild(have); have.QueueFree(); }
 
-        int cost = RerollCost(record);
-        long ember = Elites.Progress.Ember;
-        bool range = HasRange(record);
-        var row = new HBoxContainer { Name = RerollName };
-        row.SetMeta("key", key);
+        var box = new VBoxContainer { Name = RerollName };
+        box.SetMeta("key", key);
+        box.AddThemeConstantOverride("separation", 4);
+        var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 10);
-        var button = new Button { Text = $"Reroll  ·  {cost} Ember", Disabled = !range || ember < cost, FocusMode = Control.FocusModeEnum.None,
-            TooltipText = range ? "Rolls this item's numbers again. The new numbers stay at once." : "Every value of this item is fixed at its tiers." };
-        button.AddThemeFontSizeOverride("font_size", 14);
-        button.AddThemeColorOverride("font_color", EmberColor);
-        button.Pressed += () =>
+        box.AddChild(row);
+        Button EmberButton(string text, bool disabled, string tip, Action press)
         {
-            try { OpenReroll(game, item, info); }
-            catch (Exception e) { Log("One Style: reroll failed: " + e.Message); }
-        };
-        row.AddChild(button);
-        var have2 = new Label { Text = range ? $"You have {Ember(ember)}" : "Values fixed at these tiers", VerticalAlignment = VerticalAlignment.Center };
+            var b = new Button { Text = text, Disabled = disabled, FocusMode = Control.FocusModeEnum.None, TooltipText = tip };
+            b.AddThemeFontSizeOverride("font_size", 14);
+            b.AddThemeColorOverride("font_color", EmberColor);
+            b.Pressed += () =>
+            {
+                try { press(); }
+                catch (Exception e) { Log("One Style: " + text + " failed: " + e.Message); }
+            };
+            row.AddChild(b);
+            return b;
+        }
+        if (offer != null)
+            EmberButton(offer.Button, offer.Blocked != "", offer.Blocked != "" ? offer.Blocked : offer.Tip, () => OpenEnchant(game, item, info)).Name = "OneStyleEnchantButton";
+        bool range = reroll && HasRange(record!);
+        if (reroll)
+        {
+            int cost = RerollCost(record!);
+            EmberButton($"Reroll  ·  {cost} Ember", !range || ember < cost,
+                range ? "Rolls this item's numbers again. The new numbers stay at once." : "Every value of this item is fixed at its tiers.",
+                () => OpenReroll(game, item, info));
+        }
+        var have2 = new Label { Text = $"You have {Ember(ember)} Ember", VerticalAlignment = VerticalAlignment.Center };
         have2.AddThemeFontSizeOverride("font_size", 13);
         have2.AddThemeColorOverride("font_color", new Color(0.62f, 0.62f, 0.62f));
         row.AddChild(have2);
-        holder.AddChild(row);
+        void Note(string text, bool bad)
+        {
+            var note = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(280, 0) };
+            note.AddThemeFontSizeOverride("font_size", 12);
+            note.AddThemeColorOverride("font_color", bad ? new Color(0.9f, 0.55f, 0.4f) : new Color(0.62f, 0.62f, 0.62f));
+            box.AddChild(note);
+        }
+        if (offer != null) Note(offer.Blocked != "" ? offer.Blocked : offer.Note, offer.Blocked != "");
+        // why "Reroll" is off, written where the player sees it (not only in its tooltip)
+        if (reroll && !range) Note("Values fixed at these tiers: there is nothing to reroll.", false);
+        holder.AddChild(box);
         // under the item's own block (affixes), above the game's lists
         Node? block = holder.GetNodeOrNull(BlockName);
-        holder.MoveChild(row, (block ?? description).GetIndex() + 1);
+        holder.MoveChild(box, (block ?? description).GetIndex() + 1);
     }
 
     /// <summary>The bank's Selected Item panel draws the item again (its "Bonuses" list shows the new values).</summary>

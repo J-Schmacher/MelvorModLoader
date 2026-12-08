@@ -77,9 +77,16 @@ character's entry. Two copies of the game can run at the same time.
 
 ## Be kind to the frame
 
-`Frame` runs 60 times a second, for every mod. Searching the scene tree (`CurrentGame`, `FindNode`), walking
-all 1,811 items or rebuilding a window are fine a few times a second, not every frame. Keep a counter
-(`if (++_frame % 30 != 0) return;`).
+`Frame` runs 60 times a second, for every mod, and one frame has 16.7 ms. A busy page holds about 10,000
+nodes, and walking all of them (a loop over `GetChildren`, `FindChildren`, or `FindNode` on loader 0.3.0)
+takes 20-30 ms: done twice a second, players see the frame rate drop. So:
+
+- Use `CurrentGame` and `FindNode` without a root: since loader 0.3.1 they keep what they found and cost
+  next to nothing.
+- To notice a node when it appears (a page, a popup, a row), listen to `ctx.Tree.NodeAdded` with a type check
+  instead of searching for it again and again.
+- Walking all 1,811 items or rebuilding a window is fine a few times a second, not every frame. Keep a counter
+  (`if (++_frame % 30 != 0) return;`).
 
 ## Fail quietly, and log
 

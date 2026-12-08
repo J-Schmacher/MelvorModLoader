@@ -4,12 +4,14 @@ using System.Linq;
 using GamesByMalcs.Melvor2;
 using GamesByMalcs.Melvor2.Components.Actions;
 using GamesByMalcs.Melvor2.Components.ArtisanAction;
+using GamesByMalcs.Melvor2.Components.CategorizedCraftingAction;
 using GamesByMalcs.Melvor2.Components.CombatAreas;
 using GamesByMalcs.Melvor2.Components.CraftingAction;
 using GamesByMalcs.Melvor2.Components.SlayerTasks;
 using GamesByMalcs.Melvor2.Conditions;
 using GamesByMalcs.Melvor2.Data;
 using GamesByMalcs.Melvor2.Data.Items;
+using GamesByMalcs.Melvor2.Data.Recipes;
 using GamesByMalcs.Melvor2.Entities;
 using GamesByMalcs.Melvor2.Entities.Agility;
 using GamesByMalcs.Melvor2.Entities.Astrology;
@@ -182,6 +184,44 @@ public static class Targets
             if (area != null && enemy != null) return new Target(enemy.Id, $"{enemy.DisplayName.Text}  ({area.DisplayName.Text})", area.Id);
         }
         return null;
+    }
+
+    /// <summary>
+    /// The monster a fight target starts with, when that is known before it starts (0.23.0, for the loadout of each
+    /// monster): the master's task for a slayer target, the monster itself for one monster. Null for a dungeon (its
+    /// first monster is drawn when it starts) and for a master with no task yet.
+    /// </summary>
+    public static Enemy? FirstMonster(Game game, Target target)
+    {
+        if (target.Extra == Slayer) return Master(target.Id)?.CurrentTask;
+        if (target.Extra == Dungeon) return null;
+        if (!game.Entities.TryGetObjectById("MelvorBase:Combat", out GameEntity? e) || e is not CombatEntity combat) return null;
+        return combat.Areas.ActiveAreas.Keys.OfType<CombatArea>().Where(a => a.Id == target.Extra).SelectMany(a => a.Enemies).FirstOrDefault(m => m.Id == target.Id);
+    }
+
+    /// <summary>
+    /// Every monster the character can be sent to, with the place it is met (0.23.0, the window's "one monster" list):
+    /// the monsters a fight target meets first (a slayer master's areas, a dungeon's waves), then the rest, each once.
+    /// </summary>
+    public static List<(Enemy Monster, string Place, bool Own)> Monsters(Game game, Target? first)
+    {
+        var list = new List<(Enemy, string, bool)>();
+        if (!game.Entities.TryGetObjectById("MelvorBase:Combat", out GameEntity? e) || e is not CombatEntity combat) return list;
+        var seen = new HashSet<string>();
+        void Add(Enemy monster, string place, bool own) { if (seen.Add(monster.Id)) list.Add((monster, place, own)); }
+        var areas = combat.Areas.ActiveAreas.Keys.ToList();
+        if (first != null && first.Extra == Slayer && Master(first.Id) is { } master)
+            foreach (CombatArea area in master.Data.Areas)
+                foreach (Enemy monster in area.Enemies) Add(monster, area.DisplayName.Text, true);
+        if (first != null && first.Extra == Dungeon && areas.OfType<Dungeon>().FirstOrDefault(d => d.Id == first.Id) is { } dungeon)
+            foreach (DungeonEnemies wave in dungeon.Enemies)
+                foreach (WeightedEnemy w in wave.Enemies) Add(w.Enemy, dungeon.DisplayName.Text, true);
+        foreach (BaseCombatArea area in areas)
+        {
+            if (area is CombatArea normal) foreach (Enemy monster in normal.Enemies) Add(monster, area.DisplayName.Text, false);
+            else if (area is Dungeon d) foreach (DungeonEnemies wave in d.Enemies) foreach (WeightedEnemy w in wave.Enemies) Add(w.Enemy, area.DisplayName.Text, false);
+        }
+        return list;
     }
 
     // ---------------------------------------------------------------- starting one thing
@@ -512,10 +552,13 @@ public static class Targets
         {
             ActiveHuntingAnimal? animal = hunting.Locations.Values.SelectMany(l => l.Animals).FirstOrDefault(a => a.Animal.Id == target.Id);
             if (animal == null) return false;
+            // The animal and its location, as the game's own hunting page and AreAnimalRequirementsMet see them (0.21.0).
+            if (!Gates(out problem, new[] { animal.Animal.Requirements, animal.Location.Location.Requirements },
+                    new[] { animal.Animal.DisplayRequirements, animal.Location.Location.DisplayRequirements })) return false;
+            if (!HuntingActionComponent.AreAnimalRequirementsMet(animal)) { problem = locked; return false; }
             // A trap is needed unless the animal is hunted without one; the queue picks one the bank holds itself.
-            problem = !animal.Animal.Requirements.AreMet ? Missing(animal.Animal.Requirements)
-                : materials && !animal.TraplessEnabled && HeldTrap(hunting, animal) == null
-                    ? Targets.W("targets.no_trap_bank_needs", "no trap for it in the bank (it needs {trapNames})", ("trapNames", TrapNames(animal))) : "";
+            problem = materials && !animal.TraplessEnabled && HeldTrap(hunting, animal) == null
+                ? Targets.W("targets.no_trap_bank_needs", "no trap for it in the bank (it needs {trapNames})", ("trapNames", TrapNames(animal))) : "";
             return problem == "";
         }
         if (action is CombatActionComponent && target.Extra == Slayer)
@@ -525,16 +568,17 @@ public static class Targets
             Enemy? task = master.CurrentTask;
             CombatArea? taskArea = task == null ? null : master.GetCurrentTaskArea(task);
             problem = !master.Data.UnlockRequirements.AreMet ? Targets.W("targets.slayer_master_not_unlocked_yet", "this slayer master is not unlocked yet")
-                : taskArea != null && !taskArea.UnlockRequirements.AreMet ? Targets.W("targets.task_monster_area_not_unlocked", "the task monster's area ({area}) is not unlocked yet", ("area", taskArea.DisplayName.Text))
-                : task != null && !task.Requirements.AreMet ? Targets.W("targets.task_monster_cannot_fought_yet", "the task monster ({monster}) cannot be fought yet", ("monster", task.DisplayName.Text)) : "";
+                : taskArea != null && (!taskArea.UnlockRequirements.AreMet || taskArea.DisplayRequirements is { AreMet: false }) ? Targets.W("targets.task_monster_area_not_unlocked", "the task monster's area ({area}) is not unlocked yet", ("area", taskArea.DisplayName.Text))
+                : task != null && (!task.Requirements.AreMet || task.DisplayRequirements is { AreMet: false }) ? Targets.W("targets.task_monster_cannot_fought_yet", "the task monster ({monster}) cannot be fought yet", ("monster", task.DisplayName.Text)) : "";
             return problem == "";
         }
         if (action is AgilityActionComponent agility)
         {
             ActiveAgilityCourse? course = agility.Courses.FirstOrDefault(c => c.Key.Id == target.Id).Value;
             if (course == null) return false;
-            problem = !course.Course.Requirements.AreMet ? Missing(course.Course.Requirements)
-                : course.SelectedPath == null ? Targets.W("targets.choose_path_agility_page_first", "choose a path for it on the Agility page first") : "";
+            if (!Gates(out problem, new[] { course.Course.Requirements, course.Course.Location?.Requirements },
+                    new[] { course.Course.DisplayRequirements, course.Course.Location?.DisplayRequirements })) return false;
+            problem = course.SelectedPath == null ? Targets.W("targets.choose_path_agility_page_first", "choose a path for it on the Agility page first") : "";
             return problem == "";
         }
 
@@ -542,39 +586,96 @@ public static class Targets
         {
             var recipe = thieving.ActiveRecipes.FirstOrDefault(r => r.Key.Id == target.Id).Value;
             if (recipe == null) return false;
+            if (!Gates(out problem, new[] { recipe.Recipe.Category?.Requirements, recipe.Recipe.AccessRequirements, recipe.Recipe.Requirements },
+                    new[] { recipe.Recipe.DisplayRequirements, recipe.Recipe.Category?.DisplayRequirements })) return false;
             problem = thieving.CanThieveRecipe(recipe) ? "" : locked;
             return problem == "";
         }
 
-        // Everything else is one requirement list of the game's own (combat: the area's, then the monster's).
-        ConditionGroup? needs = action switch
+        // Everything else: every gate the skill's own page uses (0.21.0, Lizlet on Nexus: an Astral ring, whose tab needs
+        // an Astrology node, showed as open and the queue then made the recipe selected before it). Requirements first,
+        // in the game's words; then what the game does not show yet. Where the game has its own check, it has the last word.
+        switch (action)
         {
-            WoodcuttingActionComponent c => c.Trees.Keys.FirstOrDefault(r => r.Id == target.Id)?.Requirements,
-            MiningActionComponent c => c.Rocks.Keys.FirstOrDefault(r => r.Id == target.Id)?.Requirements,
-            FishingActionComponent c => c.Locations.Values.SelectMany(l => l.Recipes).FirstOrDefault(r => r.Recipe.Id == target.Id)?.Recipe.Requirements,
-            ArtisanActionComponent c => RecipeNeeds(c, target.Id),
-            CookingActionComponent c => RecipeNeeds(c, target.Id),
-            FiremakingActionComponent c => RecipeNeeds(c, target.Id),
-            HerbloreActionComponent c => RecipeNeeds(c, target.Id),
-            AstrologyActionComponent c => c.ActiveConstellations.Keys.FirstOrDefault(r => r.Id == target.Id)?.Requirements,
-            CombatActionComponent { Entity: CombatEntity combat } => CombatNeeds(combat, target),
-            _ => null,
-        };
-        if (needs == null) return false;
-        problem = needs.AreMet ? "" : Missing(needs);
-        return needs.AreMet;
+            case WoodcuttingActionComponent c:
+            {
+                WoodcuttingRecipe? r = c.Trees.Keys.FirstOrDefault(x => x.Id == target.Id);
+                return r != null && Gates(out problem, new[] { r.Requirements }, new[] { r.DisplayRequirements });
+            }
+            case MiningActionComponent c:
+            {
+                MiningRecipe? r = c.Rocks.Keys.FirstOrDefault(x => x.Id == target.Id);
+                return r != null && Gates(out problem, new[] { r.Requirements }, new[] { r.DisplayRequirements });
+            }
+            case FishingActionComponent c:
+            {
+                FishingRecipe? r = c.Locations.Values.SelectMany(l => l.Recipes).FirstOrDefault(x => x.Recipe.Id == target.Id)?.Recipe;
+                return r != null && Gates(out problem, new[] { r.Requirements, r.Location?.Requirements }, new[] { r.DisplayRequirements, r.Location?.DisplayRequirements });
+            }
+            case ArtisanActionComponent c: return RecipeAllowed(c, target.Id, null, out problem);
+            case CookingActionComponent c: return RecipeAllowed(c, target.Id, null, out problem);
+            case FiremakingActionComponent c: return RecipeAllowed(c, target.Id, null, out problem);
+            case HerbloreActionComponent c:
+                // (a potion's group has gates of its own, which only the game's herblore page looks at)
+                return RecipeAllowed(c, target.Id, c.ActiveRecipes.Keys.FirstOrDefault(x => x.Id == target.Id)?.PotionGroup, out problem);
+            case AstrologyActionComponent c:
+            {
+                var pair = c.ActiveConstellations.FirstOrDefault(x => x.Key.Id == target.Id);
+                if (pair.Key == null) return false;
+                if (!Gates(out problem, new[] { pair.Key.Requirements, pair.Key.SecondaryRequirements }, new[] { pair.Key.DisplayRequirements })) return false;
+                if (AstrologyActionComponent.AreConstellationRequirementsMet(pair.Value)) return true;
+                problem = locked;
+                return false;
+            }
+            case CombatActionComponent { Entity: CombatEntity combat }:
+                return CombatAllowed(combat, target, out problem);
+        }
+        return false;
     }
 
-    static ConditionGroup? RecipeNeeds<TRecipe, TActive>(CraftingActionComponent<TRecipe, TActive> c, string id)
-        where TRecipe : class, ICraftingRecipe, INamespacedDataClass<TRecipe> where TActive : class, IActiveCraftingRecipe =>
-        c.ActiveRecipes.Keys.FirstOrDefault(r => r.Id == id)?.Requirements;
-
-    static ConditionGroup? CombatNeeds(CombatEntity combat, Target target)
+    /// <summary>
+    /// Requirement lists and display lists in the order the player meets them: the first unmet requirement is named in
+    /// the game's words ("needs Crafting Level 47", "needs ... Astrology ..."); a display list not met is "the game does not
+    /// show it yet" (0.21.0). Null lists hold.
+    /// </summary>
+    static bool Gates(out string problem, IEnumerable<ConditionGroup?> requirements, IEnumerable<ConditionGroup?> display)
     {
+        foreach (ConditionGroup? needs in requirements)
+            if (needs != null && !needs.AreMet) { problem = Missing(needs); return false; }
+        foreach (ConditionGroup? shown in display)
+            if (shown != null && !shown.AreMet) { problem = W("targets.not_shown_yet", "the game does not show it yet"); return false; }
+        problem = "";
+        return true;
+    }
+
+    /// <summary>
+    /// A crafting recipe (Artisan skills, Cooking, Firemaking, Herblore): the recipe's and its category's gates, a potion
+    /// group's when there is one, and last the game's own AreRecipeRequirementsMet, which also decides whether the game
+    /// lets it be selected at all.
+    /// </summary>
+    static bool RecipeAllowed<TRecipe, TActive>(CraftingActionComponent<TRecipe, TActive> c, string id, HerblorePotionGroup? group, out string problem)
+        where TRecipe : class, ICraftingRecipe, INamespacedDataClass<TRecipe> where TActive : class, IActiveCraftingRecipe
+    {
+        problem = W("targets.no_longer_exists_game", "it no longer exists in the game");
+        var pair = c.ActiveRecipes.FirstOrDefault(r => r.Key.Id == id);
+        if (pair.Key == null) return false;
+        RecipeCategory? category = (pair.Key as ICategorizedRecipe<RecipeCategory>)?.Category;
+        if (!Gates(out problem, new[] { pair.Key.Requirements, category?.Requirements, group?.Requirements },
+                new[] { pair.Key.DisplayRequirements, category?.DisplayRequirements, group?.DisplayRequirements })) return false;
+        if (c.AreRecipeRequirementsMet(pair.Value)) return true;
+        problem = W("targets.requirements_not_met", "its requirements are not met yet");
+        return false;
+    }
+
+    /// <summary>A monster or dungeon: its area's gates, then the monster's (0.21.0: what the game does not show counts too).</summary>
+    static bool CombatAllowed(CombatEntity combat, Target target, out string problem)
+    {
+        problem = W("targets.no_longer_exists_game", "it no longer exists in the game");
         BaseCombatArea? area = CombatArea(combat, target);
-        if (area == null) return null;
-        if (!area.UnlockRequirements.AreMet || area is not CombatArea normal) return area.UnlockRequirements;
-        return normal.Enemies.FirstOrDefault(e => e.Id == target.Id)?.Requirements ?? area.UnlockRequirements;
+        if (area == null) return false;
+        Enemy? enemy = area is CombatArea normal ? normal.Enemies.FirstOrDefault(e => e.Id == target.Id) : null;
+        if (area is CombatArea && enemy == null) return false;
+        return Gates(out problem, new[] { area.UnlockRequirements, enemy?.Requirements }, new[] { area.DisplayRequirements, enemy?.DisplayRequirements });
     }
 
     /// <summary>What is still missing from a requirement list, in the game's own words ("needs Fletching Level 45").
@@ -642,6 +743,7 @@ public static class Targets
                 ActiveHuntingAnimal animal = c.Locations.Values.SelectMany(l => l.Animals).First(a => a.Animal.Id == target.Id);
                 c.SelectLocation(animal.Location);
                 c.SelectAnimal(animal);
+                if (c.SelectedAnimal != animal) break;   // the game kept another animal: never hunt that one in its place (0.21.0)
                 // No trap chosen for it, or the chosen one is used up: take one the bank holds, as the game's own
                 // "swap to the next trap" does (a plan made the traps in an earlier step).
                 if (!animal.TraplessEnabled && (animal.SelectedTrap == null || c.Inventory.GetQuantity(animal.SelectedTrap) <= 0)
@@ -656,7 +758,10 @@ public static class Targets
                 if (master.CurrentTask == null) master.StartInitialTask();   // the same as asking the master for a first task
                 Enemy? task = master.CurrentTask;
                 if (task == null) break;
-                combat.Areas.SelectEnemy(master.GetCurrentTaskArea(task), task);
+                CombatArea? taskArea = master.GetCurrentTaskArea(task);
+                // (a task just given may be a monster the character cannot fight yet: never fought around the locks, 0.21.0)
+                if (taskArea == null || !Gates(out _, new[] { taskArea.UnlockRequirements, task.Requirements }, new[] { taskArea.DisplayRequirements, task.DisplayRequirements })) break;
+                combat.Areas.SelectEnemy(taskArea, task);
                 if (!c.IsStarted) c.TryStart();
                 break;
             }
@@ -716,6 +821,9 @@ public static class Targets
         where TRecipe : class, ICraftingRecipe, INamespacedDataClass<TRecipe> where TActive : class, IActiveCraftingRecipe
     {
         c.SelectRecipe(c.ActiveRecipes.First(r => r.Key.Id == id).Value);
+        // The game ignores the selection of a recipe it keeps locked; starting then would make the recipe selected
+        // before (0.21.0, reproduced with an Astral ring: Gold Topaz Rings were made). Not started: the step says why.
+        if (c.SelectedRecipe?.Recipe.Id != id) return;
         c.TryStart();
     }
 }

@@ -17,17 +17,24 @@ public sealed class ClassWindow
     readonly Dictionary<Class, Button> _cards = new();
     readonly VBoxContainer _body = new();
     readonly Button _close;
-    readonly Button _classTab, _elitesTab;
+    readonly Button _classTab, _elitesTab, _settingsTab;
     Control _cardsRow = null!;
-    bool _elitesPage;
+    bool _elitesPage, _settingsPage;
 
     /// <summary>The Class page (false) or the Elites page (true); also for tests.</summary>
-    public void ShowPage(bool elites)
+    public void ShowPage(bool elites) => Show(elites, false);
+
+    /// <summary>The Settings page (0.6.0): the chances and Ember, for every character; also for tests.</summary>
+    public void ShowSettings() => Show(false, true);
+
+    void Show(bool elites, bool settings)
     {
         _elitesPage = elites;
-        _classTab.SetPressedNoSignal(!elites);
+        _settingsPage = settings;
+        _classTab.SetPressedNoSignal(!elites && !settings);
         _elitesTab.SetPressedNoSignal(elites);
-        _cardsRow.Visible = !elites;
+        _settingsTab.SetPressedNoSignal(settings);
+        _cardsRow.Visible = !elites && !settings;
         Repaint();
     }
     double _clock;
@@ -104,10 +111,13 @@ public sealed class ClassWindow
         // the two pages: the class, and the elites (Champion and Unique monsters)
         _classTab = new Button { Text = "Class", ToggleMode = true, ButtonPressed = true, FocusMode = Control.FocusModeEnum.None };
         _elitesTab = new Button { Text = "Elites", ToggleMode = true, FocusMode = Control.FocusModeEnum.None };
+        _settingsTab = new Button { Text = "Settings", ToggleMode = true, FocusMode = Control.FocusModeEnum.None };
         _classTab.Pressed += () => ShowPage(false);
         _elitesTab.Pressed += () => ShowPage(true);
+        _settingsTab.Pressed += ShowSettings;
         header.AddChild(_classTab);
         header.AddChild(_elitesTab);
+        header.AddChild(_settingsTab);
         _close = new Button { Text = "Close" };
         _close.Pressed += Hide;
         header.AddChild(_close);
@@ -192,7 +202,7 @@ public sealed class ClassWindow
         if (Signature() != _signature) Repaint();
     }
 
-    static string Signature() => $"{Patches.Current}|{Patches.ClassLevel}|{Patches.Tier}|{Patches.MappedLevels}|{Patches.Problems.Count}|{Rings.Problems.Count}|{RareItems.Problems.Count}|{RareItems.Data.NormalPending.Count}|{Patches.EquivalentsActive.Count}|{Elites.Progress.Ember}|{Elites.Progress.Trophies}|{Elites.Progress.Recent.Count}|{Elites.Tier}|{Elites.Progress.Marked}|{string.Join(";", UniquePowers.StatusLines())}";
+    static string Signature() => $"{Patches.Current}|{Patches.ClassLevel}|{Patches.Tier}|{Patches.MappedLevels}|{Patches.Problems.Count}|{Rings.Problems.Count}|{RareItems.Problems.Count}|{RareItems.Data.NormalPending.Count}|{Patches.EquivalentsActive.Count}|{Elites.Progress.Ember}|{Elites.Progress.Trophies}|{Elites.Progress.Recent.Count}|{Elites.Tier}|{Elites.Progress.Marked}|{Tuning.Version}|{Tuning.Problem}|{string.Join(";", UniquePowers.StatusLines())}";
 
     void Repaint()
     {
@@ -223,6 +233,11 @@ public sealed class ClassWindow
         if (_elitesPage)
         {
             ElitesPage();
+            return;
+        }
+        if (_settingsPage)
+        {
+            SettingsPage();
             return;
         }
 
@@ -300,6 +315,111 @@ public sealed class ClassWindow
             _body.AddChild(Text("Not working with this game version: " + string.Join("; ", Patches.Problems), Style.Bad, 12));
     }
 
+    // ================================================================ the Settings page (0.6.0)
+
+    /// <summary>What a setting gives now, in the numbers a player knows (it follows the slider while it moves).</summary>
+    static string Effect(Tuning.Setting s)
+    {
+        string Places(bool unique)
+        {
+            if ((unique ? Tuning.UniqueChance : Tuning.ChampionChance) <= 0) return unique ? "No Uniques." : "No Champions.";
+            return Elites.ChancesText(unique) + ".";
+        }
+        long Em(double v) => (long)Math.Round(v * Tuning.EmberGain);
+        switch (s.Key)
+        {
+            case "ChampionChance": return Places(false);
+            case "UniqueChance": return Places(true);
+            case "RareDrops":
+            {
+                var (m, r) = RareItems.NormalChances();
+                return $"A normal kill: Magic {Elites.Pct(m)}, Rare {Elites.Pct(r)}.";
+            }
+            case "ChestRareDrops":
+            {
+                var (m, r, r4) = RareItems.ChestChances();
+                return $"Chest gear: Magic {Elites.Pct(m)}, Rare {Elites.Pct(r)}, Rare with 4 affixes {Elites.Pct(r4)}.";
+            }
+            case "UniqueItemChance": return $"{Elites.Pct(Math.Min(1, Uniques.Chance * Tuning.UniqueItemChance))} of Unique kills.";
+            case "EmberGain": return Tuning.EmberGain <= 0 ? "No Ember." : $"Champion {Em(3)} to {Em(11)}, Unique {Em(16)} to {Em(48)} Ember.";
+            case "EliteGap": return Tuning.EliteGap > 0 ? $"A monster comes normal {Tuning.EliteGap} time{(Tuning.EliteGap == 1 ? "" : "s")} after one of its elites." : "Elites of one monster can come in a row.";
+            default: return "";
+        }
+    }
+
+    readonly List<(Tuning.Setting Setting, Label Value, Label Effect)> _settingLabels = new();
+    Button? _resetSettings;
+
+    void SettingsPage()
+    {
+        _settingLabels.Clear();
+        var top = Section();
+        var tv = new VBoxContainer();
+        tv.AddThemeConstantOverride("separation", 4);
+        tv.AddChild(Text("Settings", Style.Accent, 17));
+        tv.AddChild(Text("How often Champions and Uniques come, how often rare items drop and how much Ember you get. Each number multiplies the "
+                         + "mod's own: x1 is how One Style comes, x2 twice as often, x0 never. They count for all your characters.", Style.Muted, 12));
+        if (Tuning.Problem != "") tv.AddChild(Text(Tuning.Problem, Style.Bad, 13));
+        top.AddChild(tv);
+        _body.AddChild(top);
+
+        var box = Section();
+        var v = new VBoxContainer();
+        v.AddThemeConstantOverride("separation", 10);
+        foreach (Tuning.Setting s in Tuning.All)
+        {
+            var one = new VBoxContainer();
+            one.AddThemeConstantOverride("separation", 2);
+            var row = new HBoxContainer();
+            row.AddThemeConstantOverride("separation", 12);
+            Label name = Style.Label(s.Name, Style.Text, 14);
+            name.CustomMinimumSize = new Vector2(250, 0);
+            name.TooltipText = s.Help;
+            name.MouseFilter = Control.MouseFilterEnum.Pass;
+            row.AddChild(name);
+            var slider = new HSlider { MinValue = 0, MaxValue = s.Max, Step = s.Step, Value = Tuning.Get(s.Key), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, FocusMode = Control.FocusModeEnum.None, TooltipText = s.Help, Name = "Setting" + s.Key };
+            row.AddChild(slider);
+            Label value = Style.Label(Tuning.Show(s, Tuning.Get(s.Key)), Tuning.Get(s.Key) == s.Default ? Style.Text : Style.Good, 14);
+            value.CustomMinimumSize = new Vector2(60, 0);
+            value.HorizontalAlignment = HorizontalAlignment.Right;
+            row.AddChild(value);
+            one.AddChild(row);
+            Label effect = Text(Effect(s), Style.Muted, 12);
+            one.AddChild(effect);
+            v.AddChild(one);
+            _settingLabels.Add((s, value, effect));
+            Tuning.Setting setting = s;
+            slider.ValueChanged += x =>
+            {
+                Tuning.Set(setting.Key, x);
+                // the labels follow the slider in place: a repaint would take the slider away from under the mouse
+                foreach (var (ls, lv, le) in _settingLabels)
+                {
+                    lv.Text = Tuning.Show(ls, Tuning.Get(ls.Key));
+                    lv.AddThemeColorOverride("font_color", Tuning.Get(ls.Key) == ls.Default ? Style.Text : Style.Good);
+                    le.Text = Effect(ls);
+                }
+                if (_resetSettings != null && GodotObject.IsInstanceValid(_resetSettings)) _resetSettings.Disabled = Tuning.AllDefault;
+                _signature = Signature();
+            };
+        }
+        var buttons = new HBoxContainer();
+        buttons.AddThemeConstantOverride("separation", 10);
+        var reset = new Button { Text = "Back to x1 (as the mod comes)", FocusMode = Control.FocusModeEnum.None, Disabled = Tuning.AllDefault };
+        _resetSettings = reset;
+        reset.Pressed += () => { Tuning.ResetAll(); Repaint(); };
+        buttons.AddChild(reset);
+        v.AddChild(buttons);
+        box.AddChild(v);
+        _body.AddChild(box);
+
+        _body.AddChild(Text("The chances are before the rising chance after many kills, the trophies and the powers of your items, which add to them as "
+                            + "always. A tier set to x0 never comes, not even after many kills. Elites come only while you play, never while the game is closed.", Style.Muted, 12));
+        _body.AddChild(Text($"Kept in {Tuning.FilePath}. You can change that file with a text editor too, also while the game runs: One Style "
+                            + "reads it again a few seconds after you save it. Ember, trophies and the drop filter stay with each character.", Style.Muted, 12));
+    }
+
     // ================================================================ the Elites page
 
     void ElitesPage()
@@ -309,7 +429,8 @@ public sealed class ClassWindow
         var tv = new VBoxContainer();
         tv.AddThemeConstantOverride("separation", 6);
         tv.AddChild(Text("Champion and Unique monsters", Style.Accent, 17));
-        tv.AddChild(Text($"Any monster can come as a Champion (blue, about 6 in 100) or, rarely, as a Unique (orange, its own name and story): "
+        var (areaC, areaU) = Elites.BaseChances(Elites.Where.Area);
+        tv.AddChild(Text($"Any monster can come as a Champion (blue, {Elites.Pct(areaC)} in combat areas) or, rarely, as a Unique (orange, {Elites.Pct(areaU)}, its own name and story): "
                          + "more hit points and damage, one or two affixes, and much better loot. Only while you play, never while the game is closed. "
                          + "Works with every class, and with Off.", Style.Muted, 12));
         var toggles = new HBoxContainer();
@@ -322,7 +443,8 @@ public sealed class ClassWindow
         toggles.AddChild(safe);
         tv.AddChild(toggles);
         tv.AddChild(Text($"Ember: {p.Ember:N0}   ·   Trophies: {p.Trophies} / {Elites.Known}", Style.Good, 15));
-        tv.AddChild(Text("Ember rerolls a Magic or Rare item: select it in your bank and press \"Reroll\".", Style.Muted, 12));
+        tv.AddChild(Text("Ember enchants gear (normal to Magic, Magic to Rare, a fourth affix) and rerolls a rare item's numbers: select it in "
+                         + "your bank and use the buttons under it.", Style.Muted, 12));
         top.AddChild(tv);
         _body.AddChild(top);
 
@@ -330,15 +452,22 @@ public sealed class ClassWindow
         var rv = new VBoxContainer();
         rv.AddThemeConstantOverride("separation", 3);
         rv.AddChild(Text("How it works", Style.Text, 15));
-        rv.AddChild(Bullet("Chances: combat areas 6% Champion / 0.8% Unique, your slayer task 10% / 1.5%, dungeon waves 8% / 0.6%, a dungeon's last boss 10% / 4%. "
-                           + "After 100 kills of a monster without its Unique the chance climbs until it is certain at 200 (60 and 120 before its first Unique)."));
+        string CU(Elites.Where w) { var (c, u) = Elites.BaseChances(w); return $"{Elites.Pct(c)} / {Elites.Pct(u)}"; }
+        rv.AddChild(Bullet($"Chances (Champion / Unique): combat areas {CU(Elites.Where.Area)}, your slayer task {CU(Elites.Where.Slayer)}, "
+                           + $"dungeon waves {CU(Elites.Where.Dungeon)}, a dungeon's last boss {CU(Elites.Where.Boss)}"
+                           + (Tuning.AllDefault ? ". " : " (with your settings). ")
+                           + (Tuning.UniqueChance > 0
+                               ? "After 100 kills of a monster without its Unique the chance climbs until it is certain at 200 (60 and 120 before its first Unique)."
+                               : "Uniques are switched off in the settings.")
+                           + (Tuning.EliteGap > 0 ? $" After one of its elites a monster comes normal the next {Tuning.EliteGap} time(s)." : " Elites of one monster can come in a row.")));
         rv.AddChild(Bullet("Champion: 1.35 to 3 times the hit points, +8 to 12% damage, 5% faster, one random affix (two from 1200 hit points). "
                            + "Unique: 1.7 to 6 times the hit points, +14 to 22% damage, 8% faster, its own two affixes, its own attack and sometimes a passive."));
         rv.AddChild(Bullet("Affixes: Hasted (faster), Colossal (a quarter more hit points on top, +10% damage, slower), Warded (2 to 6 hits of ward), Armoured (-18% damage taken), "
                            + "Vampiric (heals from its hits, fades after 25 s), Enraging (stronger below 40% hit points)."));
         rv.AddChild(Bullet("Safety: an elite's hit is never more than 1.3 times the monster's own, and after 60 s it tires (+5% damage taken every 5 s)."));
+        long Em(double v) => (long)Math.Round(v * Tuning.EmberGain);
         rv.AddChild(Bullet("Rewards: Champion 2 and Unique 5 more rolls of the monster's own loot (gold too), +25% / +50% combat XP, and Ember "
-                           + "(Champion 3 to 11, Unique 16 to 48). The first kill of a monster's Champion or Unique gives more."));
+                           + $"(Champion {Em(3)} to {Em(11)}, Unique {Em(16)} to {Em(48)}). The first kill of a monster's Champion or Unique gives more."));
         rv.AddChild(Bullet("Trophies: your first Unique of a monster gives its trophy. Each trophy: +0.15% elite chance and +0.1% Ember."));
         foreach (string m in Elites.Milestones()) rv.AddChild(Text("     " + m, m.EndsWith("(reached)") ? Style.Good : Style.Muted, 12));
         if (p.Trophies >= 100)
@@ -395,20 +524,22 @@ public sealed class ClassWindow
         v.AddChild(Text("How rare drops work", Style.Text, 15));
         v.AddChild(Bullet("Magic (blue) has 2 affixes, Rare (yellow) 3, one in five 4, Unique (orange) is a fixed item of one monster's Unique. "
                           + "They go straight into your bank with a coloured frame."));
-        v.AddChild(Bullet("A normal kill: 0.25% Magic and 0.25% Rare. A Champion always drops 1 (Magic 60%, Rare 33%, Rare with 4 affixes 7%). "
-                          + "A Unique drops 2 (1 Rare, 1 with a Champion's chances) and 15% its own Unique item. Champions are about 6 kills in 100, "
-                          + "so most rare items come from them."));
+        var (nm, nr) = RareItems.NormalChances();
+        v.AddChild(Bullet($"A normal kill: {Elites.Pct(nm)} Magic and {Elites.Pct(nr)} Rare. A Champion always drops 1 (Magic 60%, Rare 33%, Rare with 4 affixes 7%). "
+                          + $"A Unique drops 2 (1 Rare, 1 with a Champion's chances) and {Elites.Pct(System.Math.Min(1, Uniques.Chance * Tuning.UniqueItemChance))} of the time its own Unique item. "
+                          + $"Champions are {Elites.Pct(Elites.BaseChances(Elites.Where.Area).Champion)} of kills in combat areas, so most rare items come from them."));
         v.AddChild(Bullet("The item level is the monster's combat level (+5 on your Slayer task or from a dungeon's last boss, which also gives "
                           + "one more item). It sets the best affix tier: T5 below 15, T4 from 15, T3 from 35, T2 from 60, T1 from 85. "
                           + "Each affix is that best tier 60% of the time and one tier lower 40%. You need about 80% of the item level to wear it."));
         v.AddChild(Bullet("The gear is any piece near the monster's level, not only its own drops (a Golbin can drop a rare Stone Sword, never "
                           + "a level 50 item); every slot is as likely, weapons only of your class's style. A monster's drop list shows them all "
                           + "(\"Show possible items\"); the percentage there is the share of its rare drops, not a chance per kill."));
+        var (chM, chR, chR4) = RareItems.ChestChances();
         v.AddChild(Bullet("Dungeon gear (the Blood and Drowned sets, Starblighted, Black Dragon Boots...) comes rare only from its own dungeon: "
-                          + "gear out of its chest can come rare (Magic 20%, Rare 8%, Rare with 4 affixes 2%), and its last boss's rare drops are "
+                          + $"gear out of its chest can come rare (Magic {Elites.Pct(chM)}, Rare {Elites.Pct(chR)}, Rare with 4 affixes {Elites.Pct(chR4)}), and its last boss's rare drops are "
                           + "that dungeon's gear as often as the chest gives gear. A Champion last boss gives the dungeon's reward 3 times, a Unique 6."));
         v.AddChild(Bullet("A rare javelin, boomerang or throwing hammer is never used up: it needs no ammo and stays in your hand."));
-        v.AddChild(Bullet("Hold Alt over a rare item to see each affix's tier and range. Ember rerolls a Magic or Rare item's numbers in the bank. "
+        v.AddChild(Bullet("Hold Alt over a rare item to see each affix's tier and range. In the bank, Ember enchants gear and rerolls a Magic or Rare item's numbers. "
                           + "Too many? Choose below which new drops reach your bank: the others are sold at once for their price, even when "
                           + "the bank is full. Unique items, dungeon chests and Bulk Sell's own \"Auto-sell\" rules are not touched by it."));
         // one line: the label and the choice at their own widths (a wrapping label in a row shrinks to a letter a line)
