@@ -90,6 +90,8 @@ public static partial class RareItems
         }
         title.AddThemeColorOverride("font_color", Colors[record.Rarity]);
         title.SetMeta(BtLinesName, true);
+        // a pinned panel keeps the name it was opened with: an enchanted Magic item has a new name now (Gemini, 0.6.0)
+        if (title.Text != record.Name) title.Text = record.Name;
         if (holder is not BoxContainer box) return true;
         string text = Lines(record, s_alt);
         if (lines == null)

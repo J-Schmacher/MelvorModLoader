@@ -65,7 +65,7 @@ Shortcuts into the running game.
 |:--|:--|
 | `Game? CurrentGame` | The open character's `Game`: bank, skills, combat, data. `null` on the main menu. |
 | `GameView? FindGameView()` | The in-game screen (`GamesByMalcs.Melvor2.GameMenus.GameView`). `null` on the main menu. |
-| `T? FindNode<T>(Node? root = null)` | The first node of type `T` in the scene tree, or below `root`. |
+| `T? FindNode<T>(Node? root = null)` | The first node of type `T` in the scene tree, or below `root`. Since loader 0.3.1 a search of the whole tree is kept: the same node comes back at once while it is in the tree, and a type that is not there is answered at once until a node of it enters the tree (or ten seconds have passed). When another node of a kept type enters the tree, the next search walks again, so the answer matches a fresh search. With `root` it always walks below `root`. |
 | `bool IsComputingOffline` | `true` while the game computes offline progress. Do not touch the game from the main thread then. |
 
 ```csharp

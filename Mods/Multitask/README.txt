@@ -1,4 +1,4 @@
-Multitask 0.7.2  -  a mod for Melvor Idle 2
+Multitask 0.7.3  -  a mod for Melvor Idle 2
 ===========================================
 
 Do more than one thing at a time. Nothing to set up: pick how many extra slots and play as usual.

@@ -316,7 +316,8 @@ public static partial class RareItems
     static void TakeBackGone(SaveScan scan)
     {
         if (Data.Gone.Count == 0) return;
-        var placed = scan.Stacks.Select(x => x.ItemId).Concat(scan.Slots.Select(x => x.ItemId)).Concat(scan.Loadouts.Select(x => x.ItemId))
+        // (an empty placeholder is no item: a sold rare item's placeholder saved before it was tidied brought the item back, Gemini 0.6.0)
+        var placed = scan.Stacks.Where(x => x.Quantity > 0).Select(x => x.ItemId).Concat(scan.Slots.Select(x => x.ItemId)).Concat(scan.Loadouts.Select(x => x.ItemId))
             .Where(i => i.StartsWith("MelvorBase:Os")).Select(i => i["MelvorBase:".Length..]).ToHashSet();
         var have = Data.Items.Select(i => i.LocalId).ToHashSet();
         foreach (RolledItem r in Data.Gone.Where(g => placed.Contains(g.LocalId)).ToList())
@@ -522,6 +523,9 @@ public static partial class RareItems
         // what the last character's gear had switched on is gone with its game
         s_floorMs = 0;
         s_sameRingOn.Clear();
+        // a reroll or enchant window of the last character would act on a game that is gone (Gemini, 0.6.0)
+        CloseReroll();
+        CloseEnchant();
     }
 
     // ================================================================ owning, giving back
@@ -685,6 +689,18 @@ public static partial class RareItems
     /// </summary>
     public const double NormalMagic = 0.0025, NormalRare = 0.0025;
 
+    /// <summary>
+    /// What a normal kill drops now: Magic and Rare, the mod's own 0.25% each times the powers that raise rare loot
+    /// (Hoarder's Eye, Scrap Hunter) and the player's setting (0.6.0, Tuning.RareDrops). Together never above 100%.
+    /// </summary>
+    public static (double Magic, double Rare) NormalChances()
+    {
+        double more = UniquePowers.RareLootMultiplier * Tuning.RareDrops;
+        double m = NormalMagic * more, r = NormalRare * more;
+        if (m + r > 1) { double k = 1 / (m + r); m *= k; r *= k; }
+        return (m, r);
+    }
+
     /// <summary>What new combat drops reach the bank: 0 every one, 1 Rare and better, 2 only Rare with 4 affixes.</summary>
     public static int KeepDrops
     {
@@ -742,10 +758,10 @@ public static partial class RareItems
             switch (tier)
             {
                 case EliteTier.Normal:
-                    // 0.25% Magic, 0.25% Rare (0.5.0; 1% and 1% before); Hoarder's Eye and Scrap Hunter raise both
-                    double more = UniquePowers.RareLootMultiplier;
-                    if (r1 < NormalMagic * more) drops.Add(Rarity.Magic);
-                    else if (r1 < (NormalMagic + NormalRare) * more) drops.Add(s_rng.NextDouble() < 0.8 ? Rarity.Rare : Rarity.Rare4);
+                    // 0.25% Magic, 0.25% Rare (0.5.0; 1% and 1% before); Hoarder's Eye, Scrap Hunter and the settings raise both
+                    var (pm, pr) = NormalChances();
+                    if (r1 < pm) drops.Add(Rarity.Magic);
+                    else if (r1 < pm + pr) drops.Add(s_rng.NextDouble() < 0.8 ? Rarity.Rare : Rarity.Rare4);
                     break;
                 case EliteTier.Champion:
                     drops.Add(ChampionRoll());

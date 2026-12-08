@@ -167,6 +167,28 @@ public static partial class Elites
         return true;
     }
 
+    /// <summary>Gives back Ember that was spent on something that could not be done (written at once).</summary>
+    public static void RefundEmber(long amount)
+    {
+        if (amount <= 0) return;
+        s_progress.Ember += amount;
+        SaveNow();
+    }
+
+    /// <summary>
+    /// Takes Ember in memory only (false, and nothing taken, when there is not enough). The caller changes the item, has
+    /// the game save, and then writes this with <see cref="WriteProgress"/>: a crash before the game's save keeps both the
+    /// Ember and the old item, never one without the other (Gemini, 0.6.0; a reroll used to write the Ember first).
+    /// </summary>
+    public static bool TakeEmber(long amount)
+    {
+        if (amount < 0 || s_progress.Ember < amount) return false;
+        s_progress.Ember -= amount;
+        return true;
+    }
+
+    public static void WriteProgress() => SaveNow();
+
     static void SaveNow()
     {
         if (s_key == "") return;
@@ -191,7 +213,9 @@ public static partial class Elites
         EliteTier tier = Forced ?? (Enabled ? Roll(enemy, info) : EliteTier.Normal);
         Forced = null;
         if (tier == EliteTier.Normal) return;
-        s_progress.Gap[enemy.Id] = 3;
+        // the next few spawns of this monster stay normal (3; the settings' EliteGap, 0.6.0)
+        if (Tuning.EliteGap > 0) s_progress.Gap[enemy.Id] = Tuning.EliteGap;
+        else s_progress.Gap.Remove(enemy.Id);
         s_dirty = true;
         Make(enemy, info, tier);
     }
@@ -199,7 +223,8 @@ public static partial class Elites
     /// <summary>The chances where the monster is (karar.md 1), the pity and the trophies.</summary>
     static EliteTier Roll(Enemy enemy, EliteInfo info)
     {
-        if (s_progress.Gap.TryGetValue(enemy.Id, out int gap) && gap > 0)
+        // (a gap left from before the setting was lowered counts only as far as the setting goes now)
+        if (s_progress.Gap.TryGetValue(enemy.Id, out int gap) && (gap = Math.Min(gap, Tuning.EliteGap)) > 0)
         {
             s_progress.Gap[enemy.Id] = gap - 1;
             s_dirty = true;
@@ -218,7 +243,7 @@ public static partial class Elites
         bool dungeon = !inArea && areas.CurrentArea?.Area is Dungeon;
         bool boss = dungeon && areas.CurrentProgress >= areas.MaxProgress;
         bool slayer = s_combat.SlayerTasks?.HasTaskForEnemy(enemy) == true;
-        (double champion, double unique) = boss ? (0.10, 0.04) : dungeon ? (0.08, 0.006) : slayer ? (0.10, 0.015) : (0.06, 0.008);
+        (double champion, double unique) = BaseChances(boss ? Where.Boss : dungeon ? Where.Dungeon : slayer ? Where.Slayer : Where.Area);
         int[] kills = s_progress.KillsOf(enemy.Id);
         bool first = kills[2] == 0;
         int since = s_progress.SinceUnique.TryGetValue(enemy.Id, out int k) ? k : 0;
@@ -231,10 +256,48 @@ public static partial class Elites
         double calling = s_game != null ? Math.Min(50, RareItems.WornCustom(s_game, "Calling")) / 100 : 0;
         double more = (1 + 0.0015 * trophies) * (1 + calling);
         if (UniquePowers.Wears("OsUAbyssalBeacon")) more = Math.Min(2.5, 2 * more);   // Deep Signal
-        champion *= more;
+        champion = Math.Min(1, champion * more);
         unique = Math.Min(1, unique * more * (s_progress.Marked == enemy.Id && trophies >= 100 ? 1.25 : 1));
+        // a setting of 0 switches that tier off for good: the rising chance after many kills too (Codex, Gemini)
+        if (Tuning.ChampionChance <= 0) champion = 0;
+        if (Tuning.UniqueChance <= 0) unique = 0;
         return (champion, unique);
     }
+
+    public enum Where { Area, Slayer, Dungeon, Boss }
+
+    /// <summary>
+    /// The chances where the monster is, before the pity, the trophies and the powers: the mod's own (combat area 6% /
+    /// 0.8%, slayer task 10% / 1.5%, dungeon waves 8% / 0.6%, a dungeon's last boss 10% / 4%) times the settings.
+    /// </summary>
+    public static (double Champion, double Unique) BaseChances(Where where)
+    {
+        (double c, double u) = where switch
+        {
+            Where.Boss => (0.10, 0.04), Where.Dungeon => (0.08, 0.006), Where.Slayer => (0.10, 0.015), _ => (0.06, 0.008),
+        };
+        return (Math.Min(1, c * Tuning.ChampionChance), Math.Min(1, u * Tuning.UniqueChance));
+    }
+
+    /// <summary>
+    /// What one spawn of the monster comes as, for the screens: the Unique is rolled first, so a Champion comes only when
+    /// the Unique did not (Roll). The rule that a monster comes normal a few times after one of its elites (the gap) is
+    /// not in these numbers.
+    /// </summary>
+    public static (double Champion, double Unique) SpawnChances(Enemy enemy, bool inArea = false)
+    {
+        var (c, u) = Chances(enemy, inArea);
+        return (c * (1 - u), u);
+    }
+
+    /// <summary>"6% in combat areas, 10% on your slayer task, 8% in dungeons, 10% as a dungeon's last boss" with the settings.</summary>
+    public static string ChancesText(bool unique)
+    {
+        string P(Where w) { var (c, u) = BaseChances(w); return Pct(unique ? u : c); }
+        return $"{P(Where.Area)} in combat areas, {P(Where.Slayer)} on your slayer task, {P(Where.Dungeon)} in dungeons, {P(Where.Boss)} as a dungeon's last boss";
+    }
+
+    public static string Pct(double p) => FormattableString.Invariant($"{Math.Min(1, p) * 100:0.##}%");
 
     // ================================================================ making an elite (karar.md 2, 03-elitler-karar.md)
 

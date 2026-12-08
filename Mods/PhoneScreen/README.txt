@@ -1,4 +1,4 @@
-PHONE SCREEN 0.1.1  -  for Melvor Idle 2 (requires Melvor Mod Loader)
+PHONE SCREEN 0.1.2  -  for Melvor Idle 2 (requires Melvor Mod Loader)
 =================================================================
 
 Run your character from your phone's browser while the game runs on your PC: see what

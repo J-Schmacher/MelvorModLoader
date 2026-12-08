@@ -15,12 +15,46 @@ GEREKSINIM (Requirements):
 Melvor Mod Loader (link the loader's mod page)
 
 YUKLENECEK DOSYALAR (MelvorModLoader_src klasorunden):
-MAIN FILE:  dist\ActionQueue-0.19.1.zip   (name: Action Queue, version 0.19.1)  -  0.19.0 dosyasini Archived yap
+MAIN FILE:  dist\ActionQueue-0.23.0.zip   (name: Action Queue, version 0.23.0)  -  0.22.0 dosyasini Archived yap
 
 YUKLENECEK GORUNTULER (MelvorModLoader_src klasorunden):
 Dev\shots\sira-2-pencere.png (main image), sira-5-yan-yana.png, sira-3-plan.png, sira-4-kayitli.png, sira-1-ekran-seridi.png
 
 DEGISIKLIK LISTESI (Changelogs sekmesi):
+0.23.0
+- New: "switch loadout for each monster" on slayer and dungeon steps. Pick a loadout for melee, ranged and magic monsters, and up to three single monsters with a loadout of their own (or "(keep)" for no switch). The queue switches each time a different monster appears, while it spawns, so no attack is cut short. On a slayer step a new task's loadout goes on the same way, as its first monster spawns (asked on Nexus, thank you!)
+- A step with these rules starts in its first monster's loadout, so a loadout that cannot attack no longer keeps it from starting when the rule names another one
+- A loadout you pick by hand stays until a different monster comes
+- The State column says which loadout is on and for which monster, and a fight that runs out of runes or arrows says which loadout ran dry
+- While the game is closed gear is not changed: a monster that needs another loadout makes the step wait for the game to be open instead of fighting in the wrong gear
+- A share code with these rules starts with AQ12: (older versions refuse it)
+
+0.22.0
+- New: an Unequip step, right under Equip in the skill list. It takes a potion, oven mitts or a tool out of a skill's toolbelt (also while the game is closed), or takes gear off (while the game is open), and puts all of it back in the bank. What you wear and what sits in a toolbelt now come first in its list (asked by rmobis on Nexus, thank you!)
+- Nothing to take off simply ends the step, so a queue that starts over can take the same thing off every round
+- With "start over at the end" on, a round in which only Equip and Unequip steps did something ends the queue instead of starting over, so putting a potion in and taking it out again cannot go round for ever
+- If the bank is full, the item stays where it is, the step says "bank full" and the queue goes on
+- A share code with an Unequip step starts with AQ11: (older versions refuse it)
+
+0.21.0
+- Fixed: a recipe in a tab you have not unlocked yet (the Astral jewellery needs an Astrology node) showed as open, and a step for it could make the recipe selected before it, or the locked one itself. Every lock of the skill's own page now counts, in every skill: locked tabs and areas are dimmed in the lists with what they need, a step for one is skipped with that reason, and nothing else is made in its place (reported by Lizlet on Nexus, thank you!)
+- New: several steps at once. Ctrl+click or Shift+click selects more, and you drag them where you want them; on a lane's heading they go into that lane. Remove, Move up, Move down and the lane button work on all of them (asked by boboteatea on Nexus, thank you!)
+- New: Copy, "Paste after the selection" and Duplicate on the right-click menu, also Ctrl+C, Ctrl+V and Ctrl+D
+- New: "Save selected" saves only the selected steps as a queue of their own
+- New: each step shows its skill's picture, and the Time column says about how long a step still needs ("~12m", "0:42 · ~12m" while it runs)
+- New: a step that may run short of a material says so before its turn: "may run short of Iron Ore: ~200 needed, ~100 by then"
+- New: "then equip it" for a recipe that makes arrows, bolts, potions and the like: Add step also adds the Equip step after it
+- New: fishing bait. Equip has a "Fishing bait" group that makes a bait the one Fishing uses (also while the game is closed), and a Cooking recipe for bait offers "then use it as Fishing bait" (asked by MrTimcakes on Nexus, thank you!). A share code with a bait step starts with AQ10: (older versions refuse it)
+- Fixed: "until N ... are used up" on a Fishing step never counted the bait. It now counts what the bait box takes from the bank
+- Checked on the game's 0.11.8 update (2 December 2026)
+
+0.20.0
+- New: "Remove finished", above "Remove all". It takes out the steps that are over (done, skipped or not taken) and leaves a running or waiting step alone. With "Start over at the end" on, a finished step only waits for the next round, so it stays (asked by Drakorex on Discord, thank you!)
+- New kinds of "only if": a skill below a level, the bank holding fewer than a number, and two items compared. "Make 1,000 Air Runes only if the bank holds fewer Air Runes than Earth Runes" and "make 1,000 Earth Runes only if it holds at least as many Air Runes as Earth Runes" take turns for ever and keep both close (asked by Drakorex on Discord, thank you!)
+- New in the planner: "skip if enough in the bank", with "Own in total". Every step of the plan gets "only if the bank holds fewer than N" of the item, so a round that starts with enough of it skips the whole chain: no ore is mined and no bars are smelted for daggers you already have. It is ticked by itself while "Start over at the end" is on (asked by Drakorex on Discord, thank you!)
+- The planner now counts a step with an "only if" when it would be taken, so a second plan no longer counts on bars the first one uses
+- Share codes with the new kinds start with AQ9: (older versions refuse them)
+
 0.19.1
 - Fixed: starting the queue while your character was already doing the step's action (half way through a potion or a hunt) stopped it and started it again from the beginning, so that action's progress was lost. A step for what your character is already doing now takes it over as it runs. The same goes for Start after a pause, and for a fight or dungeon already under way (reported on Nexus, thank you!)
 
@@ -189,7 +223,19 @@ Not a cheat: it only presses the buttons you would press, at the moment you woul
 [center][b][url=https://discord.gg/q6aexZZSAf]Join Discord for updates, support and feedback[/url]  |  [url=https://falorfrozen-cmd.github.io/MelvorModLoader/]Wiki and guides[/url]  |  [url=https://github.com/falorfrozen-cmd/MelvorModLoader]Source on GitHub[/url]  |  [url=https://www.patreon.com/cw/ModPact]Support on Patreon[/url][/b][/center]
 
 [size=5][b]Start here[/b][/size]
-This is Action Queue [b]0.19.1[/b], tested on game version [b]0.11.7[/b] (the update of 25 November 2026) with Melvor Mod Loader 0.3.0. Open a character and press [b]F6[/b] (or use the [b]Mods[/b] button in the top bar, where the key can be changed). Drag the window by its title bar to put it where you like; a double-click there centres it again. Its right edge and bottom-right corner make it bigger.
+This is Action Queue [b]0.23.0[/b], tested on game version [b]0.11.8[/b] (the update of 2 December 2026) with Melvor Mod Loader 0.3.0. Open a character and press [b]F6[/b] (or use the [b]Mods[/b] button in the top bar, where the key can be changed). Drag the window by its title bar to put it where you like; a double-click there centres it again. Its right edge and bottom-right corner make it bigger.
+
+[size=5][b]New in 0.23: a loadout for each monster[/b][/size]
+Choose a slayer master's tasks or a dungeon and tick [b]switch loadout for each monster[/b]. Pick one of the game's loadouts for melee, ranged and magic monsters, and add up to three single monsters with a loadout of their own (a boss, say). The queue switches as each different monster spawns, before the fight starts. On a slayer step a new task's loadout goes on the same way, as its first monster spawns. A loadout you pick by hand stays until a different monster comes. The State column shows the loadout in use: "running 12 / 50 (in 'Magic' for Golbin)". Gear is only changed while the game is open: while you are away, a monster that needs another loadout makes the step wait for you instead of fighting in the wrong gear. Asked for on Nexus: thank you!
+
+[size=5][b]New in 0.22: Unequip[/b][/size]
+Choose [b]Unequip[/b] right under Equip in the skill list. It takes a potion, oven mitts or a tool out of a skill's toolbelt, or takes gear off, and puts all of it back in the bank. What you wear and what is in a toolbelt now are at the top of its list. The toolbelt works while the game is closed too; gear waits for the game to be open, as with Equip. Only the loadout in use is touched, so switch loadouts first if the potion sits in another one. A small loop: Equip: Cooking potion, Cooking for 30 minutes, Unequip: Cooking potion. Asked for by rmobis: thank you!
+
+[size=5][b]New in 0.21: several steps at once, fishing bait[/b][/size]
+Ctrl+click or Shift+click selects more than one step, and a drag moves them all: a line shows where they go, and on a lane's heading they go into that lane. The right-click menu has [b]Copy[/b], [b]Paste[/b] and [b]Duplicate[/b] (Ctrl+C, Ctrl+V, Ctrl+D), and Saved queues has [b]Save selected[/b] for a queue of just those steps. Each step shows its skill's picture, and the Time column says about how long it still needs. A step that may run short of a material says so before its turn ("may run short of Iron Ore: ~200 needed, ~100 by then"). For arrows, potions and other things you put on, [b]then equip it[/b] under the form adds the Equip step for you, and for bait made in Cooking, [b]then use it as Fishing bait[/b] does the same for the Fishing bait box, also while the game is closed. A recipe in a tab you have not unlocked (the Astral jewellery) is now shown as locked and never made. Asked for by boboteatea and MrTimcakes, found by Lizlet: thank you all!
+
+[size=5][b]New in 0.20: steps that skip together, two items compared, remove finished[/b][/size]
+In the planner, [b]skip if enough in the bank[/b] (with "Own in total") gives every step of the plan "only if the bank holds fewer than N" of the item. With 10 Iron Daggers already in the bank, a looping queue no longer mines ore and smelts bars for them: the whole chain is not taken that round. "Only if" can now also say [b]below a level[/b], [b]fewer than[/b] a number, or compare two items: make Air Runes only if the bank holds fewer Air Runes than Earth Runes, and Earth Runes only if it holds at least as many Air Runes as Earth Runes, and the two take turns for ever. [b]Remove finished[/b] above "Remove all" clears the steps that are over. All three were asked for by Drakorex on Discord. Thank you!
 
 [size=5][b]New in 0.19: only if[/b][/size]
 Tick [b]only if[/b] under a step's goals and the step is only taken when a skill is at least a level, or the bank holds at least a number of an item, as its turn comes. If not, it is not taken this round and the queue goes on. With "start over" it is looked at again every round, so one loop that makes every kind of bar can mine coal only if Mining is high enough for the ore, and starts doing it once you have the level. The row shows the number now and whether it holds.

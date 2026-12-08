@@ -49,7 +49,7 @@ public static partial class RareItems
         description.Visible = false;
         description.SetMeta(BlockName, true);
         float width = description.Size.X > 120 ? description.Size.X : 320;
-        string key = $"{record.LocalId}|{s_alt}|{RerollVersion}|{(int)width}";
+        string key = $"{record.LocalId}|{s_alt}|{RerollVersion}|{Tuning.Version}|{(int)width}";
         if (have != null && !have.IsQueuedForDeletion() && have.GetMeta("key", "").AsString() == key) return true;
         if (have != null) { parent.RemoveChild(have); have.QueueFree(); }
         Control block = Block(record, s_alt, width);
@@ -112,7 +112,7 @@ public static partial class RareItems
             AddBase(v, ubi);
             v.AddChild(S.Gap());
             if (u.Flavour != "") v.AddChild(BlockLabel($"\"{u.Flavour}\"", S.Muted, S.TypeSize, wrap: true));
-            v.AddChild(BlockLabel($"Drops from {u.SourceName}: {Uniques.Chance:0%} on each Unique kill.", S.Muted, S.TypeSize, wrap: true));
+            v.AddChild(BlockLabel($"Drops from {u.SourceName}: {Uniques.ChanceNow(u):0%} on each Unique kill.", S.Muted, S.TypeSize, wrap: true));
             v.AddChild(BlockLabel("Its power works while you play, not while the game works out the time it was closed.", S.Muted, S.AsideSize, wrap: true));
             return v;
         }

@@ -46,6 +46,8 @@ public sealed class Maker
     /// A plan never uses it; it is still known, so a step already in the queue can be followed.
     /// </summary>
     public bool Hidden;
+    /// <summary>The chance that an action keeps its materials (0..1), with the character's current bonuses (0.21.0).</summary>
+    public double Preservation;
 
     public string Name => $"{Entity.DisplayName.Text}: {Target.Name}";
 }
@@ -205,12 +207,14 @@ public static class Planner
             double works = Math.Clamp(success(active), 0, 1);
             double seconds = timeKnown ? stats.Interval.Value * Math.Max(1, steps(active)) / 1000.0 : 0;
             double best = products.Max(p => p.Chance);
+            double preserved = 0;
+            try { double v = stats.PreservationChance.Total.Value; preserved = Math.Clamp(v > 1 ? v / 100 : v, 0, 0.95); } catch (Exception) { }
             foreach ((Item item, double quantity, double chance) in products)
                 list.Add(new Maker
                 {
                     Entity = entity, Action = c, Target = new Target(recipe.Id, recipe.DisplayName.Text), Product = item,
                     PerAction = quantity * chance * works, Costs = costs, Money = money, Seconds = seconds,
-                    Certain = chance >= 1 && works >= 1, Main = chance >= best,
+                    Certain = chance >= 1 && works >= 1, Main = chance >= best, Preservation = preserved,
                 });
         }
     }
@@ -257,8 +261,14 @@ public static class Planner
             .Distinct().ToDictionary(i => i.Id);
         foreach (Step step in queued)
         {
-            // (A step with an "only if" may not be taken at all (0.19.0): the plan does not count on what it makes or sells.)
-            if (step.If != null) continue;
+            // A step with an "only if" (0.19.0) counts only when it would be taken by what the bank holds by its turn, as
+            // far as this forecast knows; a level is read as it is now. Since 0.20.0 a plan's steps can carry one
+            // ("skip if enough in the bank"): leaving them all out would let a second plan count the same bars, and the
+            // planner would not see the plan it has just added (Codex and Gemini).
+            // A step that is over in this run and will not come round again makes nothing more (Codex and Gemini, round 2).
+            if (step.Run == RunState.Done && (Queue.Running || Queue.Paused) && !Queue.LaneRepeats(Math.Clamp(step.Lane, 1, Queue.MaxLanes))) continue;
+            // A step that has started carries on whatever its "only if" says now (the queue never drops it then).
+            if (step.If is { } condition && !step.Ran && step.SecondsBefore <= 0 && !WouldBeTaken(game, condition, byId, Now)) continue;
             if (step.IsSell)
             {
                 if (step.Run != RunState.Done && byId.TryGetValue(step.TargetId, out Item? sold)) stock[sold] = Math.Min(Now(sold), (long)Math.Max(0, step.Amount));
@@ -278,6 +288,19 @@ public static class Planner
         foreach (Item item in makers.Keys.Concat(makers.Values.SelectMany(l => l).SelectMany(m => m.Costs).Select(c => c.Item)).Distinct())
             if (!stock.ContainsKey(item)) stock[item] = bank?.Inventory.GetQuantity(item) ?? 0;
         return stock;
+    }
+
+    /// <summary>
+    /// Whether a step's "only if" would hold by the forecast: items read from the forecast stock (an item it does not
+    /// follow, as the bank holds it now), a level as it is now. Something this game lacks never holds.
+    /// </summary>
+    static bool WouldBeTaken(Game game, Goal condition, Dictionary<string, Item> byId, Func<Item, long> now)
+    {
+        if (Queue.IfIsLevel(condition.Until)) return Queue.IfHolds(game, condition);
+        long Count(string? id) => id != null && byId.TryGetValue(id, out Item? item) ? now(item)
+            : Queue.ItemOf(game, id ?? "") is { } other ? Bank(game)?.Inventory.GetQuantity(other) ?? 0 : -1;
+        long a = Count(condition.Subject), b = Queue.IfIsRelative(condition.Until) ? Count(condition.Than) : (long)condition.Amount;
+        return a >= 0 && b >= 0 && Queue.Holds(condition.Until, a, b);
     }
 
     /// <summary>
@@ -457,23 +480,33 @@ public static class Planner
     /// With "Own in total" it stays "until I own N": the player asked for a cap (keep 1000 food in the bank), and a
     /// round only makes what was used since (ted1985 on Nexus, 26 Nov). With <paramref name="sell"/> a step that sells
     /// what was made comes last (keeping what the bank held before a "make N more"). Returns how many were added.
+    /// With <paramref name="skipWhenEnough"/> ("Own in total" only, 0.20.0, asked on Nexus) every step but the sale gets
+    /// "only if the bank holds fewer than N [the item]": a round in which the bank already holds enough takes none of
+    /// the chain, so no ore is mined for daggers nobody needs.
     /// </summary>
-    public static int AddToQueue(PlanResult plan, int lane = 1, bool sell = false)
+    public static int AddToQueue(PlanResult plan, int lane = 1, bool sell = false, bool skipWhenEnough = false)
     {
         bool makeMore = plan.Everything && plan.More;
+        Goal? shared = skipWhenEnough && !plan.More && plan.Own >= 1 ? SkipCondition(plan) : null;
         var steps = plan.Steps.Select(line => new Step
         {
             Entity = line.Maker!.Entity.Id, TargetId = line.Maker.Target.Id, Extra = line.Maker.Target.Extra,
             Name = line.Maker.Name,
             Until = makeMore && line.Item == plan.Item ? Until.Made : Until.Item,
             Amount = makeMore && line.Item == plan.Item ? line.Missing : line.Need,
-            Subject = line.Item.Id, SubjectName = line.ItemName, Lane = lane,
+            Subject = line.Item.Id, SubjectName = line.ItemName, Lane = lane, If = shared?.Copy(),
         }).ToList();
         if (sell && steps.Count > 0)
             steps.Add(SellStep(plan.Item, plan.More ? plan.StockBefore : 0, lane));
         Queue.AddRange(steps);
         return steps.Count;
     }
+
+    /// <summary>The "only if" a plan's steps share with "skip if enough in the bank": the bank holds fewer than the plan's total.</summary>
+    public static Goal SkipCondition(PlanResult plan) => new()
+    {
+        Until = Until.ItemBelow, Amount = Math.Min(plan.Own, Queue.MaxStopAmount), Subject = plan.Item.Id, SubjectName = plan.Item.DisplayName.GetPluralText(2),
+    };
 
     /// <summary>A step that sells all of an item but <paramref name="keep"/>.</summary>
     public static Step SellStep(Item item, long keep, int lane = 1) => new()

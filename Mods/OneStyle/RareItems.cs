@@ -268,15 +268,38 @@ public static partial class RareItems
     /// </summary>
     public static int RollTier(int iLvl, double r) => Math.Min(5, BestTier(iLvl) + (r < 0.60 ? 0 : 1));
 
+    /// <summary>How many affixes a rarity has: Magic 2, Rare 3, Rare with 4 affixes 4.</summary>
+    public static int AffixCount(Rarity rarity) => rarity switch { Rarity.Magic => 2, Rarity.Rare => 3, Rarity.Rare4 => 4, _ => 0 };
+
     public static RolledItem Roll(Game game, Item baseItem, Rarity rarity, int iLvl, string style)
     {
-        string slot = SlotOf(baseItem);
-        int count = rarity switch { Rarity.Magic => 2, Rarity.Rare => 3, Rarity.Rare4 => 4, _ => 0 };
-        var pool = Affixes.Values.Where(a => a.Slots.Contains(slot) && Fits(a, baseItem)).ToList();
         var chosen = new List<RolledAffix>();
-        int prefixes = 0, suffixes = 0;
-        var groups = new HashSet<string>();
-        for (int guard = 0; chosen.Count < count && guard < 200; guard++)
+        AddAffixes(baseItem, rarity, iLvl, style, chosen);
+        var item = new RolledItem
+        {
+            LocalId = "OsR" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant(),
+            BaseId = baseItem.Id, Rarity = rarity, ILvl = iLvl, Affixes = chosen,
+        };
+        item.Name = NameFor(item, baseItem);
+        return item;
+    }
+
+    /// <summary>
+    /// Rolls affixes into <paramref name="chosen"/> until it has as many as <paramref name="rarity"/> has, by the rules of a
+    /// drop: never the same affix twice, one of each group (one on-hit DoT, one stun), at most two prefixes and two
+    /// suffixes, a Magic item one of each when it can. The affixes already there stay (an enchanted item keeps its own,
+    /// RareItemsEnchant.cs). False when no more fit.
+    /// </summary>
+    internal static bool AddAffixes(Item baseItem, Rarity rarity, int iLvl, string style, List<RolledAffix> chosen)
+    {
+        string slot = SlotOf(baseItem);
+        int count = AffixCount(rarity);
+        var pool = Affixes.Values.Where(a => a.Slots.Contains(slot) && Fits(a, baseItem)).ToList();
+        if (pool.Count == 0) return chosen.Count >= count;
+        int prefixes = chosen.Count(c => Affixes.TryGetValue(c.Id, out AffixDef? d) && d.Prefix);
+        int suffixes = chosen.Count - prefixes;
+        var groups = chosen.Select(c => Affixes.TryGetValue(c.Id, out AffixDef? d) ? d.Group : "").Where(g => g != "").ToHashSet();
+        for (int guard = 0; chosen.Count < count && guard < 400; guard++)
         {
             AffixDef a = pool[s_rng.Next(pool.Count)];
             if (chosen.Any(c => c.Id == a.Id)) continue;
@@ -293,14 +316,11 @@ public static partial class RareItems
             if (a.Prefix) prefixes++; else suffixes++;
             if (a.Group != "") groups.Add(a.Group);
         }
-        chosen = chosen.OrderBy(c => Affixes[c.Id].Prefix ? 0 : 1).ToList();
-        var item = new RolledItem
-        {
-            LocalId = "OsR" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant(),
-            BaseId = baseItem.Id, Rarity = rarity, ILvl = iLvl, Affixes = chosen,
-        };
-        item.Name = NameFor(item, baseItem);
-        return item;
+        // prefixes first, as the item shows them (a stable sort: the ones of the same kind keep their order)
+        var sorted = chosen.OrderBy(c => Affixes.TryGetValue(c.Id, out AffixDef? d) && d.Prefix ? 0 : 1).ToList();
+        chosen.Clear();
+        chosen.AddRange(sorted);
+        return chosen.Count >= count;
     }
 
     static readonly string[] s_first = { "Grim", "Storm", "Blood", "Doom", "Raven", "Ash", "Iron", "Dread", "Wraith", "Ember", "Frost", "Gloom",
@@ -375,7 +395,10 @@ public static partial class RareItems
         var caps = new TypeDictionary<ItemCapability>();
         foreach (ItemCapability c in baseItem.Capabilities)
         {
-            if (c is EquipmentCapability) continue;
+            // never the toolbelt: an item there is in no place One Style looks at (bank, worn, loadouts), so the next save
+            // took it for sold and the item was gone after a reload (Fire Wizard Hat and Robes, Farmer's Scythe, Sandstorm
+            // Ring; Gemini, 0.6.0)
+            if (c is EquipmentCapability or GamesByMalcs.Melvor2.Components.Toolbelt.ToolbeltCapability) continue;
             if (thrown && c is WeaponCapability w)
             {
                 caps.Add(new WeaponCapability(w.Type, w.DamageType, w.Elements.ToList(), null));

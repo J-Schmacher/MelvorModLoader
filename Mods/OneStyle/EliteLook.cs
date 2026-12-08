@@ -38,7 +38,32 @@ public static partial class Elites
     {
         if (System.Environment.CurrentManagedThreadId != s_mainThread) return;
         if (Tier == EliteTier.Unique && !s_lookOn) s_bannerDue = true;
+        if (s_lookQueued) return;     // (0.6.1) one redraw per frame, however many hits asked for one
+        s_lookQueued = true;
         Callable.From(ApplyLook).CallDeferred();
+    }
+
+    /// <summary>
+    /// (0.6.1) The game's monster pictures, monster name panels and combat views, noted as they enter the tree (from the
+    /// mod's NodeAdded handler, and the first look at a character's screen). Before, every redraw of the look walked the
+    /// whole screen three times, 20-30 ms each: a Warded or Vampiric elite cost a frame or more on every hit.
+    /// </summary>
+    static readonly HashSet<Node> s_lookNodes = new();
+    static bool s_lookQueued;
+
+    public static void Entered(Node node)
+    {
+        if (node is EnemySprite or EnemyNamePanel or CombatActiveView) s_lookNodes.Add(node);
+    }
+
+    /// <summary>The noted nodes of one kind that are in the tree now; freed ones are let go.</summary>
+    static List<T> InTree<T>() where T : Node
+    {
+        s_lookNodes.RemoveWhere(n => !GodotObject.IsInstanceValid(n));
+        var found = new List<T>();
+        foreach (Node n in s_lookNodes)
+            if (n is T t && t.IsInsideTree()) found.Add(t);
+        return found;
     }
 
     public static Texture2D? TextureOf(EliteInfo info, EliteTier tier)
@@ -68,6 +93,7 @@ public static partial class Elites
 
     static void ApplyLook()
     {
+        s_lookQueued = false;
         try
         {
             if (s_combat == null || Engine.GetMainLoop() is not SceneTree tree) return;
@@ -77,7 +103,7 @@ public static partial class Elites
             Color color = Tier == EliteTier.Unique ? UniqueColor : ChampionColor;
             Texture2D? texture = on ? TextureOf(Info!, Tier) : null;
             bool restored = false;
-            foreach (EnemySprite view in Find<EnemySprite>(tree.Root))
+            foreach (EnemySprite view in InTree<EnemySprite>())
             {
                 if (on && texture != null)
                 {
@@ -105,7 +131,7 @@ public static partial class Elites
                     }
                 }
             }
-            foreach (EnemyNamePanel panel in Find<EnemyNamePanel>(tree.Root))
+            foreach (EnemyNamePanel panel in InTree<EnemyNamePanel>())
             {
                 Label label = NameLabelOf(panel);
                 if (on && s_combat.Action.State == CombatActionState.Fighting)

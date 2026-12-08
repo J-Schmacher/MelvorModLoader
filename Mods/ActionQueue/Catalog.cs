@@ -48,22 +48,27 @@ internal static class Catalog
     static bool Shown(ConditionGroup? display, RecipeCategory? category) =>
         (display?.AreMet ?? true) && (category?.DisplayRequirements?.AreMet ?? true);
 
-    static Info Of(string id, string name, RecipeCategory? category, RecipeSubcategory? sub, Texture2D? icon, ConditionGroup? req, ConditionGroup? display, string extra = "") =>
-        new(new Target(id, name, extra), category, category?.DisplayName.Text ?? "", category?.Icon, sub?.DisplayName.Text ?? "", icon, req, Shown(display, category));
+    /// <summary>One more display gate (a potion group's): not met, the entry is hidden like the others the game does not show.</summary>
+    static Info AlsoShownIf(Info info, ConditionGroup? display) => display is { AreMet: false } ? info with { Shown = false } : info;
+
+    static Info Of(string id, string name, RecipeCategory? category, RecipeSubcategory? sub, Texture2D? icon, ConditionGroup? req, ConditionGroup? display, string extra = "", bool categoryShows = true) =>
+        new(new Target(id, name, extra), category, category?.DisplayName.Text ?? "", category?.Icon, sub?.DisplayName.Text ?? "", icon, req, Shown(display, categoryShows ? category : null));
 
     static List<Info> Infos(Game game, ActionComponent action) => action switch
     {
-        WoodcuttingActionComponent c => c.Trees.Keys.Select(r => Of(r.Id, r.DisplayName.Text, r.Category, r.Subcategory, r.Media, r.Requirements, r.DisplayRequirements)).ToList(),
-        MiningActionComponent c => c.Rocks.Keys.Select(r => Of(r.Id, r.DisplayName.Text, r.Category, r.Subcategory, r.Media, r.Requirements, r.DisplayRequirements)).ToList(),
+        // (trees, rocks and constellations: their category only groups them; the game's "All" view shows them whatever it says, 0.21.0)
+        WoodcuttingActionComponent c => c.Trees.Keys.Select(r => Of(r.Id, r.DisplayName.Text, r.Category, r.Subcategory, r.Media, r.Requirements, r.DisplayRequirements, categoryShows: false)).ToList(),
+        MiningActionComponent c => c.Rocks.Keys.Select(r => Of(r.Id, r.DisplayName.Text, r.Category, r.Subcategory, r.Media, r.Requirements, r.DisplayRequirements, categoryShows: false)).ToList(),
         FishingActionComponent c => c.Locations.Values.SelectMany(l => l.Recipes).Select(a => a.Recipe)
             .Select(r => Of(r.Id, r.DisplayName.Text, r.Location, r.Subcategory, r.Icon, r.Requirements, r.DisplayRequirements)).ToList(),
         ArtisanActionComponent c => c.ActiveRecipes.Keys.Select(r => Of(r.Id, r.DisplayName.Text, r.Category, r.Subcategory, r.Icon, r.Requirements, r.DisplayRequirements)).ToList(),
         CookingActionComponent c => c.ActiveRecipes.Keys.Select(r => Of(r.Id, r.DisplayName.Text, r.Category, r.Subcategory, r.Icon, r.Requirements, r.DisplayRequirements)).ToList(),
         FiremakingActionComponent c => c.ActiveRecipes.Keys.Select(r => Of(r.Id, r.DisplayName.Text, r.Category, r.Subcategory, r.Icon, r.Requirements, r.DisplayRequirements)).ToList(),
-        HerbloreActionComponent c => c.ActiveRecipes.Keys.Select(r => Of(r.Id, r.DisplayName.Text, r.Category, r.Subcategory, r.Icon, r.Requirements, r.DisplayRequirements)).ToList(),
+        // (a potion's group has display gates of its own: a hidden group's potions stay out of the list, 0.21.0)
+        HerbloreActionComponent c => c.ActiveRecipes.Keys.Select(r => AlsoShownIf(Of(r.Id, r.DisplayName.Text, r.Category, r.Subcategory, r.Icon, r.Requirements, r.DisplayRequirements), r.PotionGroup?.DisplayRequirements)).ToList(),
         ThievingActionComponent c => c.ActiveRecipes.Keys.Select(r => Of(r.Id, r.DisplayName.Text, r.Category, null, r.Media, r.Requirements, r.DisplayRequirements) with { Subgroup = r.RecipeType?.DisplayName.Text ?? "" }).ToList(),
         AgilityActionComponent c => c.Courses.Keys.Select(r => Of(r.Id, r.DisplayName.Text, r.Location, r.Subcategory, r.Media, r.Requirements, r.DisplayRequirements)).ToList(),
-        AstrologyActionComponent c => c.ActiveConstellations.Keys.Select(r => Of(r.Id, r.DisplayName.Text, r.Category, null, r.Icon, r.Requirements, r.DisplayRequirements)).ToList(),
+        AstrologyActionComponent c => c.ActiveConstellations.Keys.Select(r => Of(r.Id, r.DisplayName.Text, r.Category, null, r.Icon, r.Requirements, r.DisplayRequirements, categoryShows: false)).ToList(),
         HuntingActionComponent c => c.Locations.Values.SelectMany(l => l.Animals).Select(a => a.Animal)
             .Select(r => Of(r.Id, r.DisplayName.Text, r.Location, r.Subcategory, r.Icon, r.Requirements, r.DisplayRequirements)).ToList(),
         CombatActionComponent c => Combat(game, c),

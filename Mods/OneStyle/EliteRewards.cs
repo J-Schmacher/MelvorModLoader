@@ -78,14 +78,14 @@ public static partial class Elites
             double goldBoost = trophies >= 10 ? 1.02 : 1.0;
             foreach (Currency c in money.Keys.ToList()) money[c] = (long)Math.Round(money[c] * goldBoost);
         }
-        double emberMult = 1;
+        double emberMult = Tuning.EmberGain;   // the settings (0.6.0)
         if (!hasLoot)
         {
             // no loot table and no gold (mostly dungeon bosses): gold from its hit points, and half again the Ember
             double pay = s_baseHp * (0.5 + s_rng.NextDouble()) * (unique ? 2 : 1);
             long goldPay = (long)Math.Min(pay, unique ? 30_000 : 15_000);
             if (s_game!.Data.TryGetObject(CurrencyIds.GoldPieces, out Currency? gp) && goldPay > 0) money[gp] = money.GetValueOrDefault(gp) + goldPay;
-            emberMult = 1.5;
+            emberMult *= 1.5;
         }
         // a dungeon's final boss: its own loot is the dungeon's reward (a chest...), which the game gives once the
         // dungeon is done; the same extra rolls go to that reward then (OnDungeonLooted; the player, 2026-11-25)

@@ -84,8 +84,12 @@ check in the game that looks for mods. Still, if you share saves or compare prog
 about cheat mods.
 
 **Does it work on Mac, Linux or Steam Deck?**
-Not yet: the loader is built for Windows. On Linux and Steam Deck the Windows version of the game under
-Proton has not been tested.
+The loader is built for the Windows version of the game. The native Linux version cannot start it and says
+".NET assemblies not found". On Linux and Steam Deck, run the Windows version through Proton: back up your
+saves, then in Steam right-click Melvor Idle 2 > Properties > Compatibility and tick "Force the use of a
+specific Steam Play compatibility tool". Put the loader's files next to `Melvor2.exe` as usual. To go back,
+untick it again and delete `override.cfg`. We have not tested Proton ourselves; tell us on Discord how it
+goes. There is no Mac version of the loader.
 
 **Where do I ask for help?**
 On [Discord](https://discord.gg/q6aexZZSAf) or in the Posts tab of the mod's Nexus page. Attach

@@ -45,6 +45,16 @@ public static partial class RareItems
 {
     public const double ChestMagic = 0.20, ChestRare = 0.08, ChestRare4 = 0.02;
 
+    /// <summary>A chest's gear now: Magic, Rare, Rare with 4 affixes, the mod's own times the settings (0.6.0,
+    /// Tuning.ChestRareDrops), together never above 100%.</summary>
+    public static (double Magic, double Rare, double Rare4) ChestChances()
+    {
+        double k = Tuning.ChestRareDrops;
+        double m = ChestMagic * k, r = ChestRare * k, r4 = ChestRare4 * k;
+        if (m + r + r4 > 1) { double f = 1 / (m + r + r4); m *= f; r *= f; r4 *= f; }
+        return (m, r, r4);
+    }
+
     static HashSet<string> s_dungeonOnly = new();
     static Game? s_dungeonsOf;
     static Dictionary<string, DungeonGear> s_byChest = new(), s_byDungeon = new(), s_byBoss = new();
@@ -139,7 +149,8 @@ public static partial class RareItems
     static Rarity? ChestRarity()
     {
         double r = s_rng.NextDouble();
-        return r < ChestMagic ? Rarity.Magic : r < ChestMagic + ChestRare ? Rarity.Rare : r < ChestMagic + ChestRare + ChestRare4 ? Rarity.Rare4 : null;
+        var (m, rare, r4) = ChestChances();
+        return r < m ? Rarity.Magic : r < m + rare ? Rarity.Rare : r < m + rare + r4 ? Rarity.Rare4 : null;
     }
 
     static ItemOpeningComponent? s_opening;
@@ -222,9 +233,12 @@ public static partial class RareItems
     static string Pct(double p) => FormattableString.Invariant($"{p * 100:0.#}%");
 
     /// <summary>The two lines a dungeon's rewards and its chest show: what its gear can come as, and its final boss.</summary>
-    public static (string Chest, string Boss) DungeonLines(DungeonGear dg) =>
-        ($"Gear from the {dg.Chest.DisplayName.Singular} can come rare: Magic {Pct(ChestMagic)} · Rare {Pct(ChestRare)} · Rare (4 affixes) {Pct(ChestRare4)}, item level {dg.ILvl}",
-         $"{(dg.Boss != null ? dg.Boss.DisplayName.Message : "The final boss")}: {Pct(dg.GearChance)} of its rare drops are this dungeon's gear");
+    public static (string Chest, string Boss) DungeonLines(DungeonGear dg)
+    {
+        var (m, r, r4) = ChestChances();
+        return ($"Gear from the {dg.Chest.DisplayName.Singular} can come rare: Magic {Pct(m)} · Rare {Pct(r)} · Rare (4 affixes) {Pct(r4)}, item level {dg.ILvl}",
+                $"{(dg.Boss != null ? dg.Boss.DisplayName.Message : "The final boss")}: {Pct(dg.GearChance)} of its rare drops are this dungeon's gear");
+    }
 
     static Control NoteBox(DungeonGear dg, bool boss = true)
     {
@@ -258,7 +272,7 @@ public static partial class RareItems
         Node? have = tables.GetNodeOrNull(DungeonNoteName);
         string name = DungeonNameOf(modal).Text;
         DungeonGear? dg = Dungeons(game).FirstOrDefault(d => d.Name == name);
-        string key = dg?.Dungeon.Id ?? "";
+        string key = (dg?.Dungeon.Id ?? "") + "|" + Tuning.Version;
         if (have != null && have.GetMeta("key", "").AsString() == key && !have.IsQueuedForDeletion()) return;
         if (have != null) { tables.RemoveChild(have); have.QueueFree(); }
         if (dg == null) return;
@@ -280,7 +294,7 @@ public static partial class RareItems
         Node? have = list.GetNodeOrNull(DungeonNoteName);
         string name = ChestNameOf(view).Text;
         DungeonGear? dg = Dungeons(game).FirstOrDefault(d => d.Chest.DisplayName.Singular == name);
-        string key = dg?.Chest.Id ?? "";
+        string key = (dg?.Chest.Id ?? "") + "|" + Tuning.Version;
         if (have != null && have.GetMeta("key", "").AsString() == key && !have.IsQueuedForDeletion()) return;
         if (have != null) { list.RemoveChild(have); have.QueueFree(); }
         if (dg == null) return;
