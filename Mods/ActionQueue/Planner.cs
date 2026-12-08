@@ -292,11 +292,11 @@ public static class Planner
 
     /// <summary>
     /// Whether a step's "only if" would hold by the forecast: items read from the forecast stock (an item it does not
-    /// follow, as the bank holds it now), a level as it is now. Something this game lacks never holds.
+    /// follow, as the bank holds it now), a level or the wallet as it is now. Something this game lacks never holds.
     /// </summary>
     static bool WouldBeTaken(Game game, Goal condition, Dictionary<string, Item> byId, Func<Item, long> now)
     {
-        if (Queue.IfIsLevel(condition.Until)) return Queue.IfHolds(game, condition);
+        if (Queue.IfReadsNow(condition.Until)) return Queue.IfHolds(game, condition);
         long Count(string? id) => id != null && byId.TryGetValue(id, out Item? item) ? now(item)
             : Queue.ItemOf(game, id ?? "") is { } other ? Bank(game)?.Inventory.GetQuantity(other) ?? 0 : -1;
         long a = Count(condition.Subject), b = Queue.IfIsRelative(condition.Until) ? Count(condition.Than) : (long)condition.Amount;

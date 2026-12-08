@@ -59,7 +59,8 @@ columns' widths; a double-click on one puts the normal widths back. All of it is
      Astrology has two more goals (see ASTROLOGY). Every skill also has "a mastery task
      is complete" (see MASTERY TASKS). A fight, Thieving and Agility also have "the food
      runs out" (see FOOD). A skill that uses up potions or oven mitts also has "a toolbelt
-     item runs out" (see TOOLBELT).
+     item runs out" (see TOOLBELT). "I have this much currency" waits for your wallet
+     (see CURRENCY).
   2b. Tick "or" to give the step a second goal: a row "or until ..." appears. "+ or" at
      the end of that row adds another one, up to four goals on a step, and "-" takes the
      last one away again. The step is over when any one of its goals is reached, and its
@@ -68,7 +69,8 @@ columns' widths; a double-click on one puts the normal widths back. All of it is
      counting through pauses, "start over" and closing the game.
   2c. Tick "only if" to take the step only when something holds as its turn comes: a skill
      is at least (or below) a level, the bank holds at least (or fewer than) a number of an
-     item, or the bank holds fewer of one item than of another (see ONLY IF).
+     item, the bank holds fewer of one item than of another, or the wallet holds at least an
+     amount of a currency (see ONLY IF).
   2d. For a recipe that makes something to put on (arrows, bolts, javelins), to put in a
      toolbelt (potions, oven mitts) or fishing bait, a box "then equip it" (or "then put it in
      the Mining toolbelt", or "then use it as Fishing bait") shows under the form. Ticked, Add
@@ -423,11 +425,12 @@ ONLY IF
 turn comes and it does not hold, the step is not taken this round and the queue goes on with
 the next one. For example, in one loop that makes every kind of bar: mine coal only if Mining
 is level 85+, so no coal is mined for Dragonite Bars before you can mine the ore.
-  - Six kinds: "a skill is at least level" and "a skill is below level" (every skill, and
+  - Seven kinds: "a skill is at least level" and "a skill is below level" (every skill, and
     Agility's techniques); "the bank holds at least" and "the bank holds fewer than" a number
-    of an item; and two that compare two items in the bank: "the bank holds fewer [item] than
-    [item]" and "the bank holds at least as many [item] as [item]".
-  - The last two make a pair that takes turns, round after round: make 1,000 Air Runes only
+    of an item; two that compare two items in the bank: "the bank holds fewer [item] than
+    [item]" and "the bank holds at least as many [item] as [item]"; and "the wallet holds at
+    least" an amount of a currency (see CURRENCY).
+  - The two that compare two items make a pair that takes turns, round after round: make 1,000 Air Runes only
     if the bank holds fewer Air Runes than Earth Runes, and 1,000 Earth Runes only if it holds
     at least as many Air Runes as Earth Runes. On a tie the second step is taken, so the loop
     never stops there. Two steps that both say "fewer ... than" are both not taken on a tie,
@@ -448,7 +451,23 @@ is level 85+, so no coal is mined for Dragonite Bars before you can mine the ore
     working on (that step trains the skill or makes the item) waits for it first. The other
     kinds are simply looked at when the step's turn comes.
   - A round in which nothing at all could be taken still ends the queue, as before.
-  - It is kept in saved queues and share codes (AQ8:..., or AQ9:... with the kinds 0.20.0 added).
+  - It is kept in saved queues and share codes (AQ8:..., or AQ9:... with the kinds 0.20.0 added,
+    or AQ14:... with a currency).
+
+
+CURRENCY
+--------
+"I have this much currency" is a goal like the others: pick the amount and the currency (every
+currency of the game: gold, Slayer Coins, Prayer Points...), e.g. thieve until you have
+10,000,000 gold, or fight slayer tasks until you have 50,000 Slayer Coins.
+  - It reads the wallet, so all of it counts: what the step earns, sales, and what you had
+    before. Already there when the step's turn comes: the step is done at once.
+  - It also works as an "or" goal, as "only if" ("the wallet holds at least", e.g. take a step
+    only if the wallet holds 1,000,000+ gold) and in "Stop the whole queue when".
+  - Side by side, a step whose "only if" is about a currency does not wait for an earlier
+    step: it comes from too many places to tell which step brings it.
+  - A currency your game does not have (a code from another version): the step is skipped,
+    an "or" goal for it never ends the step, and an "only if" for it is never met.
 
 
 MASTERY TASKS
@@ -534,10 +553,10 @@ then takes over (or the saved queue under "When the queue ends, go on with").
   - "I own this many of an item": e.g. thieve, fish and cook round after round until 1
     Bandit Gloves is in the bank, then stop.
   - "a skill reaches this level", "only this many of an item are left", "a mastery task is
-    complete" (see MASTERY TASKS).
+    complete" (see MASTERY TASKS), "I have this much currency" (see CURRENCY).
   - "never: the steps decide" switches it off (the queue ends when its steps are done, as
     before).
-  - Pick the kind first, then the item or skill. Until you pick one the queue has no stop of
+  - Pick the kind first, then the item, skill or currency. Until you pick one the queue has no stop of
     its own, so nothing left over from before can stop it by surprise.
   - Already reached when you set it or press Start: the window says so, and the queue stops
     or does not start ("at once"), or does this one round ("when a round is over").
@@ -570,12 +589,13 @@ Press "Saved queues" at the top of the window.
     toolbelt item or "a toolbelt item runs out", AQ6:...; with an Agility technique as a level
     goal, AQ7:...; with a step's "only if", AQ8:...; with "below", "fewer than" or two items
     compared in it, AQ9:...; with a bait for Fishing, AQ10:...; with an Unequip step,
-    AQ11:...; with a loadout for each monster, AQ12:...). Paste it in a chat. A
+    AQ11:...; with a loadout for each monster, AQ12:...; with a currency as a goal, an "only
+    if" or the stop, AQ14:...). Paste it in a chat. A
     version older than 0.10 cannot read an AQ2 code, one older than 0.12 an AQ3 code, one
     older than 0.13 an AQ4 code, one older than 0.15 an AQ5 code, one older than 0.17 an AQ6
     code, one older than 0.18 an AQ7 code, one older than 0.19 an AQ8 code, one older than
-    0.20 an AQ9 code, one older than 0.21 an AQ10 code, one older than 0.22 an AQ11 code
-    and one older than 0.23 an AQ12 code: it
+    0.20 an AQ9 code, one older than 0.21 an AQ10 code, one older than 0.22 an AQ11 code,
+    one older than 0.23 an AQ12 code, and one without currencies an AQ14 code: it
     refuses it instead of running the queue without those parts. A code made by a newer version
     than yours says so: update the mod to read it.
   - To use somebody's code: paste it into the box and press Import, then Load it.

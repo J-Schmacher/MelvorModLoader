@@ -281,10 +281,10 @@ public static partial class Queue
             foreach (var c in om.Costs) unsure.Add(c.Item.Id);
         }
         double Have(string id) => stock.TryGetValue(id, out double n) ? n : ItemOf(game, id) is { } item ? Bank(game)?.Inventory.GetQuantity(item) ?? 0 : 0;
-        // An "only if" by its turn: as far as the forecast knows (a level as it is now); unknown when it reads an item not judged.
+        // An "only if" by its turn: as far as the forecast knows (a level or the wallet as it is now); unknown when it reads an item not judged.
         bool? WouldHold(Goal c)
         {
-            if (IfIsLevel(c.Until)) return IfHolds(game, c);
+            if (IfReadsNow(c.Until)) return IfHolds(game, c);
             if (unsure.Contains(c.Subject) || IfIsRelative(c.Until) && unsure.Contains(c.Than ?? "")) return null;
             return Holds(c.Until, Have(c.Subject), IfIsRelative(c.Until) ? Have(c.Than ?? "") : c.Amount);
         }
