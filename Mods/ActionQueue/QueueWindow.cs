@@ -2473,13 +2473,13 @@ public sealed partial class QueueWindow
             _levelPick.Visible = _orBox.Visible = false;
             foreach (GoalRow r in _ors) r.Row.Visible = false;
             _amount.MinValue = 0;
-            _amount.MaxValue = 100_000_000;
             _amount.Suffix = "";
             if (!_wasSelling)
             {
                 if (_lastKind == Until.ItemLeft) _amountLeft = _amount.Value; else _amountOther = Math.Max(1, _amount.Value);
                 _amount.Value = 0;
             }
+            _amount.MaxValue = 100_000_000;
             _amount.TooltipText = selling ? Lang.T("window.how_many_keep_bank_sells", "How many to keep in the bank: 0 sells all of them.")
                 : tool ? Lang.T("window.toolbelt_keep_tip", "How many to keep in the bank: 0 puts all of them in the toolbelt.")
                 : Lang.T("window.arrows_bolts_javelins_other_stacks", "For arrows, bolts, javelins and other stacks: how many to keep in the bank (0 puts all of them on).\nOther gear is simply put on.");
