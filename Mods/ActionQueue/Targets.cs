@@ -29,7 +29,14 @@ using GamesByMalcs.Melvor2.Entities.Woodcutting;
 namespace ActionQueue;
 
 /// <summary>One thing a skill can do: a tree, a rock, a recipe, a monster... Extra is only used by combat (its area).</summary>
-public sealed record Target(string Id, string Name, string Extra = "");
+public sealed record Target(string Id, string Name, string Extra = "")
+{
+    /// <summary>A hunt's trap: null for the one the game has chosen (or one the bank holds), "" for none (hunting
+    /// without a trap), else the id of the one trap to use.</summary>
+    public string? Trap { get; init; }
+    /// <summary>A hunt's bait: null as the game has it set, true to use the animal's bait, false not to.</summary>
+    public bool? Bait { get; init; }
+}
 
 /// <summary>
 /// Every skill starts its work in its own way. This class knows, for each kind of action, what can be chosen,
@@ -259,6 +266,8 @@ public static class Targets
     {
         problem = "";
         if (!Allowed(action, target, out problem)) return false;
+        // its own skill already on this animal another way (another trap): stopped, since starting beside needs it free
+        if (action is HuntingActionComponent && action.IsStarted && IsDoing(action, target) && !action.TryStop()) action.TryStop(force: true);
         List<ActionComponent> running = RunningList(game.ActionManager);
         List<ActionComponent> kept = running.ToList();
         running.Clear();
@@ -404,7 +413,7 @@ public static class Targets
         CookingActionComponent c => Batches(game, c, target.Id),
         FiremakingActionComponent c => Batches(game, c, target.Id),
         HerbloreActionComponent c => Batches(game, c, target.Id),
-        HuntingActionComponent c => TrapBatches(c, target.Id),
+        HuntingActionComponent c => TrapBatches(c, target),
         _ => long.MaxValue,
     };
 
@@ -446,9 +455,14 @@ public static class Targets
         return modes;
     }
 
-    /// <summary>The id of the other way of making that is switched on for a recipe ("" for the normal way).</summary>
-    public static string ModeOf(ActionComponent action, string recipeId) =>
-        action is ArtisanActionComponent c ? c.ActiveRecipes.FirstOrDefault(r => r.Key.Id == recipeId).Value?.CurrentRewardMode?.Id ?? "" : "";
+    /// <summary>The id of the other way of making that is switched on for a recipe ("" for the normal way).
+    /// For a hunt: the trap chosen for the animal, "" when it is hunted without one.</summary>
+    public static string ModeOf(ActionComponent action, string recipeId) => action switch
+    {
+        ArtisanActionComponent c => c.ActiveRecipes.FirstOrDefault(r => r.Key.Id == recipeId).Value?.CurrentRewardMode?.Id ?? "",
+        HuntingActionComponent h => Animal(h, recipeId) is { } animal ? animal.TraplessEnabled ? "" : animal.SelectedTrap?.Id ?? NoTrapChosen : "",
+        _ => "",
+    };
 
     /// <summary>Switches a recipe to one of its other ways of making (or back to normal with ""), as the game's switch does.
     /// False when that way does not exist for the recipe or is still locked.</summary>
@@ -473,7 +487,7 @@ public static class Targets
         CookingActionComponent c => Ingredients(c, target.Id),
         FiremakingActionComponent c => Ingredients(c, target.Id),
         HerbloreActionComponent c => Ingredients(c, target.Id),
-        HuntingActionComponent c => TrapIds(c, target.Id),
+        HuntingActionComponent c => TrapIds(c, target),
         _ => new HashSet<string>(),
     };
 
@@ -556,9 +570,19 @@ public static class Targets
             if (!Gates(out problem, new[] { animal.Animal.Requirements, animal.Location.Location.Requirements },
                     new[] { animal.Animal.DisplayRequirements, animal.Location.Location.DisplayRequirements })) return false;
             if (!HuntingActionComponent.AreAnimalRequirementsMet(animal)) { problem = locked; return false; }
-            // A trap is needed unless the animal is hunted without one; the queue picks one the bank holds itself.
-            problem = materials && !animal.TraplessEnabled && HeldTrap(hunting, animal) == null
-                ? Targets.W("targets.no_trap_bank_needs", "no trap for it in the bank (it needs {trapNames})", ("trapNames", TrapNames(animal))) : "";
+            // The step's own trap (or none) and bait. Without one of its own a trap is needed unless the animal is hunted
+            // without one; the queue picks one the bank holds itself.
+            Item? ownTrap = target.Trap is { Length: > 0 } ? TrapItem(animal, target.Trap) : null;
+            problem = target.Trap == "" && !CanGoTrapless(animal) ? Targets.W("targets.cannot_hunt_without_trap", "it cannot be hunted without a trap yet")
+                : target.Trap is { Length: > 0 } && ownTrap == null ? Targets.W("targets.trap_not_for_animal", "that trap does not fit this animal")
+                : !materials ? ""
+                : ownTrap != null && hunting.Inventory.GetQuantity(ownTrap) <= 0
+                    ? Targets.W("targets.no_trap_left_bank", "no {trap} in the bank", ("trap", ownTrap.DisplayName.GetPluralText(2)))
+                : target.Trap == null && !animal.TraplessEnabled && HeldTrap(hunting, animal) == null
+                    ? Targets.W("targets.no_trap_bank_needs", "no trap for it in the bank (it needs {trapNames})", ("trapNames", TrapNames(animal)))
+                : target.Bait == true && BaitOf(animal) is { } bait && hunting.Inventory.GetQuantity(bait) <= 0
+                    ? Targets.W("targets.no_bait_left_bank", "no {bait} in the bank (its bait)", ("bait", bait.DisplayName.GetPluralText(2)))
+                : "";
             return problem == "";
         }
         if (action is CombatActionComponent && target.Extra == Slayer)
@@ -744,9 +768,13 @@ public static class Targets
                 c.SelectLocation(animal.Location);
                 c.SelectAnimal(animal);
                 if (c.SelectedAnimal != animal) break;   // the game kept another animal: never hunt that one in its place (0.21.0)
+                // The step's own trap (or none) and bait, set as the boxes on the Hunting page set them: here, after the
+                // checks, so a step that is not started leaves the Hunting page as it was.
+                if (target.Trap != null) SetTrap(animal, target.Trap);
+                if (target.Bait is { } useBait && BaitOf(animal) != null && animal.UseBait != useBait) animal.ToggleBaitUsage(useBait);
                 // No trap chosen for it, or the chosen one is used up: take one the bank holds, as the game's own
                 // "swap to the next trap" does (a plan made the traps in an earlier step).
-                if (!animal.TraplessEnabled && (animal.SelectedTrap == null || c.Inventory.GetQuantity(animal.SelectedTrap) <= 0)
+                if (target.Trap == null && !animal.TraplessEnabled && (animal.SelectedTrap == null || c.Inventory.GetQuantity(animal.SelectedTrap) <= 0)
                     && HeldTrap(c, animal) is { } held)
                     animal.SelectTrap(held);
                 c.StartTracking();
@@ -803,18 +831,118 @@ public static class Targets
     static ActiveHuntingAnimal? Animal(HuntingActionComponent hunting, string id) =>
         hunting.Locations.Values.SelectMany(l => l.Animals).FirstOrDefault(a => a.Animal.Id == id);
 
-    /// <summary>How many tries the traps in the bank give a hunt (every try can use one up); very large without a trap.</summary>
-    static long TrapBatches(HuntingActionComponent hunting, string id)
+    /// <summary>How many tries the traps (and the bait, when the step uses it) in the bank give a hunt; very large without either.</summary>
+    static long TrapBatches(HuntingActionComponent hunting, Target target)
     {
-        ActiveHuntingAnimal? animal = Animal(hunting, id);
-        if (animal == null || animal.TraplessEnabled) return long.MaxValue;
-        return animal.CompatibleTraps.Sum(t => (long)hunting.Inventory.GetQuantity(t));
+        ActiveHuntingAnimal? animal = Animal(hunting, target.Id);
+        if (animal == null) return long.MaxValue;
+        long batches = target.Trap switch
+        {
+            "" => long.MaxValue,
+            { } trap => TrapItem(animal, trap) is { } item ? hunting.Inventory.GetQuantity(item) : 0,
+            null => animal.TraplessEnabled ? long.MaxValue : animal.CompatibleTraps.Sum(t => (long)hunting.Inventory.GetQuantity(t)),
+        };
+        if (target.Bait == true && BaitOf(animal) is { } bait) batches = Math.Min(batches, hunting.Inventory.GetQuantity(bait));
+        return batches;
     }
 
-    static HashSet<string> TrapIds(HuntingActionComponent hunting, string id)
+    /// <summary>The traps a hunt can use up, and its bait when the step uses bait.</summary>
+    static HashSet<string> TrapIds(HuntingActionComponent hunting, Target target)
     {
-        ActiveHuntingAnimal? animal = Animal(hunting, id);
-        return animal == null || animal.TraplessEnabled ? new HashSet<string>() : animal.CompatibleTraps.Select(t => t.Id).ToHashSet();
+        ActiveHuntingAnimal? animal = Animal(hunting, target.Id);
+        if (animal == null) return new HashSet<string>();
+        HashSet<string> ids = target.Trap switch
+        {
+            "" => new HashSet<string>(),
+            { } trap => new HashSet<string> { trap },
+            null => animal.TraplessEnabled ? new HashSet<string>() : animal.CompatibleTraps.Select(t => t.Id).ToHashSet(),
+        };
+        if (target.Bait == true && BaitOf(animal) is { } bait) ids.Add(bait.Id);
+        return ids;
+    }
+
+    /// <summary>What <see cref="ModeOf"/> says for an animal with neither a trap chosen nor trapless hunting on.</summary>
+    const string NoTrapChosen = "-";
+
+    /// <summary>The traps that fit a hunted animal, in the game's order, as (id, name), and whether it can be hunted
+    /// without a trap now. Empty and false for anything that is not a hunt.</summary>
+    public static (List<(string Id, string Name)> Traps, bool Trapless) TrapChoices(ActionComponent action, string id)
+    {
+        if (action is not HuntingActionComponent h || Animal(h, id) is not { } animal) return (new(), false);
+        return (animal.CompatibleTraps.Select(t => (t.Id, t.DisplayName.GetPluralText(1))).ToList(), CanGoTrapless(animal));
+    }
+
+    /// <summary>The bait a hunted animal takes (its name), or null when it takes none or this is not a hunt.</summary>
+    public static string? BaitName(ActionComponent action, string id) =>
+        action is HuntingActionComponent h && Animal(h, id) is { } animal && BaitOf(animal) is { } bait ? bait.DisplayName.GetPluralText(1) : null;
+
+    /// <summary>Whether the game is set to use bait on a hunted animal (false for anything else).</summary>
+    public static bool UsesBait(ActionComponent action, string id) =>
+        action is HuntingActionComponent h && Animal(h, id) is { UseBait: true };
+
+    /// <summary>
+    /// What a hunt step has run out of: its own trap, or its bait (the game would swap to another trap, or hunt on
+    /// without bait). Null while it has both; <paramref name="missing"/> is the item's id.
+    /// </summary>
+    public static string? HuntRunOut(ActionComponent action, Target target, out string missing)
+    {
+        missing = "";
+        if (action is not HuntingActionComponent h || Animal(h, target.Id) is not { } animal) return null;
+        if (target.Trap is { Length: > 0 } && TrapItem(animal, target.Trap) is { } trap && h.Inventory.GetQuantity(trap) <= 0)
+        {
+            missing = trap.Id;
+            return Targets.W("targets.out_of_trap", "out of {trap}", ("trap", trap.DisplayName.GetPluralText(2)));
+        }
+        if (target.Bait == true && BaitOf(animal) is { } bait && h.Inventory.GetQuantity(bait) <= 0)
+        {
+            missing = bait.Id;
+            return Targets.W("targets.out_of_bait", "out of {bait} (its bait)", ("bait", bait.DisplayName.GetPluralText(2)));
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// A hunt narrowed to what it has run out of (its traps, else its bait), so a step waiting for more waits only
+    /// for that; any other target as it is.
+    /// </summary>
+    public static Target HuntAwaited(ActionComponent action, Target target)
+    {
+        if (action is not HuntingActionComponent h || Animal(h, target.Id) is not { } animal) return target;
+        Target traps = target with { Bait = false };
+        if (TrapBatches(h, traps) <= 0) return traps;
+        if (target.Bait == true && BaitOf(animal) is { } bait && h.Inventory.GetQuantity(bait) <= 0) return target with { Trap = "", Bait = true };
+        return target;
+    }
+
+    /// <summary>Whether a hunt's trap or bait on the Hunting page is no longer the step's own (changed by hand, not run out).</summary>
+    public static bool HuntChanged(ActionComponent action, Target target)
+    {
+        if (action is not HuntingActionComponent h || Animal(h, target.Id) is not { } animal) return false;
+        if (target.Trap == "" && !animal.TraplessEnabled) return true;
+        if (target.Trap is { Length: > 0 } && (animal.TraplessEnabled || animal.SelectedTrap?.Id != target.Trap)
+            && TrapItem(animal, target.Trap) is { } trap && h.Inventory.GetQuantity(trap) > 0) return true;
+        return target.Bait is { } bait && BaitOf(animal) is { } item && animal.UseBait != bait && (!bait || h.Inventory.GetQuantity(item) > 0);
+    }
+
+    static Item? BaitOf(ActiveHuntingAnimal animal) => animal.BaitBonuses != null ? animal.Animal.PreferredBait : null;
+
+    static Item? TrapItem(ActiveHuntingAnimal animal, string id) => animal.CompatibleTraps.FirstOrDefault(t => t.Id == id);
+
+    static bool CanGoTrapless(ActiveHuntingAnimal animal) =>
+        animal.Animal.EnableTrapless && (animal.Animal.TraplessRequirements == null || animal.Animal.TraplessRequirements.AreMet);
+
+    /// <summary>Sets an animal's trap the way the Hunting page does: "" hunts it without one, an id picks that trap.</summary>
+    static bool SetTrap(ActiveHuntingAnimal animal, string trapId)
+    {
+        if (trapId == "")
+        {
+            if (!animal.TraplessEnabled && CanGoTrapless(animal)) animal.EnableTrapless();
+            return animal.TraplessEnabled;
+        }
+        if (TrapItem(animal, trapId) is not { } trap) return false;
+        if (animal.TraplessEnabled) animal.DisableTrapless();
+        if (animal.SelectedTrap != trap) animal.SelectTrap(trap);
+        return animal.SelectedTrap == trap;
     }
 
     static void StartRecipe<TRecipe, TActive>(CraftingActionComponent<TRecipe, TActive> c, string id)

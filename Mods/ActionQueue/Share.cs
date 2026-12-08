@@ -52,6 +52,9 @@ public static class Share
     /// <summary>Codes with a currency as a goal, an "only if" or the queue's stop: an older version refuses them instead of
     /// running the step to some other goal, or taking it always.</summary>
     public const string Prefix14 = "AQ14:";
+    /// <summary>Codes with a hunt step's own trap or bait: an older version refuses them instead of hunting with whatever
+    /// trap and bait the Hunting page has set.</summary>
+    public const string Prefix15 = "AQ15:";
 
     static bool UsesNew(Step s) => s.Or != null || s.Until > Until.Spent || s.IsEquip || s.IsSwitch;
     static bool Uses018(Step s) => Techniques.Is(s.Subject) || s.Others.Any(g => Techniques.Is(g.Subject));
@@ -61,6 +64,7 @@ public static class Share
     static bool Uses022(Step s) => s.IsUnequip;
     static bool Uses023(Step s) => s.Loadouts is { Count: > 0 };
     static bool UsesCurrency(Step s) => s.Until == Until.Currency || s.Others.Any(g => g.Until == Until.Currency) || s.If?.Until == Until.Currency;
+    static bool UsesHuntSetup(Step s) => s.Entity == Step.HuntingId && (s.Mode != null || s.Bait != null);
     static bool Uses015(Step s) => s.Or != null && s.More is { Count: > 0 };
     static bool Uses017(Step s) => s.IsToolbelt || s.Until == Until.ToolRunsOut || s.Others.Any(g => g.Until == Until.ToolRunsOut);
     static bool Uses013(Step s) => s.Until == Until.FoodRunsOut || s.Others.Any(g => g.Until == Until.FoodRunsOut) || s.IsFood;
@@ -94,7 +98,9 @@ public static class Share
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
         public int L { get; set; }            // lane (0 or missing: lane 1; older versions ignore it)
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-        public string? M { get; set; }        // the recipe's way of making (Sacrificial Anvil id, "" normal; missing: leave the game's switch)
+        public string? M { get; set; }        // the recipe's way of making (Sacrificial Anvil id, "" normal; missing: leave the game's switch); a hunt's trap ("" none)
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public bool? B { get; set; }          // a hunt's bait (missing: leave the game's box)
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public PackedGoal? O { get; set; }    // the second goal, "or until ..." (missing: none; older versions ignore it)
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -137,7 +143,7 @@ public static class Share
         {
             N = name, R = repeat, Z = stopAtEnd,
             W = stop == null ? null : new PackedGoal { U = (int)stop.Until, A = stop.Amount, J = stop.Subject, K = stop.SubjectName },
-            S = steps.Select(s => new PackedStep { E = s.Entity, T = s.TargetId, X = s.Extra, N = s.Name, U = (int)s.Until, A = s.Amount, J = s.Subject, K = s.SubjectName, L = s.Lane > 1 ? Math.Min(s.Lane, Queue.MaxLanes) : 0, M = s.Mode,
+            S = steps.Select(s => new PackedStep { E = s.Entity, T = s.TargetId, X = s.Extra, N = s.Name, U = (int)s.Until, A = s.Amount, J = s.Subject, K = s.SubjectName, L = s.Lane > 1 ? Math.Min(s.Lane, Queue.MaxLanes) : 0, M = s.Mode, B = s.Bait,
                 O = s.Or == null ? null : new PackedGoal { U = (int)s.Or.Until, A = s.Or.Amount, J = s.Or.Subject, K = s.Or.SubjectName },
                 P = s.Or == null || s.More is not { Count: > 0 } ? null : s.More.Select(g => new PackedGoal { U = (int)g.Until, A = g.Amount, J = g.Subject, K = g.SubjectName }).ToList(),
                 C = s.If == null ? null : new PackedGoal { U = (int)s.If.Until, A = s.If.Amount, J = s.If.Subject, K = s.If.SubjectName, T = s.If.Than, TN = s.If.ThanName },
@@ -146,7 +152,7 @@ public static class Share
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(packed);
         using var buffer = new MemoryStream();
         using (var deflate = new DeflateStream(buffer, CompressionLevel.SmallestSize, leaveOpen: true)) deflate.Write(json, 0, json.Length);
-        string head = steps.Any(UsesCurrency) || stop?.Until == Until.Currency ? Prefix14 : steps.Any(Uses023) ? Prefix12 : steps.Any(Uses022) ? Prefix11 : steps.Any(Uses021) ? Prefix10 : steps.Any(Uses020) ? Prefix9 : steps.Any(Uses019) ? Prefix8 : steps.Any(Uses018) || Techniques.Is(stop?.Subject) ? Prefix7 : steps.Any(Uses017) ? Prefix6 : steps.Any(Uses015) ? Prefix5 : stopAtEnd || steps.Any(Uses013) ? Prefix4 : stop != null ? Prefix3 : steps.Any(UsesNew) ? Prefix2 : Prefix;
+        string head = steps.Any(UsesHuntSetup) ? Prefix15 : steps.Any(UsesCurrency) || stop?.Until == Until.Currency ? Prefix14 : steps.Any(Uses023) ? Prefix12 : steps.Any(Uses022) ? Prefix11 : steps.Any(Uses021) ? Prefix10 : steps.Any(Uses020) ? Prefix9 : steps.Any(Uses019) ? Prefix8 : steps.Any(Uses018) || Techniques.Is(stop?.Subject) ? Prefix7 : steps.Any(Uses017) ? Prefix6 : steps.Any(Uses015) ? Prefix5 : stopAtEnd || steps.Any(Uses013) ? Prefix4 : stop != null ? Prefix3 : steps.Any(UsesNew) ? Prefix2 : Prefix;
         return head + Convert.ToBase64String(buffer.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     }
 
@@ -167,14 +173,14 @@ public static class Share
         code = new string((code ?? "").Where(c => !char.IsWhiteSpace(c)).ToArray());
         if (code.Length == 0) { problem = Lang.T("share.there_no_code_read_paste", "There is no code to read. Paste one into the box first."); return false; }
         if (code.Length > MaxCodeLength) { problem = Lang.T("share.text_too_long_share_code", "That text is too long to be a share code."); return false; }
-        string prefix = new[] { Prefix14, Prefix12, Prefix11, Prefix10, Prefix9, Prefix8, Prefix7, Prefix6, Prefix5, Prefix4, Prefix3, Prefix2 }.FirstOrDefault(p => code.StartsWith(p, StringComparison.Ordinal)) ?? Prefix;
+        string prefix = new[] { Prefix15, Prefix14, Prefix12, Prefix11, Prefix10, Prefix9, Prefix8, Prefix7, Prefix6, Prefix5, Prefix4, Prefix3, Prefix2 }.FirstOrDefault(p => code.StartsWith(p, StringComparison.Ordinal)) ?? Prefix;
         if (!code.StartsWith(prefix, StringComparison.Ordinal))
         {
-            // "AQ15:..." and later: made by a newer Action Queue than this one.
+            // "AQ16:..." and later: made by a newer Action Queue than this one.
             int colon = code.IndexOf(':');
             problem = colon > 2 && colon <= 6 && code.StartsWith("AQ", StringComparison.Ordinal) && code[2..colon].All(char.IsDigit)
                 ? Lang.T("share.code_was_made_by_newer", "That code was made by a newer version of Action Queue. Update the mod to read it.")
-                : Lang.T("share.not_a_share_code", "That is not an Action Queue share code (it must start with AQ1: to AQ14:).");
+                : Lang.T("share.not_a_share_code", "That is not an Action Queue share code (it must start with AQ1: to AQ15:).");
             return false;
         }
 
@@ -210,6 +216,7 @@ public static class Share
                 || s.P != null && (s.O == null || s.P.Count > Step.MostGoals - 2 || s.P.Any(g => g == null || !Sensible(g.U, g.A) || g.U == (int)Until.Stops))
                 || (s.O != null || s.P != null) && s.E is Step.SellEntity or Step.EquipEntity or Step.UnequipEntity or Step.SwitchEntity
                 || s.C != null && IfOf(s.C) == null
+                || s.B != null && s.E != Step.HuntingId   // (hunt steps only)
                 || s.G != null && (s.G.Count == 0 || s.G.Count > Queue.CombatStyles.Length + Queue.MostMonsterRules || s.E != "MelvorBase:Combat"   // (fight steps only)
                     || Queue.CleanLoadouts(RulesOf(s.G)) is not { } clean || clean.Count != s.G.Count))
             {
@@ -220,7 +227,7 @@ public static class Share
             steps.Add(new Step
             {
                 Entity = Clip(s.E), TargetId = Clip(s.T), Extra = Clip(s.X), Name = Clip(s.N),
-                Until = (Until)s.U, Amount = s.A, Subject = Clip(s.J), SubjectName = Clip(s.K), Lane = Math.Max(1, s.L), Mode = s.M == null ? null : Clip(s.M),
+                Until = (Until)s.U, Amount = s.A, Subject = Clip(s.J), SubjectName = Clip(s.K), Lane = Math.Max(1, s.L), Mode = s.M == null ? null : Clip(s.M), Bait = s.B,
                 Or = s.O == null ? null : new Goal { Until = (Until)s.O.U, Amount = s.O.A, Subject = Clip(s.O.J), SubjectName = Clip(s.O.K) },
                 More = s.P is { Count: > 0 } ? s.P.Select(g => new Goal { Until = (Until)g.U, Amount = g.A, Subject = Clip(g.J), SubjectName = Clip(g.K) }).ToList() : null,
                 If = s.C == null ? null : IfOf(s.C),

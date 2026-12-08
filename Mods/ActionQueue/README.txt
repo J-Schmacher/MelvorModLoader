@@ -590,12 +590,14 @@ Press "Saved queues" at the top of the window.
     goal, AQ7:...; with a step's "only if", AQ8:...; with "below", "fewer than" or two items
     compared in it, AQ9:...; with a bait for Fishing, AQ10:...; with an Unequip step,
     AQ11:...; with a loadout for each monster, AQ12:...; with a currency as a goal, an "only
-    if" or the stop, AQ14:...). Paste it in a chat. A
+    if" or the stop, AQ14:...; with a hunt's own trap or bait, AQ15:...). Paste it in a
+    chat. A
     version older than 0.10 cannot read an AQ2 code, one older than 0.12 an AQ3 code, one
     older than 0.13 an AQ4 code, one older than 0.15 an AQ5 code, one older than 0.17 an AQ6
     code, one older than 0.18 an AQ7 code, one older than 0.19 an AQ8 code, one older than
     0.20 an AQ9 code, one older than 0.21 an AQ10 code, one older than 0.22 an AQ11 code,
-    one older than 0.23 an AQ12 code, and one without currencies an AQ14 code: it
+    one older than 0.23 an AQ12 code, one without currencies an AQ14 code, and one without
+    a hunt's own trap and bait an AQ15 code: it
     refuses it instead of running the queue without those parts. A code made by a newer version
     than yours says so: update the mod to read it.
   - To use somebody's code: paste it into the box and press Import, then Load it.
@@ -692,6 +694,18 @@ GOOD TO KNOW
   used up, it takes a trap the bank holds by itself. A plan counts the traps a hunt uses
   up and adds a step that makes them first (Fur Camo Hat: make the traps, hunt the fur,
   craft the hat).
+- Hunting trap and bait: a hunt step has a trap list and, for an animal that takes bait, a
+  bait list next to it. "Trap as set" uses the trap chosen on the Hunting page (with none
+  chosen, or none left, a trap the bank holds); "Bait as set" leaves the bait box as it is.
+  A trap picked there is the only one the step uses: it is skipped when the bank has none,
+  and ends ("done: out of ...") when they run out, instead of the game swapping to another
+  trap. "No trap" hunts without one, where the game allows it. "[bait]: on" skips the step
+  when the bank has no bait for it and ends it when the bait runs out, instead of hunting on
+  without; "[bait]: off" hunts without bait. When an earlier step makes the trap or bait the
+  step ran out of, it waits for that. The choices are set on the Hunting page as the step
+  starts, stay in saved queues and share codes (AQ15:...), and show in the step's name.
+  For a step that picked its own trap or bait, changing that on the Hunting page while the
+  step runs pauses the queue.
 - Agility needs a path chosen on the skill's own page first.
 - The queue is remembered per character in "queue.json" next to the mod.
 - With side by side switched off, the Multitask mod keeps what you were doing before

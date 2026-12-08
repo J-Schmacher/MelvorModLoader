@@ -105,9 +105,22 @@ public sealed class Step : IGoal
     /// <summary>The lane (1..MaxLanes): with steps in more than one lane, every lane does its own steps in order, side by side.</summary>
     public int Lane { get; set; } = 1;
     /// <summary>A recipe's other way of making for this step (Smithing's Sacrificial Anvil): its id to switch it on
-    /// when the step starts, "" to switch it off, null (older steps) to leave the game's switch as it is.</summary>
+    /// when the step starts, "" to switch it off, null (older steps) to leave the game's switch as it is.
+    /// For a hunt the same field holds its trap: an item id to use only that trap, "" to hunt without one, null to
+    /// leave it to the game (and to a trap the bank holds).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Mode { get; set; }
+
+    /// <summary>A hunt's bait: true to use the animal's bait (the step is over when there is none), false not to,
+    /// null (older steps) to leave the game's box as it is.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Bait { get; set; }
+
+    /// <summary>What the step does, with a hunt's own trap and bait (only a hunt reads them).</summary>
+    [JsonIgnore] public Target Target => new(TargetId, Name, Extra) { Trap = Entity == HuntingId ? Mode : null, Bait = Bait };
+
+    /// <summary>The Hunting skill's id: only its steps read <see cref="Mode"/> as a trap.</summary>
+    public const string HuntingId = "MelvorBase:Hunting";
 
     /// <summary>A second goal: the step is also over when this one is reached (null: only the goal above).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -753,7 +766,7 @@ public static partial class Queue
 
     /// <summary>True while the game does what this running step started (a slayer step: also the monster it is still on).</summary>
     static bool StepDoing(ActionComponent action, Step s) =>
-        Targets.IsDoing(action, new Target(s.TargetId, s.Name, s.Extra))
+        Targets.IsDoing(action, s.Target)
         || s.Extra == Targets.Slayer && s.Following != "" && Targets.Current(action)?.Id == s.Following;
     /// <summary>With "start over" on and steps in lanes: the lanes that run once (the others start over by themselves).</summary>
     static HashSet<int> s_onceLanes = new();
@@ -980,6 +993,7 @@ public static partial class Queue
         + (s.Or == null ? "" : $"|or {s.Or.Until}|{s.Or.Amount}|{s.Or.Subject}")
         + (s.More == null ? "" : string.Concat(s.More.Select(g => $"|or {g.Until}|{g.Amount}|{g.Subject}")))
         + (s.If == null ? "" : $"|if {s.If.Until}|{s.If.Amount}|{s.If.Subject}" + (s.If.Than != null ? $"|{s.If.Than}" : ""))
+        + (string.IsNullOrEmpty(s.Mode) ? "" : $"|mode {s.Mode}") + (s.Bait == null ? "" : $"|bait {s.Bait}")
         + (s.Loadouts is { Count: > 0 } ? "|gear " + string.Join(",", s.Loadouts.Select(r => $"{(r.Monster ? "m:" : "")}{r.Against}={r.Loadout}")) : "")
         + (lanes ? $"|{LaneOf(s)}" : "")));
 
@@ -1503,13 +1517,13 @@ public static partial class Queue
     static Step Copy(Step s) => new()
     {
         Entity = s.Entity, TargetId = s.TargetId, Extra = s.Extra, Name = s.Name,
-        Until = s.Until, Amount = s.Amount, Subject = s.Subject, SubjectName = s.SubjectName, Lane = s.Lane, Mode = s.Mode, Or = s.Or?.Copy(),
+        Until = s.Until, Amount = s.Amount, Subject = s.Subject, SubjectName = s.SubjectName, Lane = s.Lane, Mode = s.Mode, Bait = s.Bait, Or = s.Or?.Copy(),
         More = s.More is { Count: > 0 } ? s.More.Select(g => g.Copy()).ToList() : null, If = s.If?.Copy(),
         Loadouts = s.Loadouts is { Count: > 0 } ? s.Loadouts.Select(r => r.Copy()).ToList() : null,
     };
 
     static bool Same(Step a, Step b) => a.Entity == b.Entity && a.TargetId == b.TargetId && a.Extra == b.Extra
-        && a.Until == b.Until && a.Amount == b.Amount && a.Subject == b.Subject && LaneOf(a) == LaneOf(b) && a.Mode == b.Mode
+        && a.Until == b.Until && a.Amount == b.Amount && a.Subject == b.Subject && LaneOf(a) == LaneOf(b) && a.Mode == b.Mode && a.Bait == b.Bait
         && (a.Or == null ? b.Or == null : a.Or.SameAs(b.Or)) && (a.If == null ? b.If == null : a.If.SameAs(b.If))
         && (a.More?.Count ?? 0) == (b.More?.Count ?? 0) && Enumerable.Range(0, a.More?.Count ?? 0).All(i => a.More![i].SameAs(b.More![i]))
         && (a.Loadouts?.Count ?? 0) == (b.Loadouts?.Count ?? 0) && Enumerable.Range(0, a.Loadouts?.Count ?? 0).All(i => a.Loadouts![i].SameAs(b.Loadouts![i]));
@@ -2088,7 +2102,7 @@ public static partial class Queue
         if (uses.Count > 0)
             foreach (Step step in Steps.Where(s => s.Run != RunState.Done))
                 if (Targets.Find(game, step.Entity) is { } stepAction
-                    && Targets.Ingredients(stepAction, new Target(step.TargetId, step.Name, step.Extra)).Overlaps(uses))
+                    && Targets.Ingredients(stepAction, step.Target).Overlaps(uses))
                     return Lang.T("queue.not_now_would_use_up", "not now: it would use up what a step of the queue needs");
         int free = FreeSlots(game) + (s_idleOwned && doing ? 1 : 0);
         if (free <= 0) return Lang.T("queue.not_now_no_free_slot", "not now: no free slot (switch on a Multitask slot for it)");
@@ -2493,18 +2507,21 @@ public static partial class Queue
         if (step.Run == RunState.Waiting && s_clock < step.RetryAt) return;
         step.RetryAt = s_clock + RetrySeconds;
 
-        var target = new Target(step.TargetId, step.Name, step.Extra);
+        Target target = step.Target;
         // The character already does just this (the player's half-made potion, a hunt under way, the same fight or
         // dungeon): the step takes it over as it runs. Starting it again would stop it first and throw away the progress
         // of the action under way (a Nexus report, 30 Nov). A step with its own way of making (the Sacrificial Anvil
-        // switch) takes over only when that way is the one set now.
-        if (Targets.IsDoing(action, target) && (step.Mode == null || Targets.ModeOf(action, target.Id) == step.Mode))
+        // switch, a hunt's own trap and bait) takes over only when that way is the one set now.
+        bool sameWay = (step.Mode == null || Targets.ModeOf(action, target.Id) == step.Mode)
+            && (step.Bait == null || Targets.BaitName(action, target.Id) == null || Targets.UsesBait(action, target.Id) == step.Bait)
+            && Targets.HuntRunOut(action, target, out _) == null;
+        if (Targets.IsDoing(action, target) && sameWay)
         {
             if (s_idleOwned && Idle?.Entity == step.Entity) s_idleOwned = false;   // (the idle action's skill is the step's now)
             NowRunning(game, step, action, "took over what was already running");
             return;
         }
-        bool earlier = MoreComing(game, step, action, target);
+        bool earlier = MoreComing(game, step, action, Targets.HuntAwaited(action, target));
         string problem;
         if (earlier)
         {
@@ -2537,7 +2554,8 @@ public static partial class Queue
         }
         MakeRoomFor(game, step, othersAtWork);
         // The step's own choice of the recipe's other way of making (the Sacrificial Anvil switch), as the game's switch sets it.
-        if (step.Mode != null && !Targets.SetMode(action, target.Id, step.Mode))
+        // (A hunt's trap and bait are set as it starts, once it is allowed: a step that is not started leaves them be.)
+        if (step.Mode != null && action is not HuntingActionComponent && !Targets.SetMode(action, target.Id, step.Mode))
             Trace($"{Number(step)}: the way of making '{step.Mode}' could not be switched (locked, or not for this recipe)");
         bool started = othersAtWork ?Targets.StartBeside(game, action, target, out problem) : Targets.Start(game, action, target, out problem);
         if (!started)
@@ -3110,7 +3128,7 @@ public static partial class Queue
         if (action == null) { End(step, StepStatus.Skipped, Lang.T("queue.skipped_skill_not_game", "skipped: this skill is not in the game")); return; }
         // Fights waiting offline: a fight step is looked at again when the game is back; the time it fights meanwhile still counts (Time column, "for N minutes").
         if (HandsOff(action)) { if (StepDoing(action, step)) step.Seconds += seconds; return; }
-        var wanted = new Target(step.TargetId, step.Name, step.Extra);
+        Target wanted = step.Target;
         Target? now = Targets.Current(action);
         if (now == null)
         {
@@ -3156,15 +3174,23 @@ public static partial class Queue
             // A fight the game ended because the player could not attack any more (out of ammo, out of runes): say why.
             if (action is CombatActionComponent && CannotAttack(game) is { Length: > 0 } cannot) { End(step, StepStatus.Done, Lang.F("state.done_because", "done: {why}", ("why", WithLoadout(step, cannot)))); return; }
             // It stopped by itself. Out of materials while an earlier step, or something running beside it, is
-            // still making them: wait for more instead of calling the step done.
-            if (Targets.Batches(game, action, wanted) == 0 && MoreComing(game, step, action, wanted))
+            // still making them: wait for more instead of calling the step done. A hunt waits only for what it ran out of.
+            // A hunt the game stopped because its trap or trapless hunting was changed on the Hunting page: the player's change.
+            if (Targets.OnMainThread && Targets.HuntChanged(action, wanted))
+            {
+                Pause(Lang.T("queue.you_changed_hunt_trap_bait", "You changed this hunt's trap or bait, so the queue is paused."));
+                return;
+            }
+            string? huntOut = Targets.HuntRunOut(action, wanted, out _);
+            if (Targets.Batches(game, action, wanted) == 0 && MoreComing(game, step, action, Targets.HuntAwaited(action, wanted)))
             {
                 step.Pile = 0;
                 step.GrewAt = s_clock;
                 Wait(step, WaitingText(step));
                 return;
             }
-            End(step, StepStatus.Done, action is HuntingActionComponent && Targets.Batches(game, action, wanted) == 0
+            End(step, StepStatus.Done, huntOut != null ? Lang.F("queue.done_out_of_stopped_by", "done: {why} (it stopped by itself)", ("why", huntOut))
+                : action is HuntingActionComponent && Targets.Batches(game, action, wanted) == 0
                 ? Lang.T("queue.done_out_traps_stopped_by", "done: out of traps (it stopped by itself)") : Lang.T("queue.done_stopped_by_itself", "done (it stopped by itself)"));
             return;
         }
@@ -3202,6 +3228,22 @@ public static partial class Queue
             string done = DoneText(game, step);   // (before the stop: the count it read is the one that ended it)
             if (!action.TryStop()) action.TryStop(force: true);
             End(step, StepStatus.Done, done);
+            return;
+        }
+        // A hunt whose own trap or bait has run out: the game would swap to another trap or hunt on without bait, so
+        // the step ends there (or waits, when an earlier step is still making the one it ran out of).
+        if (Targets.HuntRunOut(action, wanted, out _) is { } runOut)
+        {
+            Target awaited = Targets.HuntAwaited(action, wanted);
+            if (!action.TryStop()) action.TryStop(force: true);
+            if (MoreComing(game, step, action, awaited)) { step.Pile = 0; step.GrewAt = s_clock; Wait(step, WaitingText(step)); }
+            else End(step, StepStatus.Done, Lang.F("state.done_because", "done: {why}", ("why", runOut)));
+            return;
+        }
+        // Its trap or bait changed on the Hunting page while it has both: the player's change, so the queue pauses.
+        if (Targets.OnMainThread && Targets.HuntChanged(action, wanted))
+        {
+            Pause(Lang.T("queue.you_changed_hunt_trap_bait", "You changed this hunt's trap or bait, so the queue is paused."));
             return;
         }
         // A fight the player can no longer take part in (no ammo left for the weapon, not enough runes for the spell)
