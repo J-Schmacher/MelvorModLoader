@@ -2610,8 +2610,9 @@ public sealed partial class QueueWindow
         FillTasks();
         FillTools();
         _amount.Suffix = kind == Until.Minutes ? Lang.T("window.plan.min", " min") : "";
-        _amount.MaxValue = kind switch { Until.Level => 999, Until.Currency => Queue.MaxStopAmount, _ => 100_000_000 };
+        // (a big number from another kind becomes 99 before the limit would cut it to 999)
         if (kind == Until.Level && _amount.Value > 999) _amount.Value = 99;
+        _amount.MaxValue = kind switch { Until.Level => 999, Until.Currency => Queue.MaxStopAmount, _ => 100_000_000 };
         if (kind != Until.Nodes) _amount.TooltipText = "";
         CapNodes(_amount, _nodePick, kind);
         _orBox.Visible = true;
@@ -2655,8 +2656,9 @@ public sealed partial class QueueWindow
         r.Task.Control.Visible = kind == Until.Mastery;
         r.Amount.MinValue = kind == Until.ItemLeft ? 0 : 1;
         r.Amount.Suffix = kind == Until.Minutes ? Lang.T("window.plan.min", " min") : "";
-        r.Amount.MaxValue = kind switch { Until.Level => 999, Until.Currency => Queue.MaxStopAmount, _ => 100_000_000 };
+        // (a big number from another kind becomes 99 before the limit would cut it to 999)
         if (kind == Until.Level && r.Amount.Value > 999) r.Amount.Value = 99;
+        r.Amount.MaxValue = kind switch { Until.Level => 999, Until.Currency => Queue.MaxStopAmount, _ => 100_000_000 };
         r.Amount.TooltipText = "";
         CapNodes(r.Amount, r.Node, kind);
     }
