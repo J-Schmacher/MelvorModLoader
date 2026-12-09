@@ -3295,7 +3295,7 @@ public sealed partial class QueueWindow
                     if (ev.GetItemMetadata(i).AsString() == g.Subject) { ev.Select(i); break; }
                 break;
             case Until.Mastery:
-                if (!task.Select(g.Subject)) task.ShowMissing(g.Subject, g.SubjectName + Lang.T("window.not_list", " (not in this list)"));
+                if (!task.Select(g.Subject)) task.ShowMissing(g.Subject, Mastery.NameOf(g.Subject, g.SubjectName) + Lang.T("window.not_list", " (not in this list)"));
                 break;
             case Until.ToolRunsOut:
                 if (!tool.Select(g.Subject)) tool.ShowMissing(g.Subject, g.SubjectName + Lang.T("window.not_list", " (not in this list)"));

@@ -136,16 +136,19 @@ public static class Share
     static bool Sensible(int until, double amount) =>
         (until >= 0 && until <= (int)Until.ToolRunsOut || until == (int)Until.Currency) && !double.IsNaN(amount) && !double.IsInfinity(amount) && amount >= 0 && amount <= 1_000_000_000;
 
+    /// <summary>A goal's shown name in a code: a mastery task's in the game's words (never an older saved placeholder, 0.24.2).</summary>
+    static string Named(Until until, string subject, string saved) => until == Until.Mastery ? Mastery.NameOf(subject, saved) : saved;
+
     public static string Export(string name, IEnumerable<Step> steps, bool repeat, Goal? stop = null, bool stopAtEnd = false)
     {
         stopAtEnd = stopAtEnd && stop != null;
         var packed = new Packed
         {
             N = name, R = repeat, Z = stopAtEnd,
-            W = stop == null ? null : new PackedGoal { U = (int)stop.Until, A = stop.Amount, J = stop.Subject, K = stop.SubjectName },
-            S = steps.Select(s => new PackedStep { E = s.Entity, T = s.TargetId, X = s.Extra, N = s.Name, U = (int)s.Until, A = s.Amount, J = s.Subject, K = s.SubjectName, L = s.Lane > 1 ? Math.Min(s.Lane, Queue.MaxLanes) : 0, M = s.Mode, B = s.Bait,
-                O = s.Or == null ? null : new PackedGoal { U = (int)s.Or.Until, A = s.Or.Amount, J = s.Or.Subject, K = s.Or.SubjectName },
-                P = s.Or == null || s.More is not { Count: > 0 } ? null : s.More.Select(g => new PackedGoal { U = (int)g.Until, A = g.Amount, J = g.Subject, K = g.SubjectName }).ToList(),
+            W = stop == null ? null : new PackedGoal { U = (int)stop.Until, A = stop.Amount, J = stop.Subject, K = Named(stop.Until, stop.Subject, stop.SubjectName) },
+            S = steps.Select(s => new PackedStep { E = s.Entity, T = s.TargetId, X = s.Extra, N = s.Name, U = (int)s.Until, A = s.Amount, J = s.Subject, K = Named(s.Until, s.Subject, s.SubjectName), L = s.Lane > 1 ? Math.Min(s.Lane, Queue.MaxLanes) : 0, M = s.Mode, B = s.Bait,
+                O = s.Or == null ? null : new PackedGoal { U = (int)s.Or.Until, A = s.Or.Amount, J = s.Or.Subject, K = Named(s.Or.Until, s.Or.Subject, s.Or.SubjectName) },
+                P = s.Or == null || s.More is not { Count: > 0 } ? null : s.More.Select(g => new PackedGoal { U = (int)g.Until, A = g.Amount, J = g.Subject, K = Named(g.Until, g.Subject, g.SubjectName) }).ToList(),
                 C = s.If == null ? null : new PackedGoal { U = (int)s.If.Until, A = s.If.Amount, J = s.If.Subject, K = s.If.SubjectName, T = s.If.Than, TN = s.If.ThanName },
                 G = s.Loadouts is not { Count: > 0 } ? null : s.Loadouts.Select(r => new PackedRule { A = r.Against, N = r.AgainstName, M = r.Monster, L = r.Loadout, K = r.LoadoutName }).ToList() }).ToList(),
         };

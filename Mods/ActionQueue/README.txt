@@ -1,4 +1,4 @@
-Action Queue 0.24.1  -  a mod for Melvor Idle 2
+Action Queue 0.24.2  -  a mod for Melvor Idle 2
 ==============================================
 
 Chains actions: do one thing until a goal is reached, then start the next. For example:
@@ -487,9 +487,9 @@ fish at Deep Blue until the task "Catch Deep Blue 8,000 times" is complete.
   - Next to each task you see how far it has come ("1,234 / 2,500", or a percent).
   - Tasks you have done are dimmed. You can still pick one (for a share code or another
     character), but a step waiting for it ends at once.
-  - A task's extra conditions follow in brackets ("using Melee", "enemies of combat level
-    1-9"). The step only ends when the game marks the task complete, so let the step do
-    what the task asks.
+  - A task reads as it does in the game's Mastery Guild ("Cut 2,000 Yew Tree"). Its extra
+    conditions are part of it ("... while Enemy Combat Level is 1-9"). The step only ends
+    when the game marks the task complete, so let the step do what the task asks.
   - It also works as the second goal ("or"), and in "Stop the whole queue when", where the
     list holds every skill's tasks with the skills of the queue on top.
   - The queue only reads the task. The game does the counting, also while it is closed.

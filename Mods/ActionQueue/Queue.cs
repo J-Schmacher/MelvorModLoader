@@ -917,6 +917,38 @@ public static partial class Queue
         catch { return new(); }
     }
 
+    /// <summary>
+    /// 0.24.2 (Discord, 9 Dec): a mastery task goal saved with other words than the game's (the placeholder of 46
+    /// Woodcutting tasks, up to 0.24.1) gets the game's words, in the queue, its stop and every saved queue. The window
+    /// reads the game's words anyway; this is for offline progress and share codes. Written with the next save.
+    /// </summary>
+    static void RenameMasteryGoals()
+    {
+        int renamed = RenameMastery(Steps, StopWhen);
+        foreach (Preset? preset in s_presets.Values)
+            if (preset != null) renamed += RenameMastery(preset.Steps, preset.StopWhen);
+        if (renamed > 0) Log($"{renamed} mastery task goal(s) now use the game's own words");
+    }
+
+    /// <summary>The mastery task goals of these steps and this stop in the game's words (see above; also for an imported
+    /// share code made by 0.24.1). How many changed. A step or goal missing from a damaged file is passed over.</summary>
+    static int RenameMastery(IEnumerable<Step?>? steps, Goal? stop)
+    {
+        int renamed = 0;
+        void Rename(Goal? g)
+        {
+            if (g is { Until: Until.Mastery } && Mastery.Renamed(g.Subject, g.SubjectName) is { } text) { g.SubjectName = text; renamed++; }
+        }
+        foreach (Step? s in steps ?? Enumerable.Empty<Step?>())
+        {
+            if (s == null) continue;
+            if (s.Until == Until.Mastery && Mastery.Renamed(s.Subject, s.SubjectName) is { } text) { s.SubjectName = text; renamed++; }
+            foreach (Goal? g in s.Others) Rename(g);
+        }
+        Rename(stop);
+        return renamed;
+    }
+
     public static void Bind(Game game)
     {
         if (ReferenceEquals(s_game, game)) return;
@@ -963,7 +995,7 @@ public static partial class Queue
         if (game.Entities.TryGetObjectById("MelvorBase:Combat", out GameEntity? combat) && combat is CombatEntity fighter)
             fighter.Action.PlayerDied += (_, _) => { if (ReferenceEquals(game, s_game)) s_died = true; };
         CountActions(game);
-        try { Mastery.Bind(game); }
+        try { Mastery.Bind(game); RenameMasteryGoals(); }
         catch (Exception e) { Log("The Mastery Guild tasks could not be read: " + e.Message); }
         WatchStops(game);
         s_saveId = ActiveSaveId();
@@ -1622,6 +1654,7 @@ public static partial class Queue
         string unique = name;
         for (int n = 2; s_presets.ContainsKey(unique); n++) unique = $"{name} ({n})";
         Goal? cleanStop = CleanStop(stop);
+        RenameMastery(steps, cleanStop);   // (a code made by 0.24.1 can carry the old placeholder of a Woodcutting task)
         s_presets[unique] = new Preset { Steps = steps, Repeat = repeat, StopWhen = cleanStop, StopAtEnd = cleanStop != null && stopAtEnd };
         importedName = unique;
         Save();
