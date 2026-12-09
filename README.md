@@ -6,7 +6,25 @@ An unofficial mod loader for **Melvor Idle 2** (Steam, Windows), plus the mods b
 
 The loader lets the game load C# mods from a `mods` folder. It changes none of the game's own files, ships no `.exe` and no script, and is removed by deleting two items.
 
-Tested on game version 0.11.6-alpha.1. The game is in alpha: a game update can break mods until they are updated.
+Tested on game version 0.11.8 (2 December 2026). The game is in alpha: a game update can break mods until they are updated.
+
+## At a glance
+
+- **What it is:** the mod loader for Melvor Idle 2. It loads C# mods from a `mods`
+  folder and runs several of them side by side; a mod that fails is reported in the
+  log and skipped, and the game and the other mods keep running.
+- **Who uses it:** since its Nexus Mods release on 18 November 2026 it has had more
+  than 6,000 unique downloads, and Nexus lists more than 80 mods that use
+  it, most of them by other modders.
+- **Built for modders:** the whole API is one interface and one context object. The
+  [Modder's Kit](ModdersKit/MODDING.md) has a guide and a complete example mod, and the
+  [wiki](https://falorfrozen-cmd.github.io/MelvorModLoader/) has tested copy-paste recipes.
+- **Kept current:** loader 0.3.1. After a game update the loader and most of the mods
+  below are checked by the automated test rig in `Dev`, which starts the game on a test
+  character.
+- **License:** source-available. The source is public; you may use, build and change it
+  for yourself, and publishing it or a changed version needs permission. See
+  [License](#license).
 
 ## Downloads
 
@@ -20,6 +38,9 @@ Ready-to-use zips are on Nexus Mods. Extract each into the game folder.
 | [Action Queue](https://www.nexusmods.com/melvoridle2/mods/5) | Chain actions: "cut 1,000 logs, burn them, then go fishing". Its planner turns "I want 100 of this item" into the steps to get there. | F6 |
 | [Save Backup](https://www.nexusmods.com/melvoridle2/mods/6) | Dated copies of your saves on every start. | |
 | [Multitask](https://www.nexusmods.com/melvoridle2/mods/8) | Two slots keep extra actions running beside your main one: fish while you cook, mine while you fight. A cheat. | F5 |
+| [Combat Advisor](https://www.nexusmods.com/melvoridle2/mods/10) | On every monster card of the combat menu: is it safe to leave running, how fast you kill it, the XP and food per hour, worked out from your own gear. Changes nothing in your game. | |
+| [Phone Screen](https://www.nexusmods.com/melvoridle2/mods/13) | Play from your phone's browser with the free Tailscale app: see what runs, start skills and fights, change gear, use the bank, the shop and the Action Queue. | F2 |
+| [One Style](https://www.nexusmods.com/melvoridle2/mods/52) | Play the whole game with one combat style on equal footing. Adds Champion and Unique monsters, Magic/Rare/Unique gear with affixes, Ember enchanting and six ring slots. | |
 | [Merchant](Mods/Merchant) (in development, source only) | A travelling merchant with a page of his own next to the Bank and the Shop: raw materials for sale, goods he buys above bank price, new every 4 hours. | F3 |
 
 ## What is in this repository
