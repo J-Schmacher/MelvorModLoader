@@ -292,7 +292,11 @@ public static partial class Queue
             return Holds(c.Until, Have(c.Subject), IfIsRelative(c.Until) ? Have(c.Than ?? "") : c.Amount);
         }
 
-        foreach (Step step in Steps.Where(s => LaneOf(s) == lane))
+        // (0.25.0, Gemini) A step that runs now comes first, also when a step was put above it ("Add at the top", a move):
+        // it finishes before that one starts, so what it makes counts for it. (OrderBy keeps the list order otherwise.)
+        // Not in a paused queue: Start then goes through the list from the top again (Gemini, round 2).
+        bool running = Running;
+        foreach (Step step in Steps.Where(s => LaneOf(s) == lane).OrderBy(s => running && s.Run == RunState.Running ? 0 : 1))
         {
             if (anything) return;
             if (step.Run == RunState.Done) continue;

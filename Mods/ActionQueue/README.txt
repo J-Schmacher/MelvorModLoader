@@ -1,4 +1,4 @@
-Action Queue 0.24.2  -  a mod for Melvor Idle 2
+Action Queue 0.25.0  -  a mod for Melvor Idle 2
 ==============================================
 
 Chains actions: do one thing until a goal is reached, then start the next. For example:
@@ -81,6 +81,11 @@ columns' widths; a double-click on one puts the normal widths back. All of it is
      ranged and magic monsters a loadout each, and a few single monsters one of their own
      (see LOADOUT BY MONSTER).
   3. "Add step". Repeat for the next steps, then "Start the queue".
+  New steps go to the end of the list. Tick "Add at the top" (top right, in the row with
+  "Saved queues") to put them first instead: the button then reads "Add step at the top",
+  and each step you add goes above the last one. In lanes it goes to the top of its lane.
+  A running step is not interrupted: the new step starts as soon as there is room (one
+  step at a time: when the running one is over). The box is remembered for each character.
   A step can also sell, equip, take something off, or go on with a saved queue: choose
   "Sell from the bank", "Equip", "Unequip" or "Go to a saved queue" at the end of the skill
   list (see SELLING, EQUIP, UNEQUIP and GO TO A SAVED QUEUE).
@@ -102,7 +107,10 @@ warning does not promise there is enough. It is only a warning: the step still r
 as always when the materials are gone. "~12m" in the Time column is the time left, not the
 total; a step with an "or" goal shows none (another goal may end it sooner).
 Steps can be moved up and down at any time, also while the queue runs: a running step
-is not interrupted, and the new order decides what comes next.
+is not interrupted, and the new order decides what comes next. Right-click a step (or several
+selected ones) for "Move to top": they go first in their lane, in their order. A sale, an
+equip or a "go to a saved queue" put above a running step waits until that step is over, and
+in lanes a lane still does one step at a time.
 To change a step, select it and press "Edit": the step is shown in the form above. Change
 what you like and press "Save step N": it stays in its place ("Cancel" leaves it as it
 was). A running step that is changed starts again with its new settings; one that is
@@ -119,10 +127,11 @@ Several steps at once: Ctrl+click (or Shift+click) selects more than one step. D
 move them: a line shows where they go between two steps, and on a lane's heading they go to
 the end of that lane. A running step keeps running wherever it goes. Remove, Move up, Move
 down and the lane button work on all the selected steps; Edit and "Run from here" on one.
-Right-click a step for Copy, "Paste after the selection", Duplicate (also Ctrl+C, Ctrl+V and
-Ctrl+D while the list has the focus), "Save selected as a queue..." and Remove. Pasted steps go
-right after the last selected step, in its lane. Each row shows its skill's picture (a sale or
-an equip shows the item's).
+Right-click a step for "Move to top", Copy, "Paste after the selection", Duplicate (also
+Ctrl+C, Ctrl+V and Ctrl+D while the list has the focus), "Save selected as a queue..." and
+Remove. Pasted steps go right after the last selected step, in its lane (with nothing
+selected: at the end, or at the top with "Add at the top" ticked). Each row shows its
+skill's picture (a sale or an equip shows the item's).
 
 
 THE GAME'S OWN BUTTONS
@@ -133,6 +142,7 @@ pages of the game:
     queue, with the stop option you chose on the page: Recipe Creations, Products Owned,
     Products Gained, Ingredients Spent, Ingredients Remaining or Reach Level (no stop
     option: until it stops by itself). It works even while you lack the materials.
+    It always adds at the end, also with "Add at the top" ticked in the queue window.
   - With "The game's Create button adds to the queue" ticked in the queue window, Create
     reads "Add to queue" and does the same. With nothing left in the queue, the recipe is
     started through the queue at once, so the next one you add lines up behind it.
@@ -154,7 +164,9 @@ Press "Plan an item" at the top of the window.
   2. The planner follows the recipes back to what has to be gathered (armour <- bars <- ores),
      takes off what your bank already holds, and lists the steps with the time they take.
   3. "Add these steps to the queue" puts them at the end of the queue. They are ordinary
-     steps: reorder, remove or mix them with steps you add by hand.
+     steps: reorder, remove or mix them with steps you add by hand. With "Add at the top"
+     ticked the button reads "Add these steps at the top": they go first, in their order, and
+     the plan then counts only what runs now, not the steps that will come after it.
 "every material" (under the item) is for a queue that starts over. Every material
 gets its step, none is skipped because the bank already has some. Each material step tops
 the bank up to what one round needs ("I own this many"), so a round only gathers what the
@@ -171,7 +183,8 @@ skipped. A round in which nothing in the queue is taken ends the queue: it does 
 bank to run low again (for that, give it something else to do, or use lanes). The box is ticked by itself while "Start over at the end" is on, like "every material".
 Several plans can be added one after another. A later plan knows what the earlier ones will
 make and use up, so two plans never count on the same ore. A step with an "only if" counts
-when it would be taken by what the bank holds by its turn.
+when it would be taken by what the bank holds by its turn. With "Add at the top" a plan goes
+before the other steps, so it counts only what runs now.
 The planner only uses what you can do now: when a faster recipe needs something you have not
 unlocked (Headless Bolts from Ironsteel Bars), it takes the one you can do (from Iron Bars).
 Yellow lines are items to bring yourself: no skill makes them (monster drops, shop items),
@@ -728,6 +741,7 @@ The loadout for each monster (0.23.0) was asked for on Nexus. Thank you!
 Currencies as a goal, an "only if" and the queue's stop, and a hunt step's own trap and bait
 (0.24.0) were made by Pdiddy973 on GitHub, who also fixed everything the reviews found.
 Thank you!
+"Add at the top" and "Move to top" (0.25.0) were asked for by TiberXtreme on Nexus. Thank you!
 
 
 UNINSTALL

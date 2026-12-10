@@ -365,6 +365,9 @@ public static partial class Queue
         public bool IdleAlways { get; set; }
         /// <summary>The game's own Create button (on the recipe pages) adds the recipe to the queue.</summary>
         public bool GameCreate { get; set; }
+        /// <summary>0.25.0+: the window puts new steps at the top of the list (of their lane) instead of at the end.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool AddTop { get; set; }
         /// <summary>Where the queue stood when the game last saved (null: nothing to carry on).</summary>
         public Snapshot? Run { get; set; }
     }
@@ -539,8 +542,12 @@ public static partial class Queue
     /// and the lanes run side by side. With every step in lane 1 the queue works as it always did.
     /// </summary>
     public static bool LaneMode => Steps.Any(s => LaneOf(s) > 1);
-    /// <summary>The step a lane is at: its first one that is not over.</summary>
-    static Step? Head(int lane) => Steps.FirstOrDefault(s => LaneOf(s) == lane && s.Run != RunState.Done);
+    /// <summary>
+    /// The step a lane is at: the one that runs, else its first step that is not over. (0.25.0, Gemini: a step put above
+    /// the running one, by "Add at the top" or a move, waits for it; before, the lane could run both at once.)
+    /// </summary>
+    public static Step? Head(int lane) => Steps.FirstOrDefault(s => LaneOf(s) == lane && s.Run == RunState.Running)
+                                          ?? Steps.FirstOrDefault(s => LaneOf(s) == lane && s.Run != RunState.Done);
     /// <summary>Lanes that started something in this round (with "start over", a lane that did nothing does not go round again).</summary>
     static readonly HashSet<int> s_laneRan = new();
 
@@ -888,6 +895,8 @@ public static partial class Queue
     public static bool IdleAlways { get; private set; }
     /// <summary>The game's own Create button on the recipe pages adds the recipe to the queue (see <see cref="GameButtons"/>).</summary>
     public static bool GameCreate { get; private set; }
+    /// <summary>0.25.0 (TiberXtreme on Nexus): the window's new steps go to the top of the list (of their lane), not to the end.</summary>
+    public static bool AddTop { get; private set; }
     /// <summary>Not before this moment (queue clock): just after a character is opened or offline progress ends, the game and Multitask settle first.</summary>
     static double s_idleNotBefore;
     /// <summary>What ran at the last look, to notice the player starting something by hand (that lifts a block).</summary>
@@ -973,6 +982,7 @@ public static partial class Queue
         Idle = saved?.Idle is { Entity: not "", TargetId: not "" } idle ? idle : null;
         IdleAlways = saved?.IdleAlways ?? false;
         GameCreate = saved?.GameCreate ?? false;
+        AddTop = saved?.AddTop ?? false;
         IdleSays("");
         s_idleOwned = s_idleBlocked = s_idleRanOut = false;
         s_idleNotBefore = s_clock + SettleAfterLoad;
@@ -1144,7 +1154,7 @@ public static partial class Queue
             Dictionary<string, Saved> all = Read();
             Snapshot? run = withRun ? TakeSnapshot() : all.TryGetValue(s_character, out Saved? old) ? old.Run : null;
             all[s_character] = new Saved { Steps = Steps, Repeat = Repeat, OnceLanes = s_onceLanes.OrderBy(l => l).ToList(), StopWhen = StopWhen, StopAtEnd = StopAtEnd,
-                Then = Then == "" ? null : Then, Name = Name, Presets = new Dictionary<string, Preset>(s_presets), SideBySide = SideBySide, Idle = Idle, IdleAlways = IdleAlways, GameCreate = GameCreate, Run = run };
+                Then = Then == "" ? null : Then, Name = Name, Presets = new Dictionary<string, Preset>(s_presets), SideBySide = SideBySide, Idle = Idle, IdleAlways = IdleAlways, GameCreate = GameCreate, AddTop = AddTop, Run = run };
             File.WriteAllText(FilePath, JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch (Exception e) { Log("The queue could not be saved: " + e.Message); }
@@ -1377,6 +1387,15 @@ public static partial class Queue
         if (GameCreate == on) return;
         GameCreate = on;
         Trace(on ? "the game's Create button adds to the queue" : "the game's Create button works as usual");
+        Save();
+        RaiseChanged();
+    }
+
+    public static void SetAddTop(bool on)
+    {
+        if (AddTop == on) return;
+        AddTop = on;
+        Trace(on ? "new steps from the window go to the top" : "new steps from the window go to the end");
         Save();
         RaiseChanged();
     }
@@ -1954,6 +1973,12 @@ public static partial class Queue
             bool laneMode = LaneMode;
             int Busy() => laneMode ? Steps.Count(s => s.Run == RunState.Running)
                                    : Steps.Count(s => !s.IsInstant && s.Run is RunState.Running or RunState.Waiting);
+            // (0.25.0, Gemini) In one list a waiting step holds its place only against the steps below it. A step put
+            // above it ("Add at the top", a move) may be the very one it waits for: if it could not start, both would
+            // wait for ever.
+            bool Above(Step a, Step b) => Steps.IndexOf(a) < Steps.IndexOf(b);
+            int BusyFor(Step step) => laneMode ? Busy()
+                : Steps.Count(s => !s.IsInstant && (s.Run == RunState.Running || s.Run == RunState.Waiting && Above(s, step)));
             foreach (Step step in Steps.ToList())
             {
                 if (!Running) break;
@@ -1963,6 +1988,9 @@ public static partial class Queue
                 // wait for what comes before them.
                 if (step.IsInstant)
                 {
+                    // (0.25.0, Gemini) ...and, put above a step that runs now, for that step too: no sale, gear change or
+                    // switch to another queue in the middle of it. (In lanes Head already sees to that.)
+                    if (!laneMode && Steps.SkipWhile(s => s != step).Skip(1).Any(s => s.Run == RunState.Running)) continue;
                     Guard(step, () => Begin(game, step));
                     if (StopCheck(game)) return;   // selling or equipping may reach the queue's stop: nothing after it starts
                     if (s_switchTo != null) break;   // the queue is being replaced: nothing else of the old one starts
@@ -1973,12 +2001,18 @@ public static partial class Queue
                 bool skillTaken = laneMode && Steps.Any(s => s != step && s.Run == RunState.Running && s.Entity == step.Entity);
                 if (step.Run == RunState.Waiting)
                 {
+                    // (0.25.0) In one list it tries again only within its place: a step put above it that runs now (it may
+                    // be the one making what this one needs) is not stopped or joined beyond the places there are.
+                    // Nor while its skill is busy: a step of the same skill that runs (anywhere: lanes that were merged can
+                    // leave one below it), or one above it that waits too (Gemini, round 2).
+                    if (!laneMode && (BusyFor(step) >= lanes
+                        || Steps.Any(s => s != step && s.Entity == step.Entity && (s.Run == RunState.Running || s.Run == RunState.Waiting && Above(s, step))))) continue;
                     if (!laneMode || Busy() < lanes && !skillTaken) Guard(step, () => Begin(game, step));
                     continue;
                 }
-                if (Busy() >= lanes || skillTaken) continue;
-                // In one list a later step for the same skill waits its turn.
-                if (!laneMode && Steps.Any(s => s != step && s.Run is RunState.Running or RunState.Waiting && s.Entity == step.Entity)) continue;
+                if (BusyFor(step) >= lanes || skillTaken) continue;
+                // In one list a later step for the same skill waits its turn (a waiting one below it does not hold the skill).
+                if (!laneMode && Steps.Any(s => s != step && s.Entity == step.Entity && (s.Run == RunState.Running || s.Run == RunState.Waiting && Above(s, step)))) continue;
                 Guard(step, () => Begin(game, step));
             }
         }

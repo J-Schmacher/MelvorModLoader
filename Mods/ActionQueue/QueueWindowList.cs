@@ -182,12 +182,13 @@ public sealed partial class QueueWindow
         }
     }
 
-    const int MenuRunFrom = 0, MenuEdit = 1, MenuCopy = 2, MenuPaste = 3, MenuDuplicate = 4, MenuSaveSelected = 5, MenuRemove = 6;
+    const int MenuRunFrom = 0, MenuEdit = 1, MenuCopy = 2, MenuPaste = 3, MenuDuplicate = 4, MenuSaveSelected = 5, MenuRemove = 6, MenuMoveTop = 7;
 
     void BuildStepMenu()
     {
         _stepMenu.AddItem(Lang.T("window.run_from_here", "Run from here"), MenuRunFrom);
         _stepMenu.AddItem(Lang.T("window.edit", "Edit"), MenuEdit);
+        _stepMenu.AddItem(Lang.T("window.menu.move_top", "Move to top"), MenuMoveTop);
         _stepMenu.AddSeparator();
         _stepMenu.AddItem(Lang.T("window.menu.copy", "Copy  (Ctrl+C)"), MenuCopy);
         _stepMenu.AddItem(Lang.T("window.menu.paste", "Paste after the selection  (Ctrl+V)"), MenuPaste);
@@ -201,6 +202,7 @@ public sealed partial class QueueWindow
             {
                 case MenuRunFrom: RunFromSelected(); break;
                 case MenuEdit: EditSelected(); break;
+                case MenuMoveTop: MoveSelectedToTop(); break;
                 case MenuCopy: CopySelected(); break;
                 case MenuPaste: PasteAfterSelected(); break;
                 case MenuDuplicate: DuplicateSelected(); break;
@@ -218,6 +220,7 @@ public sealed partial class QueueWindow
         Enable(MenuRunFrom, count == 1);
         Enable(MenuEdit, count == 1);
         Enable(MenuPaste, s_clipboard.Count > 0);
+        Enable(MenuMoveTop, TopAnchor(SelectedSteps()) != null);
         int remove = _stepMenu.GetItemIndex(MenuRemove);
         if (remove >= 0) _stepMenu.SetItemText(remove, count > 1 ? Lang.F("window.remove_n", "Remove ({count})", ("count", count)) : Lang.T("window.remove", "Remove"));
     }
@@ -252,6 +255,31 @@ public sealed partial class QueueWindow
         Step? anchor = by < 0 ? mine.Take(first).LastOrDefault(s => !steps.Contains(s)) : mine.Skip(last + 1).FirstOrDefault(s => !steps.Contains(s));
         if (anchor == null) return;
         if (Queue.MoveSteps(steps, anchor, after: by > 0)) SelectSteps(steps);
+    }
+
+    /// <summary>
+    /// The step the selection goes above for "Move to top": the first step of their lane that is not selected, when one
+    /// of those comes before a selected step. Null when they already lead their lane, or are of several lanes.
+    /// </summary>
+    static Step? TopAnchor(List<Step> steps)
+    {
+        if (steps.Count == 0 || steps.Select(s => Math.Clamp(s.Lane, 1, Queue.MaxLanes)).Distinct().Count() > 1) return null;
+        bool laneMode = Queue.LaneMode;
+        int lane = Math.Clamp(steps[0].Lane, 1, Queue.MaxLanes);
+        List<Step> mine = Queue.Steps.Where(s => !laneMode || Math.Clamp(s.Lane, 1, Queue.MaxLanes) == lane).ToList();
+        int lastSelected = steps.Max(s => mine.IndexOf(s));
+        Step? anchor = mine.FirstOrDefault(s => !steps.Contains(s));
+        return anchor != null && mine.IndexOf(anchor) < lastSelected ? anchor : null;
+    }
+
+    /// <summary>"Move to top" (0.25.0, right-click): the selected steps, in their order, go first in their lane. Nothing is stopped.</summary>
+    void MoveSelectedToTop()
+    {
+        List<Step> steps = SelectedSteps();
+        if (steps.Count == 0) { Say(Lang.T("window.select_step_first", "Select a step first.")); return; }
+        if (steps.Select(s => Math.Clamp(s.Lane, 1, Queue.MaxLanes)).Distinct().Count() > 1) { Say(Lang.T("window.move_one_lane", "Select steps of one lane to move them together.")); return; }
+        if (TopAnchor(steps) is not { } anchor) return;   // (already at the top)
+        if (Queue.MoveSteps(steps, anchor, after: false)) SelectSteps(steps);
     }
 
     void NextLane()
@@ -289,12 +317,13 @@ public sealed partial class QueueWindow
     void PasteAfterSelected()
     {
         if (s_clipboard.Count == 0) { Say(Lang.T("window.nothing_copied", "Nothing is copied yet: select steps and press Copy (Ctrl+C) first.")); return; }
-        // After the last selected step (the list's order), in its lane; with nothing selected, at the end in the lane chosen for new steps.
+        // After the last selected step (the list's order), in its lane; with nothing selected, where new steps go (the end,
+        // or the top with "Add at the top") in the lane chosen for new steps.
         Step? after = SelectedSteps().OrderBy(s => Queue.Steps.IndexOf(s)).LastOrDefault();
         int lane = after != null ? Math.Clamp(after.Lane, 1, Queue.MaxLanes) : NewLane;
         List<Step> pasted = s_clipboard.Select(Queue.CopyOf).ToList();
         foreach (Step s in pasted) s.Lane = lane;
-        Queue.InsertSteps(after != null ? Queue.Steps.IndexOf(after) + 1 : Queue.Steps.Count, pasted);
+        Queue.InsertSteps(after != null ? Queue.Steps.IndexOf(after) + 1 : NewIndex(lane), pasted);
         SelectSteps(pasted);
         Say(Lang.P("window.pasted", pasted.Count, "Pasted {count} step.", "Pasted {count} steps."));
     }
@@ -505,14 +534,29 @@ public sealed partial class QueueWindow
         if (!_thenEquip.Visible || !_thenEquip.ButtonPressed || ThenEquipStepFor(made) is not { } equip) return;
         // (without the step's "only if": making the item can change what it reads, and the Equip would then not be taken)
         equip.Lane = made.Lane;
-        Queue.Add(equip);
-        Say(Lang.F("window.added_with_equip", "Added: {name}, {goal}, then {equip}.", ("name", Queue.Shown(made)), ("goal", made.Goal), ("equip", Queue.Shown(equip))));
+        // right after its step: at the end, or at the top with "Add at the top" (0.25.0)
+        int after = Queue.Steps.IndexOf(made);
+        if (after < 0 || after == Queue.Steps.Count - 1) Queue.Add(equip);
+        else Queue.InsertSteps(after + 1, new[] { equip });
+        if (Queue.AddTop)
+        {
+            SelectSteps(new[] { made, equip });
+            Say(Lang.F("window.added_with_equip_top", "Added at the top as step {number}: {name}, {goal}, then {equip}.", ("number", Queue.Steps.IndexOf(made) + 1),
+                ("name", Queue.Shown(made)), ("goal", made.Goal), ("equip", Queue.Shown(equip))));
+        }
+        else Say(Lang.F("window.added_with_equip", "Added: {name}, {goal}, then {equip}.", ("name", Queue.Shown(made)), ("goal", made.Goal), ("equip", Queue.Shown(equip))));
     }
 
     Step? ThenEquipStepFor(Step made) => made.IsInstant ? null : ThenEquipStep();
 
     // ---------------------------------------------------------------- for tests
 
+    /// <summary>For tests: the "Add at the top" box (0.25.0), as a click does it, and whether it is shown and ticked.</summary>
+    public void TickAddTop(bool on) => _addTop.ButtonPressed = on;
+    public void PressMoveTop() => MoveSelectedToTop();
+    public string PlanAddText => _planAdd.Text;
+    public bool AddTopShown => _addTop.IsVisibleInTree();
+    public bool AddTopTicked => _addTop.ButtonPressed;
     public List<int> SelectedStepIndices => SelectedSteps().Select(s => Queue.Steps.IndexOf(s)).ToList();
     public void SelectSteps(IEnumerable<int> indices) => SelectSteps(indices.Where(i => i >= 0 && i < Queue.Steps.Count).Select(i => Queue.Steps[i]).ToList());
     public void PressCopySteps() => CopySelected();

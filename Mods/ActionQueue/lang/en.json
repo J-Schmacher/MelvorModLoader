@@ -2,7 +2,7 @@
   "_meta": {
     "name": "English",
     "culture": "en-GB",
-    "version": "0.24.2",
+    "version": "0.25.0",
     "translator": ""
   },
   "_how": "To translate Action Queue: copy this file in the same lang folder, name it after the language (ru.json, de.json...), put the language's own name in _meta.name (\"Русский\") and its culture in _meta.culture (\"ru-RU\"), then translate the texts. Keep every {place} as it is (you may move it or leave it out). A text with \"one\" and \"other\" depends on a number: give the forms your language has (Russian: one, few, many, other). Remove what you have not translated yet, or leave it in English: either way it shows in English. Names of items, skills and monsters come from the game. Choose the language in the Action Queue window (top right).",
@@ -395,10 +395,16 @@
   "window.action_queue": "ACTION QUEUE",
   "window.add_one_step": "Add one step",
   "window.add_step": "Add step",
+  "window.add_step_top": "Add step at the top",
   "window.add_these_steps_queue": "Add these steps to the queue",
+  "window.add_these_steps_top": "Add these steps at the top",
+  "window.add_top": "Add at the top",
+  "window.add_top.tip": "ON: a new step goes to the top of the list (in lanes: of its lane), so it comes first. Each one you add goes above\nthe last, and a plan goes there as one block in its own order. A running step is not interrupted: the new step\nstarts as soon as there is room. OFF: new steps go to the end. The game's own \"+ Queue\" button always adds at the end.\nTo move steps that are already in the list, right-click them: \"Move to top\".",
   "window.added": "Added: {name}, {goal}.",
+  "window.added_top": "Added at the top as step {number}: {name}, {goal}.",
   "window.added_when_every_step_before": "Added: {name}. When every step before it is over, the queue goes on with '{queue}'.",
   "window.added_with_equip": "Added: {name}, {goal}, then {equip}.",
+  "window.added_with_equip_top": "Added at the top as step {number}: {name}, {goal}, then {equip}.",
   "window.adds_last_step_sells_what": "Adds a last step that sells what the plan made (with \"Make\", what you had before is kept).",
   "window.also_when_queue_not_running": "Also when the queue is not running",
   "window.arrows_bolts_javelins_other_stacks": "For arrows, bolts, javelins and other stacks: how many to keep in the bank (0 puts all of them on).\nOther gear is simply put on.",
@@ -578,12 +584,14 @@
   "window.mastery_task_not_game_pick": "That mastery task is not in this game: pick another one.",
   "window.menu.copy": "Copy  (Ctrl+C)",
   "window.menu.duplicate": "Duplicate  (Ctrl+D)",
+  "window.menu.move_top": "Move to top",
   "window.menu.paste": "Paste after the selection  (Ctrl+V)",
   "window.menu.save_selected": "Save selected as a queue...",
   "window.minor_node_unlocks_constellation_knowledge": "Minor: the node unlocks the constellation's Knowledge has earned (the ones you already clicked count too).\nMajor: one for every few minor ones, as the game gives them; you do not have to click the minor nodes for it.",
   "window.move_down": "Move down",
   "window.move_one_lane": "Select steps of one lane to move them together.",
   "window.move_up": "Move up",
+  "window.move_up.tip": "Moves the selected steps one place up. Right-click a step for \"Move to top\".",
   "window.moved_steps": {
     "one": "Moved {count} step.",
     "other": "Moved {count} steps."
@@ -640,9 +648,17 @@
     "one": "Plan added: {count} step to make {asked:N0} more {item}.",
     "other": "Plan added: {count} steps to make {asked:N0} more {item}."
   },
+  "window.plan_added_more_top": {
+    "one": "Plan added at the top as step {first}: {count} step to make {asked:N0} more {item}.",
+    "other": "Plan added at the top from step {first}: {count} steps to make {asked:N0} more {item}."
+  },
   "window.plan_added_own": {
     "one": "Plan added: {count} step to own {own:N0} {item}.",
     "other": "Plan added: {count} steps to own {own:N0} {item}."
+  },
+  "window.plan_added_own_top": {
+    "one": "Plan added at the top as step {first}: {count} step to own {own:N0} {item}.",
+    "other": "Plan added at the top from step {first}: {count} steps to own {own:N0} {item}."
   },
   "window.plan_item": "Plan an item",
   "window.plus_whose_time_cannot_told": " plus {unknownTimes} whose time cannot be told",
@@ -1002,8 +1018,10 @@
     "technique.name": "{name} = name",
     "window.about_at_normal_game_speed": "{time} = Planner.Time(plan.Seconds)",
     "window.added": "{name} = Queue.Shown(step); {goal} = step.Goal",
+    "window.added_top": "{number} = put + 1; {name} = Queue.Shown(step); {goal} = step.Goal",
     "window.added_when_every_step_before": "{name} = Queue.Shown(go); {queue} = saved.Value.Id",
     "window.added_with_equip": "{name} = Queue.Shown(made); {goal} = made.Goal; {equip} = Queue.Shown(equip)",
+    "window.added_with_equip_top": "{number} = Queue.Steps.IndexOf(made) + 1; {name} = Queue.Shown(made); {goal} = made.Goal; {equip} = Queue.Shown(equip)",
     "window.at_step": "{number} = Queue.Steps.IndexOf(at) + 1",
     "window.bait_entry_tip": "{skill} = skillName",
     "window.bait_group": "{skill} = skillName",
@@ -1058,7 +1076,9 @@
     "window.plan.locked_skips": "{why} = line.Problem",
     "window.plan.skip_note": "{own} = plan.Own; {item} = plan.Item.DisplayName.GetPluralText(2)",
     "window.plan_added_more": "{count} = added; {asked} = plan.Asked; {item} = itemName",
+    "window.plan_added_more_top": "{count} = added; {first} = first + 1; {asked} = plan.Asked; {item} = itemName",
     "window.plan_added_own": "{count} = added; {own} = plan.Own; {item} = itemName",
+    "window.plan_added_own_top": "{count} = added; {first} = first + 1; {own} = plan.Own; {item} = itemName",
     "window.plus_whose_time_cannot_told": "{unknownTimes} = plan.UnknownTimes",
     "window.press_delete_again_remove_good": "{name} = name",
     "window.queue": "{name} = Queue.Shown(name)",

@@ -486,6 +486,14 @@ public static class Planner
     /// </summary>
     public static int AddToQueue(PlanResult plan, int lane = 1, bool sell = false, bool skipWhenEnough = false)
     {
+        List<Step> steps = StepsFor(plan, lane, sell, skipWhenEnough);
+        Queue.AddRange(steps);
+        return steps.Count;
+    }
+
+    /// <summary>The steps <see cref="AddToQueue"/> adds, without adding them (the window puts them at the end or the top).</summary>
+    public static List<Step> StepsFor(PlanResult plan, int lane = 1, bool sell = false, bool skipWhenEnough = false)
+    {
         bool makeMore = plan.Everything && plan.More;
         Goal? shared = skipWhenEnough && !plan.More && plan.Own >= 1 ? SkipCondition(plan) : null;
         var steps = plan.Steps.Select(line => new Step
@@ -498,8 +506,7 @@ public static class Planner
         }).ToList();
         if (sell && steps.Count > 0)
             steps.Add(SellStep(plan.Item, plan.More ? plan.StockBefore : 0, lane));
-        Queue.AddRange(steps);
-        return steps.Count;
+        return steps;
     }
 
     /// <summary>The "only if" a plan's steps share with "skip if enough in the bank": the bank holds fewer than the plan's total.</summary>

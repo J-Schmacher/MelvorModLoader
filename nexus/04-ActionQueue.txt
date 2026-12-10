@@ -15,12 +15,19 @@ GEREKSINIM (Requirements):
 Melvor Mod Loader (link the loader's mod page)
 
 YUKLENECEK DOSYALAR (MelvorModLoader_src klasorunden):
-MAIN FILE:  dist\ActionQueue-0.24.2.zip   (name: Action Queue, version 0.24.2)  -  0.24.1 dosyasini Archived yap
+MAIN FILE:  dist\ActionQueue-0.25.0.zip   (name: Action Queue, version 0.25.0)  -  0.24.2 dosyasini Archived yap
 
 YUKLENECEK GORUNTULER (MelvorModLoader_src klasorunden):
 Dev\shots\sira-2-pencere.png (main image), sira-5-yan-yana.png, sira-3-plan.png, sira-4-kayitli.png, sira-1-ekran-seridi.png
 
 DEGISIKLIK LISTESI (Changelogs sekmesi):
+0.25.0
+- New: "Add at the top", top right in the row with "Saved queues". Ticked, a new step goes to the top of the list (in lanes, of its lane) instead of the end, and the button reads "Add step at the top". Each one you add goes above the last. A plan goes there as one block in its own order and counts only what runs now, not the steps below it. "then equip it" keeps the Equip step right after its step. The box is remembered for each character. The game's "+ Queue" button still adds at the end (asked by TiberXtreme on Nexus, thank you!)
+- New: "Move to top" in a step's right-click menu. The selected steps go first in their lane, in their order
+- A sale, an equip or "go to a saved queue" put above a running step now waits until that step is over. Before, it happened at once, in the middle of it. In lanes a step put above the running one also waits now; before, the lane could run both at the same time
+- Fixed: a step moved above a running recipe that then ran out of materials could leave the queue waiting for ever, each step waiting for the other
+- The material warning now counts a running step first, also when a step was put above it
+
 0.24.2
 - Fixed: Woodcutting's mastery tasks showed "This is a custom description for a custom task" in the task list and the step. That line is a placeholder in the game's data that the game's own Mastery Guild never shows. Now every task reads as it does there ("Cut 2,000 Yew Tree"), also in steps, saved queues and share codes you already made (reported by Clam on Discord, thank you!)
 
@@ -237,7 +244,10 @@ Not a cheat: it only presses the buttons you would press, at the moment you woul
 [center][b][url=https://discord.gg/q6aexZZSAf]Join Discord for updates, support and feedback[/url]  |  [url=https://falorfrozen-cmd.github.io/MelvorModLoader/]Wiki and guides[/url]  |  [url=https://github.com/falorfrozen-cmd/MelvorModLoader]Source on GitHub[/url]  |  [url=https://www.patreon.com/cw/ModPact]Support on Patreon[/url][/b][/center]
 
 [size=5][b]Start here[/b][/size]
-This is Action Queue [b]0.24.2[/b], tested on game version [b]0.11.8[/b] (the update of 2 December 2026) with Melvor Mod Loader 0.3.1. Open a character and press [b]F6[/b] (or use the [b]Mods[/b] button in the top bar, where the key can be changed). Drag the window by its title bar to put it where you like; a double-click there centres it again. Its right edge and bottom-right corner make it bigger.
+This is Action Queue [b]0.25.0[/b], tested on game version [b]0.11.8[/b] (the update of 2 December 2026) with Melvor Mod Loader 0.3.1. Open a character and press [b]F6[/b] (or use the [b]Mods[/b] button in the top bar, where the key can be changed). Drag the window by its title bar to put it where you like; a double-click there centres it again. Its right edge and bottom-right corner make it bigger.
+
+[size=5][b]New in 0.25: add at the top[/b][/size]
+Tick [b]Add at the top[/b] (top right, in the row with "Saved queues") and every new step goes first instead of last: the button then reads [b]Add step at the top[/b]. Each one you add goes above the last, so the newest comes first. In lanes it goes to the top of its own lane. A plan from "Plan an item" goes there as one block in its own order, and it counts only what runs now, not the steps it will run before. A running step is never interrupted: the new step starts as soon as there is room. To bring steps that are already in the list up, select them and right-click: [b]Move to top[/b]. Asked for by TiberXtreme: thank you!
 
 [size=5][b]New in 0.24: gold as a goal, a hunt's own trap and bait[/b][/size]
 Pick [b]I have this much currency[/b] as a step's goal: "Thieving until I have 10,000,000 gold" or "slayer tasks until I have 50,000 Slayer Coins". Every currency in the wallet works, and it also works as an "or" goal, as [b]only if[/b] ("only if the wallet holds 1,000,000+ gold") and in [b]Stop the whole queue when[/b]. A hunt step now has a trap list and a bait list next to the animal, so one step can hunt Wild Chickens with Dragonrune Snares and Seed Bait and the next one another animal with a different trap and no bait. The queue sets them on the Hunting page as each step starts. When a trap or bait the step picked runs out, the step ends, or it waits if an earlier step is making more. Both were made by [b]Pdiddy973[/b] on GitHub: thank you!
@@ -327,7 +337,7 @@ A step can now also wait for a Mastery Guild task: fish at Deep Blue until "Catc
 [size=5][b]New: use the game's own buttons[/b][/size]
 On the Smithing, Crafting, Fletching, Runecrafting, Beastcrafting, Cooking and Herblore pages:
 [list]
-[*][b]+ Queue[/b] (next to the game's Create button): the selected recipe goes to the end of the queue, with the stop option you chose on the page (Recipe Creations, Products Owned, Products Gained, Ingredients Spent, Ingredients Remaining, Reach Level). It works even while you lack the materials.
+[*][b]+ Queue[/b] (next to the game's Create button): the selected recipe goes to the end of the queue (also with "Add at the top" ticked), with the stop option you chose on the page (Recipe Creations, Products Owned, Products Gained, Ingredients Spent, Ingredients Remaining, Reach Level). It works even while you lack the materials.
 [*][b]Create itself can do it:[/b] switch on "The game's Create button adds to the queue" in the queue window and Create reads [b]Add to queue[/b]. With nothing left in the queue it starts the recipe through the queue, so the next one lines up behind it.
 [*][b]Stop moves on:[/b] the game's Stop button on a running step ("Stop Cutting", "Stop", "Run"...) takes that step out of the queue and the next one starts. A saved queue keeps it.
 [*][b]Reorder any time:[/b] move steps up and down while the queue runs. The running step is not interrupted; the new order decides what comes next.
@@ -356,8 +366,8 @@ Press [b]Plan an item[/b], choose [b]Make[/b] (this many more) or [b]Own in tota
 [*][b]It follows the recipes for you:[/b] armour needs bars, bars need ores. Every amount is worked out with your character's current bonuses.
 [*][b]It counts your bank:[/b] what you already own is taken off.
 [*][b]It tells you how long:[/b] each step shows the time it takes at normal game speed. In testing the forecast was within a few percent for most skills.
-[*][b]One click adds it:[/b] the steps go to the end of the queue as ordinary steps. Reorder them, remove them, mix them with your own.
-[*][b]Plans stack:[/b] add a second and a third plan. A later plan knows what the earlier ones will make and use up, so two plans never count on the same ore.
+[*][b]One click adds it:[/b] the steps go to the end of the queue (or the top, with "Add at the top") as ordinary steps. Reorder them, remove them, mix them with your own.
+[*][b]Plans stack:[/b] add a second and a third plan. A later plan knows what the earlier ones will make and use up, so two plans never count on the same ore. (With "Add at the top" a plan goes before the others, so it counts only what runs now.)
 [*][b]It is honest about gaps:[/b] a plan never contains a step you cannot do yet. Materials whose recipe is still locked, and items no skill makes (monster drops, shop items), are listed for you to bring, with the reason.
 [/list]
 Plans cover Woodcutting, Mining, Fishing, Hunting, Smithing, Cooking, Crafting, Runecrafting, Fletching, Beastcrafting, Herblore and Firemaking: more than 1,000 items.

@@ -157,6 +157,8 @@ public sealed partial class QueueWindow
     readonly Label _idleState = Style.Label("", Style.Muted, 12);
     readonly CheckBox _idleAlways = new() { Text = Lang.T("window.also_when_queue_not_running", "Also when the queue is not running") };
     readonly CheckBox _gameCreate = new() { Text = Lang.T("window.game_create_button_adds_queue", "The game's Create button adds to the queue") };
+    /// <summary>0.25.0 (TiberXtreme on Nexus): new steps from this window go to the top of the list (of their lane).</summary>
+    readonly CheckBox _addTop = new() { Text = Lang.T("window.add_top", "Add at the top") };
 
     // "Stop the whole queue when ...": the queue's own stop (0.12.0).
     readonly OptionButton _stopPick = new() { CustomMinimumSize = new Vector2(250, 0) };
@@ -333,8 +335,14 @@ public sealed partial class QueueWindow
         modeHint.Text = Lang.T("window.build_queue_step_by_step", "Build the queue step by step, let a plan work the steps out, or keep whole queues under a name.");
         modeHint.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         modeHint.HorizontalAlignment = HorizontalAlignment.Right;
-        modeHint.ClipText = true;
+        // (0.25.0) with "Add at the top" beside it the hint no longer fits: it is cut at its end ("..."), not its start
+        modeHint.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         modes.AddChild(modeHint);
+        // "Add at the top" at the right end, above the Add buttons it changes, and apart from the three faces
+        modes.AddChild(new Control { CustomMinimumSize = new Vector2(8, 0) });
+        _addTop.TooltipText = Lang.T("window.add_top.tip", "ON: a new step goes to the top of the list (in lanes: of its lane), so it comes first. Each one you add goes above\nthe last, and a plan goes there as one block in its own order. A running step is not interrupted: the new step\nstarts as soon as there is room. OFF: new steps go to the end. The game's own \"+ Queue\" button always adds at the end.\nTo move steps that are already in the list, right-click them: \"Move to top\".");
+        _addTop.Toggled += on => { if (!_syncing) { Queue.SetAddTop(on); PaintAddLabels(); _planShown = ""; Replan(); } };
+        modes.AddChild(_addTop);
         form.AddChild(modes);
         _stepForm.AddThemeConstantOverride("separation", 8);
 
@@ -593,7 +601,9 @@ public sealed partial class QueueWindow
         buttons.AddThemeConstantOverride("separation", 10);
         _selectedLabel = Style.Label(Lang.T("window.selected_step", "Selected step:"), Style.Muted);
         buttons.AddChild(_selectedLabel);
-        buttons.AddChild(MakeButton(Lang.T("window.move_up", "Move up"), () => MoveSelected(-1)));
+        Button moveUp = MakeButton(Lang.T("window.move_up", "Move up"), () => MoveSelected(-1));
+        moveUp.TooltipText = Lang.T("window.move_up.tip", "Moves the selected steps one place up. Right-click a step for \"Move to top\".");
+        buttons.AddChild(moveUp);
         buttons.AddChild(MakeButton(Lang.T("window.move_down", "Move down"), () => MoveSelected(1)));
         _runFrom = MakeButton(Lang.T("window.run_from_here", "Run from here"), RunFromSelected);
         _runFrom.TooltipText = Lang.T("window.queue_goes_from_selected_step", "The queue goes on from the selected step: the steps before it are skipped this round,\nthis step and the ones after it start afresh. In lanes only that lane jumps. A queue that is not running starts from it.\nAlso on the right-click menu of a step.");
@@ -1716,6 +1726,7 @@ public sealed partial class QueueWindow
         _stepForm.Visible = !plan && !saved;
         _planForm.Visible = plan;
         _savedForm.Visible = saved;
+        _addTop.Visible = !saved;   // (the saved queues face adds no steps)
         if (plan && !planWasShown) { _planShown = ""; Replan(); }
         if (saved) PaintSaved();
     }
@@ -1898,8 +1909,11 @@ public sealed partial class QueueWindow
         }
         // In lanes, what other lanes will make is not counted: they run at the same time, not before.
         IEnumerable<Step> before = Queue.LaneMode || lane > 1 ? Queue.Steps.Where(st => Math.Clamp(st.Lane, 1, Queue.MaxLanes) == lane) : Queue.Steps;
+        // (0.25.0) Added at the top, the plan runs before the queue's other steps: only what is running now comes first
+        // (in a paused queue nothing: Start goes through the list from the top again).
+        if (Queue.AddTop) before = Queue.Running ? before.Where(st => st.Run == RunState.Running) : Enumerable.Empty<Step>();
         PlanResult plan = _plan = Planner.Compute(_game, item, (long)_planAmount.Value, before.ToList(), more: _planKind.Selected == 0, everything: _planAll.ButtonPressed);
-        string shown = item.Id + "|" + lane + "|" + plan.Own + "|" + plan.More + "|" + plan.Everything + "|" + PlanSkips + "|" + plan.Problem + "|" + string.Join(";", plan.Steps.Concat(plan.Supply).Concat(plan.Covered)
+        string shown = item.Id + "|" + lane + "|" + Queue.AddTop + "|" + plan.Own + "|" + plan.More + "|" + plan.Everything + "|" + PlanSkips + "|" + plan.Problem + "|" + string.Join(";", plan.Steps.Concat(plan.Supply).Concat(plan.Covered)
             .Select(l => $"{l.Item.Id},{l.Maker?.Target.Id},{l.Need},{l.Have},{l.Actions},{l.Seconds:0},{l.Problem}"));
         DrawPlan(shown, () =>
         {
@@ -1992,9 +2006,14 @@ public sealed partial class QueueWindow
         Replan();
         if (_plan == null || _plan.Steps.Count == 0) { Say(_plan?.Problem is { Length: > 0 } why ? why : Lang.T("window.there_nothing_add", "There is nothing to add.")); return; }
         PlanResult plan = _plan;
-        int added = Planner.AddToQueue(plan, NewLane, _planSell.ButtonPressed, skipWhenEnough: PlanSkips);
+        List<Step> steps = Planner.StepsFor(plan, NewLane, _planSell.ButtonPressed, skipWhenEnough: PlanSkips);
+        int added = steps.Count;
+        int first = PutNew(steps);
         string itemName = plan.Item.DisplayName.GetPluralText(1);
-        Say(plan.More ? Lang.P("window.plan_added_more", added, "Plan added: {count} step to make {asked:N0} more {item}.", "Plan added: {count} steps to make {asked:N0} more {item}.", ("asked", plan.Asked), ("item", itemName))
+        if (Queue.AddTop)
+            Say(plan.More ? Lang.P("window.plan_added_more_top", added, "Plan added at the top as step {first}: {count} step to make {asked:N0} more {item}.", "Plan added at the top from step {first}: {count} steps to make {asked:N0} more {item}.", ("first", first + 1), ("asked", plan.Asked), ("item", itemName))
+                : Lang.P("window.plan_added_own_top", added, "Plan added at the top as step {first}: {count} step to own {own:N0} {item}.", "Plan added at the top from step {first}: {count} steps to own {own:N0} {item}.", ("first", first + 1), ("own", plan.Own), ("item", itemName)));
+        else Say(plan.More ? Lang.P("window.plan_added_more", added, "Plan added: {count} step to make {asked:N0} more {item}.", "Plan added: {count} steps to make {asked:N0} more {item}.", ("asked", plan.Asked), ("item", itemName))
             : Lang.P("window.plan_added_own", added, "Plan added: {count} step to own {own:N0} {item}.", "Plan added: {count} steps to own {own:N0} {item}.", ("own", plan.Own), ("item", itemName)));
         _planShown = "";
         Replan();   // what was just added now counts as "will be made"
@@ -3064,7 +3083,7 @@ public sealed partial class QueueWindow
             var go = new Step { Entity = Step.SwitchEntity, TargetId = saved.Value.Id, Name = $"Go to saved queue: {saved.Value.Id}", Lane = NewLane };
             if (_editing != null) { Put(go); return; }
             go.If = _ifForAdd?.Copy();
-            Queue.Add(go);
+            PutNew(new[] { go });
             Say(Lang.F("window.added_when_every_step_before", "Added: {name}. When every step before it is over, the queue goes on with '{queue}'.", ("name", Queue.Shown(go)), ("queue", saved.Value.Id)));
             return;
         }
@@ -3157,7 +3176,39 @@ public sealed partial class QueueWindow
     /// <summary>The "only if" read when Add step (or Save step) was pressed, for the step being put in place.</summary>
     Goal? _ifForAdd;
 
-    /// <summary>A new step goes at the end; a step being edited goes back in its place.</summary>
+    /// <summary>
+    /// (0.25.0) Where new steps for this lane go: the end, or with "Add at the top" before the first step of their lane.
+    /// Every add goes to the very top (Gemini: an invisible "after the ones just added" place has no end that does not
+    /// surprise); a block (a plan, a step with its Equip) keeps its own order there. A lane with no step yet: the end.
+    /// </summary>
+    int NewIndex(int lane)
+    {
+        List<Step> all = Queue.Steps;
+        if (!Queue.AddTop) return all.Count;
+        bool lanes = Queue.LaneMode || lane > 1;   // (a step for lane 2 makes lanes of the list)
+        int first = all.FindIndex(s => !lanes || Math.Clamp(s.Lane, 1, Queue.MaxLanes) == lane);
+        return first < 0 ? all.Count : first;
+    }
+
+    /// <summary>New steps of one lane, in their order: at the end, or at the top with "Add at the top". Returns where the first went.</summary>
+    int PutNew(IReadOnlyList<Step> steps)
+    {
+        if (steps.Count == 0) return -1;
+        int at = NewIndex(Math.Clamp(steps[0].Lane, 1, Queue.MaxLanes));
+        if (at >= Queue.Steps.Count) { if (steps.Count == 1) Queue.Add(steps[0]); else Queue.AddRange(steps); }
+        else Queue.InsertSteps(at, steps);
+        if (Queue.AddTop) SelectSteps(steps);   // (shows at once where they went: the top of a lane may be out of sight)
+        return Queue.Steps.IndexOf(steps[0]);
+    }
+
+    /// <summary>"Add step" / "Add these steps to the queue", or with "Add at the top" ticked the same "at the top" (0.25.0).</summary>
+    void PaintAddLabels()
+    {
+        if (_editing == null) _addButton.Text = Queue.AddTop ? Lang.T("window.add_step_top", "Add step at the top") : Lang.T("window.add_step", "Add step");
+        _planAdd.Text = Queue.AddTop ? Lang.T("window.add_these_steps_top", "Add these steps at the top") : Lang.T("window.add_these_steps_queue", "Add these steps to the queue");
+    }
+
+    /// <summary>A new step goes at the end (or the top); a step being edited goes back in its place.</summary>
     void Put(Step step)
     {
         step.If = _ifForAdd?.Copy();
@@ -3171,8 +3222,9 @@ public sealed partial class QueueWindow
             return;
         }
         EndEdit();
-        Queue.Add(step);
-        Say(Lang.F("window.added", "Added: {name}, {goal}.", ("name", Queue.Shown(step)), ("goal", step.Goal)));
+        int put = PutNew(new[] { step });
+        Say(Queue.AddTop ? Lang.F("window.added_top", "Added at the top as step {number}: {name}, {goal}.", ("number", put + 1), ("name", Queue.Shown(step)), ("goal", step.Goal))
+            : Lang.F("window.added", "Added: {name}, {goal}.", ("name", Queue.Shown(step)), ("goal", step.Goal)));
     }
 
     void EndEdit()
@@ -3181,7 +3233,7 @@ public sealed partial class QueueWindow
         _editing = null;
         // a food step edited for a skill this game does not have left the skill list empty: the next food gets the first skill
         if (_foodSkill.Selected < 0 && _foodSkill.ItemCount > 0) _foodSkill.Select(0);
-        _addButton.Text = Lang.T("window.add_step", "Add step");
+        PaintAddLabels();
         _cancelEdit.Visible = false;
         if (!wasEditing) return;   // (a step simply added keeps the form as it was, "or" rows and "only if" too)
         _orCount = 1;
@@ -3486,7 +3538,7 @@ public sealed partial class QueueWindow
                 heading.SetMetadata(0, -1);
                 heading.SetMetadata(1, lane);   // (a drop on it moves the dragged steps into this lane)
                 var mine = Queue.Steps.Where(st => Math.Clamp(st.Lane, 1, Queue.MaxLanes) == lane).ToList();
-                Step? at = mine.FirstOrDefault(st => st.Run != RunState.Done);
+                Step? at = Queue.Head(lane);   // (the step that runs, also when a new one was put above it)
                 heading.SetText(1, Lang.F("window.lane", "Lane {lane}", ("lane", lane)));
                 heading.SetText(3, !Queue.Running ? Lang.P("window.step_count", mine.Count, "{count} step", "{count} steps") : at == null ? Lang.T("window.finished", "finished") : Lang.F("window.at_step", "at step {number}", ("number", Queue.Steps.IndexOf(at) + 1)));
                 for (int c = 0; c < _table.Columns; c++) { heading.SetCustomColor(c, Style.Accent); heading.SetSelectable(c, false); }
@@ -3552,7 +3604,9 @@ public sealed partial class QueueWindow
         _syncing = true;
         _idleAlways.ButtonPressed = Queue.IdleAlways;
         _gameCreate.ButtonPressed = Queue.GameCreate;
+        _addTop.ButtonPressed = Queue.AddTop;
         _syncing = false;
+        PaintAddLabels();
         PaintIdle();
         PaintStop();
         PaintThen();
