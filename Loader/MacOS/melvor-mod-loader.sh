@@ -2,6 +2,10 @@
 set -euo pipefail
 mod_root="$(cd "$(dirname "$0")" && pwd -P)"
 runtime_log="$mod_root/MelvorModLoader-runtime.log"
+error_prefix='[Melvor Mod Loader] STARTUP ERROR:'
+if [ "$#" -eq 1 ] && [ "$1" = "--remove-autoload" ]; then
+  error_prefix='[Melvor Mod Loader] UNINSTALL ERROR:'
+fi
 
 logs_are_regular() {
   local path
@@ -11,9 +15,10 @@ logs_are_regular() {
 }
 
 fail() {
-  printf '[Melvor Mod Loader] %s\n' "$1" >&2
+  local message="$error_prefix $1"
+  printf '%s\n' "$message" >&2
   if logs_are_regular; then
-    { printf '[Melvor Mod Loader] %s\n' "$1" >> "$runtime_log"; } 2>/dev/null || :
+    { printf '%s\n' "$message" >> "$runtime_log"; } 2>/dev/null || :
   fi
   exit 1
 }
@@ -105,7 +110,9 @@ if [ "$action" = add ]; then
   done
   [ -n "$app" ] || fail "The Steam command did not include the Melvor Idle 2 app. Check %command%."
 
-  executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")" || fail "Could not read the game executable from Info.plist."
+  if ! executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist" 2>&1)"; then
+    fail "Could not read CFBundleExecutable from Info.plist: $executable"
+  fi
   binary="$app/Contents/MacOS/$executable"
   [ -x "$binary" ] || fail "The original game executable was not found."
   prepare_loader
