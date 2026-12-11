@@ -50,7 +50,7 @@ On macOS, check the following.
 | Is `melvor-mod-loader.sh` right next to `Melvor2.app`? | If it is in a sub-folder (often named like the zip), move it and the `data_MelvorModLoader_macos` folder up to the game folder. |
 | Is the Steam launch option set? | In Steam > Properties > General > Launch Options, enter `/bin/bash ./melvor-mod-loader.sh %command%`. |
 | Are `MelvorModLoader.log` and `MelvorModLoader-runtime.log` in the game folder? | No log at all means the game never started the loader: check the file locations and Steam launch option. |
-| Did the problem start after a game update? | Remove the loader's Steam launch option to play without mods, and look for a newer loader. |
+| Does the runtime log show `STARTUP ERROR`? | The game was probably updated and the loader no longer fits. Remove the loader's Steam launch option to play without mods, and look for a newer loader. |
 | Did you start the game from Steam? | Yes, start it from Steam as usual. The loader won't start without its Steam launch option. |
 
 ## A mod does not show up

@@ -39,7 +39,7 @@ public static class Bootstrap
         }
         catch (Exception error)
         {
-            Console.Error.WriteLine("[Melvor Mod Loader] initialization failed: " + error.GetBaseException());
+            Console.Error.WriteLine("[Melvor Mod Loader] STARTUP ERROR: " + error.GetBaseException());
             return -2;
         }
     }
