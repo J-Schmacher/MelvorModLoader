@@ -11,7 +11,7 @@ func _enter_tree() -> void:
         return
     # Clearing Steam's wrapper option disables native mod loading even if the
     # user's config still contains our autoload until its next settings save.
-    if OS.get_name() == "macOS" and OS.get_environment("MELVOR_MODLOADER_ACTIVE") != "1":
+    if OS.get_name() != "macOS" or OS.get_environment("MELVOR_MODLOADER_ACTIVE") != "1":
         return
     # Wait for the main C# scene to initialize. This one-shot signal does not
     # poll the scene tree or keep a permanent per-frame callback.

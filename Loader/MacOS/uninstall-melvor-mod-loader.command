@@ -10,7 +10,15 @@ fi
 for name in melvor-mod-loader.sh uninstall-melvor-mod-loader.command; do
   [ ! -L "$root/$name" ] || fail "Loader files must not be symbolic links."
 done
-/bin/bash "$root/melvor-mod-loader.sh" --remove-autoload
+if [ -f "$root/melvor-mod-loader.sh" ] && [ -s "$directory/user-config.awk" ]; then
+  /bin/bash "$root/melvor-mod-loader.sh" --remove-autoload
+else
+  printf '%s\n' 'Settings helper unavailable. Check device_settings/override.cfg for a leftover MelvorModLoader autoload.'
+fi
+if [ ! -L "$root/README.txt" ] && [ -f "$root/README.txt" ] &&
+   /usr/bin/grep -q '^Melvor Mod Loader .* (macOS)' "$root/README.txt"; then
+  /bin/rm -f -- "$root/README.txt"
+fi
 /bin/rm -rf -- "$root/data_MelvorModLoader_macos"
 /bin/rm -f -- "$root/melvor-mod-loader.sh"
 printf 'Melvor Mod Loader removed. Mods and saves were kept. Remove its Steam launch option.\n'

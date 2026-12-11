@@ -1,1 +1,5 @@
 *.sh text eol=lf
+*.command text eol=lf
+*.awk text eol=lf
+*.gd text eol=lf
+*.gdextension text eol=lf
