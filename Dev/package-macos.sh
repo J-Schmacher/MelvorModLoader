@@ -2,20 +2,24 @@
 # Build a folder with the game's layout, without installing or modifying the app.
 set -euo pipefail
 fail() { printf '%s\n' "$1" >&2; exit 1; }
-[ "$#" -ge 1 ] && [ "$#" -le 2 ] || fail 'Usage: Dev/package-macos.sh "<game folder>/Melvor2.app" [output directory]'
+[ "$#" -ge 1 ] && [ "$#" -le 2 ] || fail 'Usage: Dev/package-macos.sh "<game folder>/Melvor2.app" [output directory]; pass --payload-only instead of the game app to build without game files'
 [ "$(uname -s)" = Darwin ] || fail 'Build this package on macOS.'
 source_root="$(cd "$(dirname "$0")/.." && pwd -P)"
-app="$(cd "$1" && pwd -P)"
-[ -f "$app/Contents/Info.plist" ] || fail 'The game app was not found.'
-[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = com.gamesbymalcs.melvoridle2 ] || fail 'Select the Melvor Idle 2 game app.'
+app=""
+if [ "$1" != --payload-only ]; then
+  app="$(cd "$1" && pwd -P)"
+  [ -f "$app/Contents/Info.plist" ] || fail 'The game app was not found.'
+  [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = com.gamesbymalcs.melvoridle2 ] || fail 'Select the Melvor Idle 2 game app.'
+fi
 for tool in dotnet clang codesign; do command -v "$tool" >/dev/null || fail "Install the developer tool: $tool"; done
 output="${2:-$source_root/dist}"
 mkdir -p "$output"
 output="$(cd "$output" && pwd -P)"
-case "$output/" in "$app/"*) fail 'Build output must be outside the game app.' ;; esac
+case "$output/" in "${app:-/nonexistent}/"*) fail 'Build output must be outside the game app.' ;; esac
 version=$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' "$source_root/Loader/MelvorModLoader.csproj" | head -n 1)
 [ -n "$version" ] || fail 'The loader version is missing.'
 name="MelvorModLoader-$version-macos"
+[ -n "$app" ] || name="$name-payload"
 [ ! -L "$output/$name" ] || fail 'The output package is a symbolic link.'
 temporary=$(mktemp -d "$output/.build-macos.XXXXXX")
 trap 'rm -rf "$temporary"' EXIT
@@ -24,21 +28,26 @@ data="$package/data_MelvorModLoader_macos"
 mkdir -p "$data"
 # The separate bootstrap has no Godot/game references and is AnyCPU.
 cp -R "$source_root/Loader" "$temporary/Loader"
+if [ -f "$source_root/Directory.Build.props" ]; then
+  cp "$source_root/Directory.Build.props" "$temporary/"
+fi
 # Clean generated files that might exist in a developer's checkout.
 find "$temporary/Loader" -type d \( -name bin -o -name obj \) -prune -exec rm -rf {} +
 dotnet build "$temporary/Loader/MacOS/Bootstrap/MelvorModLoader.MacOS.csproj" -c Release -o "$temporary/bootstrap" --nologo -v q
+if [ -n "$app" ]; then
+  game_data="$app/Contents/Resources/data_GamesByMalcs.Melvor2_macos_arm64"
+  [ -f "$game_data/GamesByMalcs.Melvor2.dll" ] && [ -f "$game_data/GodotSharp.dll" ] || fail 'Missing arm64 game DLLs'
+  dotnet build "$temporary/Loader/MelvorModLoader.csproj" -c Release -o "$temporary/managed" \
+    -p:RuntimeIdentifier=osx-arm64 -p:SelfContained=false -p:PlatformTarget=AnyCPU -p:PublishReadyToRun=false \
+    -p:GameData="$game_data" --nologo -v q
+fi
 for architecture in arm64 x86_64; do
-  rid=osx-arm64; [ "$architecture" != x86_64 ] || rid=osx-x64
-  game_data="$app/Contents/Resources/data_GamesByMalcs.Melvor2_macos_$architecture"
-  [ -f "$game_data/GamesByMalcs.Melvor2.dll" ] && [ -f "$game_data/GodotSharp.dll" ] || fail "Missing game DLLs for $architecture"
+  minimum=11.0; [ "$architecture" != x86_64 ] || minimum=10.13
   folder="$data/$architecture"
   mkdir -p "$folder"
-  dotnet build "$temporary/Loader/MelvorModLoader.csproj" -c Release -o "$temporary/managed-$architecture" \
-    -p:RuntimeIdentifier="$rid" -p:SelfContained=false -p:PlatformTarget=AnyCPU -p:PublishReadyToRun=false \
-    -p:GameData="$game_data" --nologo -v q
-  cp "$temporary/managed-$architecture/MelvorModLoader.dll" "$folder/"
+  if [ -n "$app" ]; then cp "$temporary/managed/MelvorModLoader.dll" "$folder/"; fi
   cp "$temporary/bootstrap/MelvorModLoader.MacOS.dll" "$folder/"
-  clang -arch "$architecture" -mmacosx-version-min=14.0 -std=c11 -Wall -Wextra -Werror \
+  clang -arch "$architecture" -mmacosx-version-min="$minimum" -std=c11 -Wall -Wextra -Werror \
     -fvisibility=hidden -dynamiclib -Wl,-install_name,@rpath/libmelvor_mod_loader.dylib \
     -I "$source_root/Loader/MacOS/Native" "$source_root/Loader/MacOS/Native/bridge.c" \
     -o "$folder/libmelvor_mod_loader.dylib"

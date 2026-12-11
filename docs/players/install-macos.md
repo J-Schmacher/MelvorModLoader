@@ -144,3 +144,12 @@ If Steam reports **OS Error 0** before the wrapper starts on Apple Silicon, chec
 
 Attach `MelvorModLoader.log` and `MelvorModLoader-runtime.log` from the game folder, if present.
 Include the game and loader versions and the error shown.
+
+## Packaging for maintainers
+
+The **macOS loader payload** GitHub Actions workflow builds both native bridges
+and the shared managed shim without game files. Its ZIP preserves the launch
+and removal scripts' executable bits. For a player release, add the same AnyCPU
+`MelvorModLoader.dll` from the Windows loader build to both
+`data_MelvorModLoader_macos/arm64/` and `data_MelvorModLoader_macos/x86_64/`.
+Archive the finished package after adding the DLL.
