@@ -1,10 +1,10 @@
-One Style 0.4.0  -  a mod for Melvor Idle 2
+One Style 0.6.1  -  a mod for Melvor Idle 2
 ==========================================
 
 Play the whole game with one combat style: melee, ranged or magic. Pick your class once
 and the game stops asking you to train the other two.
 
-Tested with game version 0.11.7 (the update of 25 November 2026) and Melvor Mod Loader 0.3.0.
+Tested with game version 0.11.8 (the update of 2 December 2026) and Melvor Mod Loader 0.3.1.
 
 
 REQUIRES
@@ -94,7 +94,7 @@ drops, with the Unique's own item. Works with every class, and with Off. Switch 
 Elites page of the One Style window. Elites only appear while you play: never while the game
 works out the time it was closed.
 
-How often:
+How often (as the mod comes; the Settings page changes it, see SETTINGS):
     Combat areas                 Champion 6%    Unique 0.8%
     Your slayer task monster     Champion 10%   Unique 1.5%
     Dungeon waves                Champion 8%    Unique 0.6%
@@ -105,7 +105,8 @@ How often:
   (7 with 50 trophies), one or three more the first time you kill that tier.
   After 100 kills of a monster without its Unique, the Unique chance rises by 0.25 points a
   kill and is certain at 200 (60 and 120 until that monster's first Unique, with 1.5 times
-  the chance). Two elites of the same monster never come in a row (3 normal ones between).
+  the chance). Two elites of the same monster never come in a row (3 normal ones between;
+  0 to 3 in the settings).
 
 How strong (the smaller the monster, the bigger the change):
     Champion: 1.35 to 3 times the hit points, +8 to 12% damage, 5% faster attacks,
@@ -136,14 +137,15 @@ Rewards:
   again. Monsters without loot (most dungeon bosses) pay gold from their hit points and
   half again the Ember. A dungeon's own reward does not change.
   Champions and Uniques also drop rare items (see RARE ITEMS).
-  Ember is the mod's own currency. Its first use: reroll a rare item's numbers, a small gamble.
+  Ember is the mod's own currency. It enchants gear (see ENCHANTING) and rerolls a rare
+  item's numbers, a small gamble.
   Select a Magic or Rare item in your bank (not one you wear) and press "Reroll". The affixes
   and their tiers stay, every number is rolled again inside its tier's range, and the item
   keeps the new numbers at once: there is no going back. A window shows the item before (left)
   and after (right), green where a number went up, red where it went down; "Reroll again" pays
   once more. At least one number always changes; an item whose numbers are all fixed at its
   tiers (common at item level 1) cannot be rerolled. It costs 2 x (1 + item level / 20, at
-  most 5) Ember: 2 to 10. Unique items are not rerolled.
+  most 5) Ember: 2 to 10. Unique items are not rerolled. The game saves right after a reroll.
 
 Trophies (179): the first Unique of a monster gives its trophy. Each trophy: +0.15% elite
 chance and +0.1% Ember. 10 trophies: +2% elite gold. 25: +1% max hit points. 50: +1 Unique
@@ -166,8 +168,8 @@ Rarity, and its colour (on the name, and as a frame in the bank and on worn slot
   At most 2 prefixes and 2 suffixes, never the same affix twice, one "on hit" poison / bleed /
   burn and one stun per item.
 
-Who drops what:
-    Any monster          2% a kill: 1% a Magic item, 1% a Rare item (1 in 5 with 4 affixes)
+Who drops what (as the mod comes; see SETTINGS to change it):
+    Any monster          0.5% a kill: 0.25% a Magic item, 0.25% a Rare item (1 in 5 with 4 affixes)
     Champion             1 item: Magic 60%, Rare 33%, Rare with 4 affixes 7%
     Unique               2 items: a Rare (1 in 5 with 4 affixes), then one as from a Champion,
                          plus the Unique's own item (see below)
@@ -198,14 +200,16 @@ Who drops what:
   rare items dropped. Its "?" opens this explanation in the One Style window (Elites page,
   "How rare drops work").
   Most rare items come from Champions: about 6 kills in 100 are a Champion and it always
-  drops one. (Cheat Menu's faster respawns mean more kills a minute, so more of everything.)
+  drops one. Until 0.5.0 any monster dropped 2% a kill and banks filled overnight; now it is
+  0.5%, and the drop filter below keeps only what you want. (Cheat Menu's faster respawns mean more kills a minute, so more of everything.)
   The game has no picture yet for a few pieces of gear (Beastslayer armour, Storm Fang...):
   they never come as rare items.
 
 Item level and tiers: the item level is the monster's combat level (+5, see above). It sets
 the best tier an affix can roll:
     item level  1-14: T5    15-34: T4    35-59: T3    60-84: T2    85+: T1
-  An affix rolls its best tier half the time, one lower 35%, two lower 15%. T1 is the highest.
+  An affix rolls its best tier 60% of the time and one tier lower 40% (until 0.5.0 it could
+  be two lower). T1 is the highest.
   Every tier has its own range and the ranges never overlap.
   The item card. Every effect of a rare item is written once, in the part it comes from:
     Rare  ·  Scabjaw Beast Gauntlets  ·  item level 88
@@ -257,8 +261,8 @@ The 48 affixes (X = the rolled value; the best tier's range; where it can roll):
     of Warding       X% chance to take no damage from a hit  (T1: 5-6; offhand, body)
     of Mending       +X% healing from food  (T1: 13-17; amulet, ring, cape)
     of Thrift        X% chance to keep the food you eat  (T1: 9-12; cape, gloves, amulet)
-    of Runes         X% chance to keep runes  (T1: 30-40; weapon, offhand, cape)
-    of the Quiver    X% chance to keep ammo  (T1: 23-29; weapon, cape)
+    of Runes         X% chance to keep runes  (T1: 30-40; magic weapon, offhand, cape)
+    of the Quiver    X% chance to keep ammo  (T1: 23-29; bow or crossbow, cape)
     of Devotion      X% chance to keep prayer points  (T1: 14-17; helmet, amulet, weapon)
     of Plenty        X% chance to double combat loot  (T1: 5-6; ring, amulet, helmet)
     of Coin          X% chance to double gold from monsters  (T1: 48-63; ring, gloves)
@@ -294,12 +298,23 @@ The 48 affixes (X = the rolled value; the best tier's range; where it can roll):
   bonuses count once (six rare Silver Topaz Rings give their +3 attack bonuses once).
   of Momentum: its 4 seconds run only while you fight; waiting for the next monster does not
   use them up.
-  A full bank: the One Style window (Elites page) has "Sell unlocked Magic items": it sells every
-  Magic item in your bank that you have not locked, at its price. Rare and Unique items are never
-  sold by it. Drops that did not fit wait and go in when there is room (the window counts them).
+  Javelins, boomerangs and throwing hammers (new in 0.5.0): the game uses one up with every
+  throw, so a rare one was gone after its first attack. A rare one now needs no ammo and is
+  never used up; its card says so. Rare ones still in your bank or hands are fixed too (one
+  already thrown is gone). Arrows and bolts
+  never come as rare items.
+  The drop filter (new in 0.5.0): the One Style window (Elites page, "How rare drops work") has
+  "New drops": Keep every drop, Keep Rare and better, or Keep only Rare with 4 affixes. A drop
+  it does not keep never reaches your bank: it is sold at once for its price, also when the
+  bank is full, and the window counts them. Unique items, what you open from a dungeon chest
+  and Bulk Sell's own auto-sell rules are not touched by it. It is kept per character.
+  A full bank: the same page has "Sell unlocked Magic items": it sells every Magic item in your
+  bank that you have not locked, at its price. Rare and Unique items are never sold by it.
+  Drops that did not fit wait and go in when there is room (the window counts them).
 
 Unique items (58): each belongs to one monster's Unique and drops 15% of the times you kill
-that Unique (no guarantee, also not on the first kill: they are worth farming). In a combat
+that Unique (no guarantee, also not on the first kill: they are worth farming; the settings
+can raise it up to every time). In a combat
 area that is about 0.12% a kill of the monster (its Unique comes 0.8% of the time).
 A Unique item has fixed stats and a special power, both written on it (hover it; the monster's
 Elites window shows them too). The powers work while you play, like the elites: not while the
@@ -385,7 +400,8 @@ Your rare items in the save:
   placeholder behind (one you wear keeps its place in the bank).
 - When your bank is full, a drop waits and comes in as soon as there is room (the Elites page
   of the window shows how many wait).
-- Rare items cannot be upgraded and are not in the item log. They do count for set bonuses: a
+- Rare items cannot go into the game's item upgrades and are not in the item log (Ember
+  makes them better instead, see ENCHANTING). They do count for set bonuses: a
   rare Air Wizard Hat counts as an Air Wizard Hat.
 - What a rare item asks for: its base item's skills, each at least 80% of its item level
   (a Rare ring from a level 100 monster asks for level 80). Rings, amulets and capes ask for
@@ -399,6 +415,62 @@ Your rare items in the save:
   can be made from, slot by slot). Rare items are rolled on their own, next to the monster's
   loot; the monster's own loot does not change.
 - The Elites page of the window lists your last drops.
+- A rare copy of gear that also goes on the toolbelt (Fire Wizard Hat and Robes, Farmer's
+  Scythe, Sandstorm Ring) does not go on the toolbelt: One Style does not look there, and until
+  0.6.0 such an item was gone after the next reload. Wear it, or keep it in the bank.
+
+
+ENCHANTING (new in 0.6.0)
+-------------------------
+Ember makes gear better, one step at a time. Select the item in your bank and press the button
+under it (the same place as "Reroll"):
+    Enchant            a normal piece of gear becomes a Magic item: 2 random affixes
+    Make Rare          a Magic item keeps its two affixes and gets a third, and a name of its own
+    Add a 4th affix    a Rare item keeps its three and gets a fourth
+  Any gear can be enchanted: what you made yourself, bought or found, dungeon gear and costly
+  gear too. Never ammo, quest pieces or collectables, and never a Unique item.
+  The cost is 5, 15 and 30 times (1 + item level / 20, at most 5) Ember, so at most 25, 75 and
+  150 Ember. The item level of enchanted normal gear is the level that gear counts as for
+  drops (its requirement, or the level of its easiest source): Bronze gets T5 affixes, Dragon
+  gear T1 and T2. Before you pay, the panel says the item level, the best tier and the level you
+  need to wear it. A dropped rare item asks for 80% of its item level, and so does an enchanted
+  one (a level 1 ring made from a level 40 source then asks for Hitpoints 32).
+  Enchant takes one copy from the stack and puts the Magic item in the bank, locked, so "Sell
+  unlocked Magic items" never sells what you paid Ember for. It does not work on a stack you
+  locked, or when your bank has no free slot. An enchanted copy no longer goes into the game's
+  item upgrades (the panel says so when the gear is an upgrade material), and the panel says
+  when it is your last one.
+  Make Rare and the fourth affix change the item where it is: same place in the bank, same
+  lock. Only for the one copy in your bank: take it off first if you wear it.
+  A window shows the item before (left) and after (right); the new affixes spin for a moment,
+  then land marked NEW with their tier. From that window you can go on with "Make Rare", "Add
+  a 4th affix" or "Enchant another" from the same stack. The game saves right after each step,
+  so a crash never takes the Ember and leaves the item as it was.
+  Trophies are not spent: they are a collection that gives lasting rewards.
+
+
+SETTINGS (new in 0.6.0)
+-----------------------
+The Settings page of the One Style window (Class, Elites, Settings) changes how often things
+happen. Each number multiplies the mod's own: x1 is how the mod comes, x2 twice as often, x0
+never. Under each slider you see what it gives now.
+    Champion chance                  x0 to x5     (x1: 6% in combat areas)
+    Unique chance                    x0 to x10    (x1: 0.8% in combat areas)
+    Rare items from normal monsters  x0 to x20    (x1: 0.25% Magic and 0.25% Rare a kill)
+    Rare gear from dungeon chests    x0 to x3.4   (x1: 30 in 100; x3.4: every piece)
+    A Unique's own item              x0 to x6.7   (x1: 15% a Unique kill; x6.7: every time)
+    Ember                            x0 to x10
+    Normal spawns after an elite     0 to 3       (as the mod comes: 3)
+  The chances are taken before the rising chance after many kills, the trophies and the powers
+  of your items, which add to them as always. x0 switches that tier off for good, also after
+  many kills. "Back to x1" puts everything back.
+  The settings count for all your characters. They are kept in "onestyle-settings.json" in the
+  mod's folder, written with the defaults the first time the game starts with 0.6.0. You can
+  change that file with a text editor too, also while the game runs: One Style reads it again a
+  few seconds after you save it. A number out of its range is set to the nearest one it allows;
+  a file it cannot read changes nothing (the Settings page says what is wrong) and is never
+  written over. An update of the mod does not touch the file. Ember, trophies and the drop
+  filter stay with each character.
 
 
 SIX RING SLOTS
@@ -420,7 +492,7 @@ GOOD TO KNOW
   for a later version.
 - Changing the class (or Off) takes every bonus of the old class away at once.
 - Rare items are kept in your save. Ember, trophies and kill counts are kept in
-  "elites-progress.json" next to the mod.
+  "elites-progress.json" next to the mod, the settings in "onestyle-settings.json".
 
 
 UNINSTALL
@@ -496,6 +568,41 @@ and include it when you ask for help.
 
 CHANGES
 -------
+0.6.1
+- Smoother frame rate: the rare item colours in the bank, on your gear and in drop lists
+  went through everything on the screen several times a second, which could take longer
+  than a frame. The mod now notes the cells and panels as the game makes them and colours
+  only the ones on screen. Found thanks to a lag report by Mstersir on Nexus
+- Smoother elite fights: every hit on a Warded elite and every heal of a Vampiric one redrew
+  the elite's look, and each redraw went through everything on the screen three times. The
+  mod now keeps the monster's picture and name panel from when the combat page opened
+- Tested with game version 0.11.8 and Melvor Mod Loader 0.3.1 (0.3.0 still works)
+
+0.6.0
+- Settings (asked for on Nexus, thank you!): the chance of Champions and Uniques, rare drops
+  from normal monsters and dungeon chests, a Unique's own item, Ember and the normal spawns
+  after an elite, on a new Settings page and in "onestyle-settings.json", which you can also
+  edit by hand (see SETTINGS)
+- Enchanting with Ember (asked for on Nexus): a normal piece of gear becomes Magic, a Magic
+  item becomes Rare, a Rare item gets a fourth affix; the affixes it has stay (see ENCHANTING)
+- Fixed: a rare Fire Wizard Hat, Fire Wizard Robes, Farmer's Scythe or Sandstorm Ring put on
+  the toolbelt was gone after the next reload. Rare copies of them no longer go on the toolbelt
+- Fixed: with the game's automatic placeholders on, a rare item sold just before the game
+  saved could come back the next time the character was opened
+- The game saves right after a reroll, so a crash cannot take the Ember and keep the old numbers
+
+0.5.0
+- Fixed: a rare javelin, boomerang or throwing hammer was used up by its first throw. It now
+  needs no ammo and is never used up (rare ones still in your bank or hands are fixed too).
+  Thanks for the report!
+- Fewer drops: a normal monster drops a rare item 0.5% of the time (was 2%). Champions and
+  Uniques drop as before
+- A drop filter: keep every drop, Rare and better, or only Rare with 4 affixes; the rest is
+  sold at once for its price, also with a full bank (Elites page)
+- Tighter rolls: an affix is its best tier 60% of the time and one lower 40% (it could be
+  two lower). "of the Quiver" only comes on bows and crossbows, "of Runes" only on magic
+  weapons, where they do something
+
 0.4.0
 - The item card (25 November 2026): affixes once with their tiers (Alt: ranges), the base
   item's own bonus in a box of its own, a Unique's power and fixed bonuses apart; the game's

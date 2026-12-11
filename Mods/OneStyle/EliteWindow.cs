@@ -170,11 +170,14 @@ public static partial class Elites
         }
         int band = Band(hp);
         bool hasLoot = enemy.Drops.FixedItems.Count > 0 || enemy.Drops.ItemTables.Count > 0 || enemy.Drops.FixedCurrencies.Count > 0;
+        // Ember as EliteRewards gives it: the settings' EmberGain, half again for a monster without loot
+        double em = Tuning.EmberGain * (hasLoot ? 1 : 1.5);
+        long E(double v) => (long)Math.Round(v * em);
         Line(unique
-            ? $"Rewards: {(hasLoot ? "5 more loot rolls" : "gold from its hit points")}, +50% combat XP, {12 + 4 * band} Ember (first kill +3 rolls, +40 Ember, its trophy)"
-            : $"Rewards: {(hasLoot ? "2 more loot rolls" : "gold from its hit points")}, +25% combat XP, {2 + band} Ember (first kill +1 roll, +10 Ember)", Style.Good);
-        Line(unique ? "Chance: 0.8% in combat areas, 1.5% on your slayer task, 0.6% in dungeons, 4% as a dungeon's last boss, rising after 100 kills without one."
-                    : "Chance: 6% in combat areas, 10% on your slayer task, 8% in dungeons, 10% as a dungeon's last boss.", Style.Muted);
+            ? $"Rewards: {(hasLoot ? "5 more loot rolls" : "gold from its hit points")}, +50% combat XP, {E(12 + 4 * band)} Ember (first kill +3 rolls, +{E(40)} Ember, its trophy)"
+            : $"Rewards: {(hasLoot ? "2 more loot rolls" : "gold from its hit points")}, +25% combat XP, {E(2 + band)} Ember (first kill +1 roll, +{E(10)} Ember)", Style.Good);
+        Line(unique ? $"Chance: {Elites.ChancesText(unique: true)}{(Tuning.UniqueChance > 0 ? ", rising after 100 kills without one" : "")}."
+                    : $"Chance: {Elites.ChancesText(unique: false)}.", Style.Muted);
         AddDrops(v, enemy, tier);
         return card;
     }

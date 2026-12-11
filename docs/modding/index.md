@@ -26,7 +26,7 @@ You do not learn a modding language. You learn two things:
 
 ## What you need
 
-- Melvor Idle 2 on Steam, with Melvor Mod Loader installed ([Windows](../players/install) or [macOS](../players/install-macos)).
+- Melvor Idle 2 on Steam (Windows and macOS), with [Melvor Mod Loader installed](../players/install).
 - The free **.NET 10 SDK** from [dotnet.microsoft.com](https://dotnet.microsoft.com/download). The game runs
   on .NET 10, so your mod must target `net10.0`.
 - An editor. **Visual Studio** (Windows), **Rider** and **VS Code** (with the C# extension) all give you

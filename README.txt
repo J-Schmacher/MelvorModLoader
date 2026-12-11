@@ -1,4 +1,4 @@
-Melvor Mod Loader 0.3.0  -  for Melvor Idle 2 (tested on game version 0.11.7, 25 November 2026)
+Melvor Mod Loader 0.3.1  -  for Melvor Idle 2 (tested on game version 0.11.8, 2 December 2026)
 ====================================================================================
 
 Loads C# mods into Melvor Idle 2 without changing any of the game's own files.
@@ -92,6 +92,16 @@ The loader writes a log on every start, next to Melvor2.exe:
 If the game does not start after a game update, delete "override.cfg" to run
 without mods and look for a newer loader version.
 One broken mod does not stop the others: it is reported in the log and skipped.
+A mod that holds a frame up for more than a quarter second is named in the log
+("Slow frame").
+
+Linux and Steam Deck: the loader is made for the Windows version of the game.
+The native Linux version cannot start it and says ".NET assemblies not found".
+Run the Windows version through Proton instead: back up your saves, then in
+Steam right-click Melvor Idle 2 > Properties > Compatibility and tick "Force the
+use of a specific Steam Play compatibility tool". Put the loader's files next to
+Melvor2.exe as usual. To go back, untick it again and delete "override.cfg".
+We have not tested Proton ourselves yet.
 
 
 HOW IT WORKS
@@ -109,6 +119,12 @@ which the engine needs in order to start the loader.
 FOR MOD AUTHORS
 ---------------
 Mods are C# class libraries (net10.0) that implement MelvorModLoader.IMod.
+Since 0.3.1, GameAccess.FindNode (without a root) and CurrentGame keep what they
+found: the same node comes back at once while it is in the scene tree, and a
+type that is not there is answered at once until a node of it enters the tree.
+When another node of a kept type enters the tree, the next search walks again, so
+the answer is the same as a fresh search's.
+Walking the whole tree yourself takes 20-30 ms on a busy page, more than a frame.
 Get the "Modder's Kit" (a guide and a complete example mod you can build in
 five minutes) from the same place you downloaded this loader.
 

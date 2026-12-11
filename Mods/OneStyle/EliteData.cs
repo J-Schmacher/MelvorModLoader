@@ -38,6 +38,8 @@ public sealed class EliteProgress
     public string Marked { get; set; } = "";
     public bool Enabled { get; set; } = true;
     public bool NoDeathPenalty { get; set; } = true;
+    /// <summary>Which new combat drops reach the bank: 0 all, 1 Rare and better, 2 only Rare with 4 affixes (0.5.0).</summary>
+    public int KeepDrops { get; set; }
     public List<string> Recent { get; set; } = new();
 
     public int[] KillsOf(string id)

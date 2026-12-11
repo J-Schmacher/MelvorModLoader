@@ -67,6 +67,8 @@ public static partial class RareItems
         Problems.Clear();
         LastDrops.Clear();
         lock (s_newDrops) s_newDrops.Clear();
+        FilteredCount = 0;
+        FilteredGold = 0;
         Restored = 0;
         Forget();
         s_unmade.Clear();
@@ -314,7 +316,8 @@ public static partial class RareItems
     static void TakeBackGone(SaveScan scan)
     {
         if (Data.Gone.Count == 0) return;
-        var placed = scan.Stacks.Select(x => x.ItemId).Concat(scan.Slots.Select(x => x.ItemId)).Concat(scan.Loadouts.Select(x => x.ItemId))
+        // (an empty placeholder is no item: a sold rare item's placeholder saved before it was tidied brought the item back, Gemini 0.6.0)
+        var placed = scan.Stacks.Where(x => x.Quantity > 0).Select(x => x.ItemId).Concat(scan.Slots.Select(x => x.ItemId)).Concat(scan.Loadouts.Select(x => x.ItemId))
             .Where(i => i.StartsWith("MelvorBase:Os")).Select(i => i["MelvorBase:".Length..]).ToHashSet();
         var have = Data.Items.Select(i => i.LocalId).ToHashSet();
         foreach (RolledItem r in Data.Gone.Where(g => placed.Contains(g.LocalId)).ToList())
@@ -520,6 +523,9 @@ public static partial class RareItems
         // what the last character's gear had switched on is gone with its game
         s_floorMs = 0;
         s_sameRingOn.Clear();
+        // a reroll or enchant window of the last character would act on a game that is gone (Gemini, 0.6.0)
+        CloseReroll();
+        CloseEnchant();
     }
 
     // ================================================================ owning, giving back
@@ -676,8 +682,67 @@ public static partial class RareItems
     }
     // ================================================================ drops (03-karar.md 1; 04-esya-tasarim.md)
 
-    /// <summary>A monster died online: elites always drop, a normal monster 2% of the time (1% Magic, 1% Rare).</summary>
-    public const double NormalMagic = 0.01, NormalRare = 0.01;
+    /// <summary>
+    /// A monster died online: elites always drop, a normal monster 0.5% of the time (0.25% Magic, 0.25% Rare). Until
+    /// 0.4.0 it was 1% and 1%: a player's bank filled overnight (Nexus, 28 Nov 2026; Codex and Gemini: lower the normal
+    /// kills, keep the elites' sure drop, and let the player keep only what they want: KeepDrops).
+    /// </summary>
+    public const double NormalMagic = 0.0025, NormalRare = 0.0025;
+
+    /// <summary>
+    /// What a normal kill drops now: Magic and Rare, the mod's own 0.25% each times the powers that raise rare loot
+    /// (Hoarder's Eye, Scrap Hunter) and the player's setting (0.6.0, Tuning.RareDrops). Together never above 100%.
+    /// </summary>
+    public static (double Magic, double Rare) NormalChances()
+    {
+        double more = UniquePowers.RareLootMultiplier * Tuning.RareDrops;
+        double m = NormalMagic * more, r = NormalRare * more;
+        if (m + r > 1) { double k = 1 / (m + r); m *= k; r *= k; }
+        return (m, r);
+    }
+
+    /// <summary>What new combat drops reach the bank: 0 every one, 1 Rare and better, 2 only Rare with 4 affixes.</summary>
+    public static int KeepDrops
+    {
+        get => Elites.KeepDrops;
+        set => Elites.KeepDrops = Math.Clamp(value, 0, 2);
+    }
+
+    public static readonly string[] KeepDropsNames = { "Keep every drop", "Keep Rare and better", "Keep only Rare with 4 affixes" };
+
+    /// <summary>Drops the filter sold since the character was opened, and their gold.</summary>
+    public static int FilteredCount;
+    public static long FilteredGold;
+
+    static bool Kept(Rarity rarity) => KeepDrops switch
+    {
+        1 => rarity != Rarity.Magic,
+        2 => rarity is Rarity.Rare4 or Rarity.Unique,
+        _ => true,
+    };
+
+    /// <summary>
+    /// A drop the filter does not keep: never made into a game item and never in the bank (so it works with a full
+    /// bank too); its price is paid as the game's sale would (the base item's price with the sale bonuses, times the
+    /// rare item's own factor). False when it could not be paid: the drop is then given as usual.
+    /// </summary>
+    static bool SellUnkept(Game game, Item baseItem, Rarity rarity)
+    {
+        if (Bank(game) is not { } bank) return false;
+        var stats = bank.ItemSales.GetItemStats(baseItem);
+        try
+        {
+            long gold = (long)Math.Round(stats.PricePerItem.Value * PriceFactor(rarity));
+            if (gold > 0) bank.Wallet.AddQuantity(baseItem.SellsFor.Currency, gold);
+            FilteredCount++;
+            FilteredGold += Math.Max(0, gold);
+            return true;
+        }
+        catch (Exception e) { Log("One Style: selling a filtered drop failed, it is kept: " + e.Message); return false; }
+        finally { stats.Destroy(); }
+    }
+
+    internal static double PriceFactor(Rarity rarity) => rarity switch { Rarity.Magic => 1.5, Rarity.Rare => 2.5, Rarity.Rare4 => 4, _ => 1 };
 
     public static void OnKilled(Game game, Enemy enemy, EliteTier tier, bool special)
     {
@@ -693,10 +758,10 @@ public static partial class RareItems
             switch (tier)
             {
                 case EliteTier.Normal:
-                    // 1% Magic, 1% Rare (the player's pick, 2026-11-24, after Codex and Gemini); Hoarder's Eye and Scrap Hunter raise both
-                    double more = UniquePowers.RareLootMultiplier;
-                    if (r1 < NormalMagic * more) drops.Add(Rarity.Magic);
-                    else if (r1 < (NormalMagic + NormalRare) * more) drops.Add(s_rng.NextDouble() < 0.8 ? Rarity.Rare : Rarity.Rare4);
+                    // 0.25% Magic, 0.25% Rare (0.5.0; 1% and 1% before); Hoarder's Eye, Scrap Hunter and the settings raise both
+                    var (pm, pr) = NormalChances();
+                    if (r1 < pm) drops.Add(Rarity.Magic);
+                    else if (r1 < pm + pr) drops.Add(s_rng.NextDouble() < 0.8 ? Rarity.Rare : Rarity.Rare4);
                     break;
                 case EliteTier.Champion:
                     drops.Add(ChampionRoll());
@@ -713,8 +778,11 @@ public static partial class RareItems
             foreach (Rarity rarity in drops)
             {
                 Item? own = dungeon != null && s_rng.NextDouble() < dungeon.GearChance ? PickDungeonBase(dungeon, style) : null;
-                if (own != null) Give(game, Roll(game, own, rarity, Math.Max(iLvl, PoolLevelOf(own)), style));
-                else if (PickBase(game, iLvl, style) is { } baseItem) Give(game, Roll(game, baseItem, rarity, iLvl, style));
+                Item? pick = own ?? PickBase(game, iLvl, style);
+                if (pick == null) continue;
+                // the player's drop filter (One Style window): what it does not keep is sold at once
+                if (!Kept(rarity) && SellUnkept(game, pick, rarity)) continue;
+                Give(game, Roll(game, pick, rarity, own != null ? Math.Max(iLvl, PoolLevelOf(own)) : iLvl, style));
             }
             if (tier == EliteTier.Unique) Uniques.OnUniqueKilled(game, enemy);
         }

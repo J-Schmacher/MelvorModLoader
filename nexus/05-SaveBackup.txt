@@ -8,19 +8,28 @@ Save Backup
 KATEGORI ONERISI (Category):
 Utilities
 
-KISA ACIKLAMA (Summary / Brief overview, 186 karakter):
-Copies all Melvor Idle 2 save files to a dated backup folder every time the game starts. Keeps the newest 20, skips the copy when nothing changed. Nothing to press, nothing to configure.
+KISA ACIKLAMA (Summary / Brief overview):
+Copies all Melvor Idle 2 save files to a dated folder every time the game starts. Choose how many to keep (5 to all of them) and how the folders are named, and bring a backup back through the game's own Import.
 
 GEREKSINIM (Requirements):
 Melvor Mod Loader (link the loader's mod page)
 
 YUKLENECEK DOSYALAR (MelvorModLoader_src klasorunden):
-MAIN FILE:  dist\SaveBackup-0.1.1.zip   (name: Save Backup, version 0.1.1)
+MAIN FILE:  dist\SaveBackup-0.2.0.zip   (name: Save Backup, version 0.2.0)  -  0.1.1 dosyasini Archived yap
 
 YUKLENECEK GORUNTULER (MelvorModLoader_src klasorunden):
-(no screenshots: the mod has no window. Optional: a picture of the backup folder in Explorer.)
+Dev\shots\yedek-1-pencere.png (main image), yedek-2-kopyalandi.png
 
 DEGISIKLIK LISTESI (Changelogs sekmesi):
+0.2.0
+- New: a window in the loader's Mods menu (the Mods button in game, or F1, which also works on the main menu)
+- New: choose how many backups to keep: the newest 5, 10, 20, 50, 100 or 500, or all of them (none is ever removed). The window shows how much space they take, and warns with 100 or more (asked for on Nexus, thank you!)
+- New: folders by year, month and day (2026\12 December\04\19-27-05) instead of one folder per backup, if you like. A second backup in the same second gets " (2)" (asked for on Nexus, thank you!)
+- New: bring a backup back with "Copy for Import" and the game's own Import on the main menu. This works with Steam Cloud, which puts its own copy back over a save file copied by hand
+- Your choice is kept next to the backups, so reinstalling the mod keeps it. Nothing is ever removed from the window; a lower Keep removes the oldest at the next start
+- Only folders named like a backup count, so anything else you put in the backup folder is left alone. Only the game's own saves are copied now, not its old saves from before Steam or copies other mods keep
+- Checked on the game's 0.11.8 update (2 December 2026) with Melvor Mod Loader 0.3.1
+
 0.1.1
 - Log messages in English
 
@@ -33,37 +42,47 @@ UZUN ACIKLAMA (Description) - asagidaki cizgiden sonrasini oldugu gibi kopyala
 [center][size=6][b]SAVE BACKUP[/b][/size]
 [size=4][i]A bad day should not cost you a character.[/i][/size]
 Every time the game starts, all your save files are copied to a dated folder.
-Nothing to press and nothing to set up.[/center]
+Nothing to press. Open its window only if you want to change something.[/center]
 
 [center][b][url=https://discord.gg/q6aexZZSAf]Join Discord for updates, support and feedback[/url]  |  [url=https://falorfrozen-cmd.github.io/MelvorModLoader/]Wiki and guides[/url]  |  [url=https://github.com/falorfrozen-cmd/MelvorModLoader]Source on GitHub[/url]  |  [url=https://www.patreon.com/cw/ModPact]Support on Patreon[/url][/b][/center]
 
 [size=5][b]Start here[/b][/size]
-This is Save Backup [b]0.1.1[/b], tested on game version [b]0.11.6-alpha.1[/b] with Melvor Mod Loader 0.1.3. Install it and forget about it.
+This is Save Backup [b]0.2.0[/b], tested on game version [b]0.11.8[/b] (the update of 2 December 2026) with Melvor Mod Loader 0.3.1. Install it and forget about it.
 
 [size=5][b]What it does[/b][/size]
 [list]
 [*]On every game start it copies all save files to
-[code]%APPDATA%\Games By Malcs\Melvor Idle 2\mod_save_backups\<date_time>\[/code]
-[*]It keeps the newest [b]20[/b] backups and removes older ones.
+[code]%APPDATA%\Games By Malcs\Melvor Idle 2\mod_save_backups\[/code]
 [*]It makes no new backup when nothing has changed since the last one.
+[*]It keeps the newest [b]20[/b] backups and removes older ones, unless you choose otherwise.
 [*]The game is in alpha and mods change your game. This is the cheap insurance.
 [/list]
 
-[size=5][b]Restoring a save[/b][/size]
-[list=1]
-[*]Close the game.
-[*]Open the backup folder above and pick a date.
-[*]Copy the [b].sav[/b] file over the file with the same name in the game's [b]saves[/b] folder.
+[size=5][b]The window[/b][/size]
+Open the loader's [b]Mods[/b] menu (the Mods button in the top bar in game, or [b]F1[/b], which also works on the main menu) and pick [b]Save Backup[/b].
+[list]
+[*][b]Keep:[/b] the newest 5, 10, 20, 50, 100 or 500 backups, or all of them. The window shows how much space the backups take, and with 100 or more how much that many would take. A backup is usually 100 to 200 KB per character.
+[*][b]Folders:[/b] one folder per backup ([b]2026-12-04_19-27-05[/b]), or by year, month and day ([b]2026\12 December\04\19-27-05[/b]). A second backup in the same second gets " (2)".
+[*]Changes count from the next game start. Nothing is removed from the window itself: when you lower Keep, the oldest backups go at the next start, and the window tells you how many.
 [/list]
+
+[size=5][b]Bringing a backup back[/b][/size]
+[list=1]
+[*]In the Save Backup window, pick a backup (newest first) and press [b]Copy for Import[/b] next to the character.
+[*]On the game's main menu press [b]IMPORT SAVE[/b], paste it (Ctrl+V) and press [b]Import[/b].
+[*]If that character is still there, the game asks what to do: [b]Replace[/b] puts the backup in its place (the game keeps a backup of the one it replaces), [b]Copy[/b] adds it as another character. The game allows 5 characters: Replace works with 5 too, Copy (or bringing back a character you deleted) needs a free slot.
+[*]When you load it, the game counts the time since that backup was saved as offline time.
+[/list]
+This goes through the game itself, so it works with Steam Cloud (and Melvor Cloud, when you are signed in). Copying a .sav file back by hand only works with Steam Cloud switched off for the game: with Steam Cloud on, the game puts the cloud's copy back over it at the next start.
 
 [size=5][b]Install[/b][/size]
 [list=1]
-[*]Install [b]Melvor Mod Loader[/b] first (see Requirements).
+[*]Install [b]Melvor Mod Loader[/b] first (see Requirements). The window needs loader 0.2.0 or newer.
 [*]Open the game folder: Steam > right-click Melvor Idle 2 > Manage > Browse local files.
-[*]Extract [b]SaveBackup-0.1.1.zip[/b] there. The mod ends up in [b]mods\SaveBackup[/b].
+[*]Extract [b]SaveBackup-0.2.0.zip[/b] there. The mod ends up in [b]mods\SaveBackup[/b].
 [*]Start the game from Steam as usual.
 [/list]
-No installer, no .exe, no script. Nothing is written outside the game folder.
+No installer, no .exe, no script. The backups go to the game's own save folder in %APPDATA%; your choice is kept there too, next to them.
 
 [size=5][b]Uninstall[/b][/size]
 Delete the folder [b]mods\SaveBackup[/b]. Your existing backups stay where they are.
@@ -71,11 +90,14 @@ Delete the folder [b]mods\SaveBackup[/b]. Your existing backups stay where they 
 [size=5][b]Safe to download[/b][/size]
 [list]
 [*]One file: [b]SaveBackup.dll[/b]. No .exe, no .bat, no installer.
-[*]VirusTotal, scanned on upload: [url=https://www.virustotal.com/gui/file/47bc399233d4eec42e70cab81ff2ea15e9677d9f11c07d7e959859fd9c5db40e]0 detections[/url].
+[*]Open source: read or build the code yourself on [url=https://github.com/falorfrozen-cmd/MelvorModLoader]GitHub[/url].
 [*]None of the game's own files are changed or included.
 [/list]
 
 [size=5][b]Help[/b][/size]
 When something does not work, look at [b]MelvorModLoader.log[/b] in the game folder (it is rewritten on every start) and bring it to [url=https://discord.gg/q6aexZZSAf]Discord[/url]. Bug reports and ideas are welcome there and in the Posts tab.
+
+[size=5][b]Thanks[/b][/size]
+Choosing how many backups to keep and the year, month and day folders were asked for by Qwsa178. Thank you!
 
 [center][b][url=https://discord.gg/q6aexZZSAf]Join Discord for updates, support and feedback[/url]  |  [url=https://falorfrozen-cmd.github.io/MelvorModLoader/]Wiki and guides[/url]  |  [url=https://github.com/falorfrozen-cmd/MelvorModLoader]Source on GitHub[/url]  |  [url=https://www.patreon.com/cw/ModPact]Support on Patreon[/url][/b][/center]

@@ -15,12 +15,18 @@ GEREKSINIM (Requirements):
 Melvor Mod Loader (link the loader's mod page)
 
 YUKLENECEK DOSYALAR (MelvorModLoader_src klasorunden):
-MAIN FILE:  dist\CheatMenu-0.8.1.zip   (name: Cheat Menu, version 0.8.1)  -  0.8.0 dosyasini Archived yap
+MAIN FILE:  dist\CheatMenu-0.9.0.zip   (name: Cheat Menu, version 0.9.0)  -  0.8.1 dosyasini Archived yap
 
 YUKLENECEK GORUNTULER (MelvorModLoader_src klasorunden):
 Dev\shots\menu-5-combat.png (main image), menu-1-bank.png, menu-3-speed.png, menu-4-skills.png, menu-6-per-skill.png, menu-7-loot-filter.png, menu-8-materials.png, menu-9-tools.png
 
 DEGISIKLIK LISTESI (Changelogs sekmesi):
+0.9.0
+- New on the Skills page (asked for on Nexus, thank you!): "Thieving: extra stealth" (more steals succeed; +3600 is enough for every target), "Thieving: extra fortune" (1% more items from a steal per point), "Thieving: rare loot chance", "Cooking: extra proficiency" (+500 and no cook fails) and "Cooking: keep the ingredients of a failed cook"
+- They use the game's own stats, so the target's card and the cooking page show the new success chances
+- In all seven languages of the menu
+- Tested on game 0.11.7 with Melvor Mod Loader 0.3.0
+
 0.8.1
 - New: "Infinite lanterns" on the Combat page. Lit lanterns are never used up in dark areas, one is enough
 - New: "Ignore immunity" on the Combat page. Any attack style hits monsters that are immune to it (Wind Drifter, the Amalgamations); poison and bleeding stick to them too
@@ -85,7 +91,7 @@ Every setting applies the moment you change it and is remembered per character.[
 [center][b][url=https://discord.gg/q6aexZZSAf]Join Discord for updates, support and feedback[/url]  |  [url=https://falorfrozen-cmd.github.io/MelvorModLoader/]Wiki and guides[/url]  |  [url=https://github.com/falorfrozen-cmd/MelvorModLoader]Source on GitHub[/url]  |  [url=https://www.patreon.com/cw/ModPact]Support on Patreon[/url][/b][/center]
 
 [size=5][b]Start here[/b][/size]
-This is Cheat Menu [b]0.8.1[/b], tested on game version [b]0.11.7[/b] (the update of 25 November 2026) with Melvor Mod Loader 0.3.0. Open a character and press [b]F8[/b] (or use the [b]Mods[/b] button in the top bar, where the key can be changed or switched off).
+This is Cheat Menu [b]0.9.0[/b], tested on game version [b]0.11.7[/b] (the update of 25 November 2026) with Melvor Mod Loader 0.3.0. Open a character and press [b]F8[/b] (or use the [b]Mods[/b] button in the top bar, where the key can be changed or switched off).
 
 [b]Languages:[/b] English, 简体中文 (Simplified Chinese), 繁體中文 (Traditional Chinese), Español, Français, العربية (Arabic) and हिन्दी (Hindi). Pick one in the list at the top of the window; "Auto" follows the game's own language. Traditional Chinese was first made by a player of the community.
 
@@ -110,7 +116,8 @@ Your settings are [b]not written into your save file[/b]. They live in a small f
 [list]
 [*]Double product chance, keep materials chance, cheaper recipes
 [*]Product quantity multiplier and extra products per action
-[*]Woodcutting: instant cut chance. Thieving: never stunned, no damage when caught.
+[*]Woodcutting: instant cut chance. Thieving: never stunned, no damage when caught, extra stealth, extra fortune, rare loot chance.
+[*]Cooking: extra proficiency (fewer failed cooks), keep the ingredients of a failed cook
 [*]Agility: no damage from a failed obstacle, keep the reward of a failed obstacle
 [*]Astrology: knowledge per study, up to x1000
 [*]Ranching: animals never die (their lifetime stands still)
@@ -166,7 +173,7 @@ Your settings are [b]not written into your save file[/b]. They live in a small f
 [list=1]
 [*]Install [b]Melvor Mod Loader[/b] first (see Requirements).
 [*]Open the game folder: Steam > right-click Melvor Idle 2 > Manage > Browse local files.
-[*]Extract [b]CheatMenu-0.8.1.zip[/b] there. The mod ends up in [b]mods\CheatMenu[/b].
+[*]Extract [b]CheatMenu-0.9.0.zip[/b] there. The mod ends up in [b]mods\CheatMenu[/b].
 [*]Start the game from Steam as usual.
 [/list]
 No installer, no .exe, no script. Nothing is written outside the game folder.

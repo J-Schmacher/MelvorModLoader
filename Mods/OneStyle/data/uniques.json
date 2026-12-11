@@ -265,7 +265,7 @@
    }
   ],
   "MechanicName": "Hoarder's Eye",
-  "Mechanic": "When a monster drops an item whose drop chance is 5% or less, gain +25% damage for 90 s and your rare item chance is 15% higher (2% a kill becomes 2.3%). Triggering again refreshes the time; it does not stack.",
+  "Mechanic": "When a monster drops an item whose drop chance is 5% or less, gain +25% damage for 90 s and your rare item chance is 15% higher (0.5% a kill becomes 0.58%). Triggering again refreshes the time; it does not stack.",
   "Flavour": "Qivra sees every shiny thing once and never lets it go.",
   "Icon": "art/items/HoarderSPrism.webp"
  },
@@ -2410,7 +2410,7 @@
    }
   ],
   "MechanicName": "Scrap Hunter",
-  "Mechanic": "On a Slayer task each task monster you kill gives +1% damage and makes your rare item chance 1% higher (up to +30%, so 2% a kill becomes 2.6%), and task monsters come 30% faster. When the task ends the stacks go and you keep 1 token (1 at most): your next elite kill drops one more Rare (3-affix) item.",
+  "Mechanic": "On a Slayer task each task monster you kill gives +1% damage and makes your rare item chance 1% higher (up to +30%, so 0.5% a kill becomes 0.65%), and task monsters come 30% faster. When the task ends the stacks go and you keep 1 token (1 at most): your next elite kill drops one more Rare (3-affix) item.",
   "Flavour": "Baskor walked where the hunt was, and took what was left.",
   "Icon": "art/items/ScrapwindTreads.webp"
  },

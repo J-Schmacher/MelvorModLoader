@@ -128,6 +128,19 @@ public static class Features
         // Getting caught does two things in the game: damage first, then a stun. Each has its own avoid chance.
         new() { Id = "skills.thievingNoDamage", Tab = TabSkills, En = "Thieving: no damage when caught", Kind = FeatureKind.Toggle,
                 Stats = { new("ThievingAction", "DamageAvoidanceChance", "Thieving", "Action", 1) } },
+        // Success = (100 + stealth) / (100 + the target's perception); the Palace Vault has 3580 perception.
+        new() { Id = "skills.thievingStealth", Tab = TabSkills, En = "Thieving: extra stealth", Max = 5000, Step = 50,
+                Stats = { new("ThievingAction", "FlatStealth", "Thieving", "Action", 1) } },
+        // +1% items from a successful steal per point (the game's own Fortune).
+        new() { Id = "skills.thievingFortune", Tab = TabSkills, En = "Thieving: extra fortune", Max = 1000, Step = 10,
+                Stats = { new("ThievingAction", "FlatFortune", "Thieving", "Action", 1) } },
+        new() { Id = "skills.thievingRareLoot", Tab = TabSkills, En = "Thieving: rare loot chance", Suffix = "x",
+                Min = 1, Max = 100, Off = 1, ToMultiplier = Times, Stats = { new("ThievingAction", "PercentRareLootChance", "Thieving", "Action", 1) } },
+        // Success = (69 + level + proficiency) / (69 + the recipe's difficulty); Glowing Soup has 485.
+        new() { Id = "skills.cookingProficiency", Tab = TabSkills, En = "Cooking: extra proficiency", Max = 600, Step = 10,
+                Stats = { new("CookingAction", "FlatProficiency", "Cooking", "Action", 1) } },
+        new() { Id = "skills.cookingKeepOnFail", Tab = TabSkills, En = "Cooking: keep the ingredients of a failed cook", Kind = FeatureKind.Toggle,
+                Stats = { new("CookingAction", "PreservationChanceOnFail", "Cooking", "Action", 1) } },
         // Only the chance to avoid the damage: setting "Damage Taken" to -100% would make the game roll a number
         // between 1 and 0 for the damage.
         new() { Id = "skills.agilityNoDamage", Tab = TabSkills, En = "Agility: no damage from a failed obstacle", Kind = FeatureKind.Toggle,
@@ -273,6 +286,11 @@ public static class Features
         ["skills.instantCut"] = "Chance to fell a tree with a single hit.",
         ["skills.noStun"] = "A failed pickpocket never stuns you (it can still hurt: see the next setting).",
         ["skills.thievingNoDamage"] = "A failed pickpocket no longer hurts you (God mode only covers combat).",
+        ["skills.thievingStealth"] = "Adds to your stealth, so more steals succeed. Your success chance shows on the target's card; +3600 is enough for every target.",
+        ["skills.thievingFortune"] = "Each point gives 1% more items from a successful steal (100 doubles them).",
+        ["skills.thievingRareLoot"] = "Multiplies the chance of a target's rare loot.",
+        ["skills.cookingProficiency"] = "Adds to your cooking proficiency, so fewer cooks fail. +500 makes every recipe succeed.",
+        ["skills.cookingKeepOnFail"] = "A failed cook gives its ingredients back.",
         ["skills.agilityNoDamage"] = "Failing an agility obstacle no longer hurts you (God mode only covers combat).",
         ["skills.agilityKeepReward"] = "Failing an agility obstacle no longer loses the item reward it was carrying.",
         ["skills.astroKnowledge"] = "Multiplies the Knowledge each study adds to a constellation. Astrology XP is a separate setting.",

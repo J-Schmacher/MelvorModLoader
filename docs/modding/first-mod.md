@@ -22,7 +22,7 @@ the screen, and hides it when you press **F10**:
 
 ## 1. Check your tools
 
-You need the game with Melvor Mod Loader installed ([Windows](../players/install) or [macOS](../players/install-macos))
+You need the game with Melvor Mod Loader installed ([installation guide](../players/install))
 (the green line appears when the game starts) and the **.NET 10 SDK**. Open a terminal (PowerShell or Command
 Prompt on Windows, Terminal on macOS) and type:
 
@@ -36,8 +36,12 @@ open a new terminal.
 
 ## 2. Make a folder and a project file
 
-Make a folder for your mod anywhere outside the game, for example `Documents\MelvorMods\HelloMelvor` on Windows
-or `Documents/MelvorMods/HelloMelvor` on macOS. In it, create a file named **`HelloMelvor.csproj`** with this content:
+Make a folder for your mod anywhere outside the game, for example:
+
+- Windows: `Documents\MelvorMods\HelloMelvor`
+- macOS: `Documents/MelvorMods/HelloMelvor`
+
+In it, create a file named **`HelloMelvor.csproj`** with this content:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -122,14 +126,21 @@ one of it and calls **`OnLoad`** once, when the game starts. `ctx` is your mod's
 
 ## 4. Build it
 
-Open a terminal **in your mod's folder** (PowerShell or Command Prompt on Windows, Terminal on macOS) and build:
+Open a terminal **in your mod's folder**.
+
+- Windows 11: right-click the folder's empty space in Explorer, then **Open in Terminal**.
+- macOS: right-click the mod folder in Finder, then choose **Services → New Terminal at Folder**.
+
+Then build:
 
 ```
 dotnet build -c Release
 ```
 
-The last lines should say the build succeeded with 0 errors. Your mod is now in the game folder as
-`mods\HelloMelvor\HelloMelvor.dll` on Windows, or `mods/HelloMelvor/HelloMelvor.dll` on macOS.
+The last lines should say the build succeeded with 0 errors. Your mod is now in the game folder, for example:
+
+- Windows: `mods\HelloMelvor\HelloMelvor.dll`
+- macOS: `mods/HelloMelvor/HelloMelvor.dll`
 
 ## 5. See it run
 

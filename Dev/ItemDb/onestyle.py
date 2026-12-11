@@ -100,18 +100,19 @@ def add(db, img_dir):
              "the chest's own gear piece can come rare. A dungeon's final boss also drops that dungeon's gear rare, as often as its "
              "chest gives gear, and the 40 dungeon-only pieces only come rare from their own dungeon. Item level = the monster's "
              "combat level (+5 on your slayer task or a dungeon's last boss); best tier T5 below 15, T4 from 15, T3 from 35, T2 from 60, T1 "
-             "from 85. An affix rolls its best tier 50%, one lower 35%, two lower 15%. Hold Alt over one in the game to see its tiers.")
+             "from 85. An affix rolls its best tier 60% and one lower 40%. Hold Alt over one in the game to see its tiers. A drop filter "
+             "in the One Style window can sell the drops you do not want at once (One Style 0.5.0).")
     # A Unique drops two items: a Rare (1 in 5 with 4 affixes) and one more at the Champion's odds (Magic 60%, Rare 33%, Rare
     # with 4 affixes 7%). "ch" is the chance of at least one, "exp" how many on average.
     for rid, name, rarity, count, srcs in [
         ("OsRMagic", "Magic item", "Magic", "2 affixes (1 prefix, 1 suffix)",
-         [("Any monster", "kill", 0.01, 0.01), ("Champion", "Champion kill", 0.60, 0.60), ("Unique (its second item)", "Unique kill", 0.60, 0.60),
+         [("Any monster", "kill", 0.0025, 0.0025), ("Champion", "Champion kill", 0.60, 0.60), ("Unique (its second item)", "Unique kill", 0.60, 0.60),
           ("Dungeon chest", "gear piece in a chest", 0.20, 0.20)]),
         ("OsRRare", "Rare item", "Rare", "3 affixes (at most 2 prefixes and 2 suffixes)",
-         [("Any monster", "kill", 0.01 * 0.8, 0.01 * 0.8), ("Champion", "Champion kill", 0.33, 0.33),
+         [("Any monster", "kill", 0.0025 * 0.8, 0.0025 * 0.8), ("Champion", "Champion kill", 0.33, 0.33),
           ("Unique", "Unique kill", 1 - 0.2 * 0.67, 0.8 + 0.33), ("Dungeon chest", "gear piece in a chest", 0.08, 0.08)]),
         ("OsRRare4", "Rare item (4 affixes)", "Rare4", "4 affixes (2 prefixes, 2 suffixes)",
-         [("Any monster", "kill", 0.01 * 0.2, 0.01 * 0.2), ("Champion", "Champion kill", 0.07, 0.07),
+         [("Any monster", "kill", 0.0025 * 0.2, 0.0025 * 0.2), ("Champion", "Champion kill", 0.07, 0.07),
           ("Unique", "Unique kill", 1 - 0.8 * 0.93, 0.2 + 0.07), ("Dungeon chest", "gear piece in a chest", 0.02, 0.02)]),
     ]:
         db["items"].append({

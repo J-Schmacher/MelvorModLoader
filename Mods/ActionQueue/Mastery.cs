@@ -51,7 +51,7 @@ public static class Mastery
         /// <summary>The game's counter of a counted task (null for a condition or trigger task); tests set it near the end.</summary>
         public GamesByMalcs.Melvor2.Goals.IActiveGoal? Counter => Active.ActiveGoal;
         public bool Done => Active.IsComplete;
-        /// <summary>The game's own words for it, in the game's language of the moment ("Catch Deep Blue 2,500 times (using ...)").</summary>
+        /// <summary>The game's own words for it, in the game's language of the moment ("Catch Deep Blue 2,500 times while using ...").</summary>
         public string Text => Describe(Data, Active);
     }
 
@@ -100,16 +100,26 @@ public static class Mastery
     }
 
     /// <summary>The task with this id, or null (not in this game: another version, a mod's task gone).</summary>
-    public static Task? Find(string id)
+    public static Task? Find(string? id)
     {
+        if (string.IsNullOrEmpty(id)) return null;   // (a goal from a damaged file)
         lock (s_lock) return s_byId.TryGetValue(id, out Task? t) ? t : null;
     }
 
     /// <summary>
     /// The task's words for a step or the queue's stop: read from the game in its language of the moment, or the words
-    /// saved with the goal when the task is not in this game (and off the main thread: offline progress).
+    /// saved with the goal when the task is not in this game (and off the main thread: offline progress, where the saved
+    /// words were brought up to date when the character was loaded, see <see cref="Renamed"/>).
     /// </summary>
     public static string NameOf(string id, string saved) => Targets.OnMainThread && Find(id) is { } t ? t.Text : saved;
+
+    /// <summary>
+    /// The game's words for a saved goal's task when they differ from the saved ones (call on the main thread), else
+    /// null. Up to 0.24.1 the 46 Woodcutting tasks were saved with a placeholder (see <see cref="Describe"/>); the queue
+    /// puts the game's words in when a character is loaded, so offline progress and share codes show them too.
+    /// </summary>
+    public static string? Renamed(string id, string saved) =>
+        Targets.OnMainThread && Find(id) is { } t && t.Text is var text && text != t.Id && text != saved ? text : null;
 
     /// <summary>True when the task names one of these ids (the step's target, or what it makes).</summary>
     public static bool IsFor(Task t, IReadOnlyCollection<string> ids) => ids.Any(t.Mentions.Contains);
@@ -220,27 +230,21 @@ public static class Mastery
         s_spaces.Replace(s_markup.Replace(s_pictures.Replace(s_count.Replace(text, m => m.Groups[2].Value.Trim()), ""), ""), " ").Trim();
 
     /// <summary>
-    /// The task's words as the game's Mastery Guild shows them, without the colour markup and without the count it has
-    /// reached ("Catch a Fish in Calm Shallows 2,000 times": the progress is shown apart). A goal's own conditions
-    /// ("while using Melee") are part of it, in the game's own words, so two tasks that differ only there do not look
-    /// the same; after a task's own custom words they follow in brackets.
+    /// The task's words as the game's Mastery Guild shows them: its goal's words, without the colour markup and without
+    /// the count it has reached ("Catch a Fish in Calm Shallows 2,000 times": the progress is shown apart). A goal's own
+    /// conditions ("while using Melee") are part of it, in the game's own words, so two tasks that differ only there do
+    /// not look the same. A task's own custom words come only when its goal has none: the game's screen never shows
+    /// them, and in 0.11.8 they are a placeholder on 46 Woodcutting tasks ("This is a custom description for a custom
+    /// task", reported on Discord, 9 Dec).
     /// </summary>
     static string Describe(MasteryGuildTask task, ActiveMasteryGuildTask active)
     {
         try
         {
-            if (task.CustomDescription?.Text is { Length: > 0 } custom)
-            {
-                string text = Plain(custom);
-                var conditions = (task.Goal?.Conditions?.Conditions ?? (IEnumerable<Condition>)Array.Empty<Condition>())
-                    .Select(c => { try { return Plain(c.GetDescription(centered: false, coloured: false)); } catch { return ""; } })
-                    .Where(c => c != "").ToList();
-                if (conditions.Count > 0) text += $" ({string.Join("; ", conditions)})";
-                return text == "" ? task.Id : text;
-            }
             string words = Plain(active.ActiveGoal?.GetLocalDescription()
                 ?? active.ConditionGoal?.GetTaskDescription(centered: false, coloured: false)
                 ?? active.TriggerGoal?.GetLocalDescription() ?? "");
+            if (words == "" && task.CustomDescription?.Text is { Length: > 0 } custom) words = Plain(custom);
             return words == "" ? task.Id : words;
         }
         catch { return task.Id; }

@@ -1,11 +1,11 @@
-Cheat Menu 0.8.1  -  a mod for Melvor Idle 2
+Cheat Menu 0.9.0  -  a mod for Melvor Idle 2
 ============================================
 
 One window with more than 60 settings and tools: bank slots, XP, game speed, skill bonuses,
 combat, per-skill XP and speed, a loot filter, a list of materials no recipe should ask for,
 and tools that give items, currency and levels.
 
-Tested with game version 0.11.6-alpha.1 and Melvor Mod Loader 0.1.3.
+Tested with game version 0.11.7 (the update of 25 November 2026) and Melvor Mod Loader 0.3.0.
 
 
 REQUIRES
@@ -48,6 +48,13 @@ GOOD TO KNOW
 - God mode only covers combat. Agility and Thieving have their own settings on the Skills
   page: no damage from a failed obstacle, keep the obstacle's reward, and no damage when
   caught pickpocketing ("never stunned" only stops the stun).
+- Thieving and Cooking (Skills page, new in 0.9.0): extra stealth, so more steals succeed
+  (+3600 is enough for every target); extra fortune, 1% more items from a steal per point;
+  a rare loot multiplier; extra cooking proficiency, so fewer cooks fail (+500: none fail);
+  and a switch that gives back the ingredients of a failed cook. The game's own pages show
+  the new success chances.
+- For more arrows, bolts, javelins or runes per action, use "Extra products per action" on
+  the Skills page: it counts for Fletching and Runecrafting too.
 - Game speed runs the whole game faster while you play. It does not change how fast the
   game computes offline progress.
 - "Farming: normal pace" and "Ranching: normal pace" (Speed page) keep crops, the grain mill

@@ -1,4 +1,4 @@
-Multitask 0.7.1  -  a mod for Melvor Idle 2
+Multitask 0.7.4  -  a mod for Melvor Idle 2
 ===========================================
 
 Do more than one thing at a time. Nothing to set up: pick how many extra slots and play as usual.
@@ -15,7 +15,7 @@ Fish, then start cooking: both run. Go mining, then start a fight: both run.
 This is a cheat: the game is balanced around one action at a time. Use it if that is the
 game you want to play.
 
-Tested with game version 0.11.6-alpha.1 and Melvor Mod Loader 0.2.0.
+Tested with game version 0.11.8 (the update of 2 December 2026) and Melvor Mod Loader 0.3.1.
 
 
 REQUIRES
@@ -61,10 +61,11 @@ GOOD TO KNOW
   such an action leaves the list instead, making room for the next one.
 - Work done in steps is kept: a heist's stage (Thieving), a hunt's survey, tracks and
   tracking steps (Hunting), how far a potion has got (Herblore: preparing, heating,
-  stirring, bottling) and the obstacle an Agility course has reached. The game throws those
-  steps away whenever it stops an action, and it stops every action when you start another;
-  Multitask puts them back when it starts the action again. Starting the same heist, hunt,
-  potion or course yourself still begins it afresh.
+  stirring, bottling), the obstacle an Agility course has reached and the monster a dungeon
+  has reached. The game throws those steps away whenever it stops an action, and it stops
+  every action when you start another; Multitask puts them back when it starts the action
+  again. A dungeon goes on with the monster it was fighting (its health full again). Starting
+  the same heist, hunt, potion, course or dungeon yourself still begins it afresh.
 - An Agility course with an entry fee (the Arena courses take Arena Entry Tickets) is not
   paid twice: the game takes the fee on every start, so when Multitask starts a run that
   was already paid for, the fee is not taken again. A run you started with your last

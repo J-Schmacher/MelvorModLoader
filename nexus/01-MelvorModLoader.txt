@@ -15,7 +15,7 @@ GEREKSINIM (Requirements):
 None.
 
 YUKLENECEK DOSYALAR (MelvorModLoader_src klasorunden):
-MAIN FILE:      dist\MelvorModLoader-0.3.0.zip      (name: Melvor Mod Loader, version 0.3.0)
+MAIN FILE:      dist\MelvorModLoader-0.3.1.zip      (name: Melvor Mod Loader, version 0.3.1)  -  0.3.0 dosyasini Archived yap
 OPTIONAL FILE:  dist\MelvorModLoader-ModdersKit-0.2.0.zip   (name: Modder's Kit - guide and example mod, version 0.2.0)   -  0.3.0'da degismedi, Nexus'taki 0.2.0 kalir
 OPTIONAL FILE:  dist\DebugMenu-1.0.3.zip            (name: Debug Menu (F9), version 1.0.3)
 
@@ -23,6 +23,12 @@ YUKLENECEK GORUNTULER (MelvorModLoader_src klasorunden):
 Dev\shots\0-oyun.png, Dev\shots\ornek-mod.png, Dev\shots\menu-5-combat.png, Dev\shots\banka-2-toplu-satis.png, Dev\shots\sira-2-pencere.png
 
 DEGISIKLIK LISTESI (Changelogs sekmesi):
+0.3.1
+- Fixed: short drops in frame rate (60 to 30-45 and back, again and again). Mods look for parts of the game's screen through the loader, and every look went through each of the 10,000 or so elements on screen, 20-30 ms each time, longer than a frame. The loader now keeps what it found and remembers what is not there, so asking again costs next to nothing (reported by Mstersir, thank you!)
+- The search itself is about four times faster when it has to look
+- Linux and Steam Deck: the loader needs the Windows version of the game through Proton (Properties > Compatibility > force a Steam Play tool). The native Linux version shows ".NET assemblies not found"
+- Tested on game version 0.11.8
+
 0.3.0
 - New: the loader tells you on the screen when a mod did not start or was switched off after an error (nearly always a game update), not only in the log
 - New: a mod that is still in the mods folder and did not start is not treated as removed: its items in your save are left alone (not turned into normal items), and a copy of the save is kept in mods\rescue-kept
@@ -59,7 +65,7 @@ For players it is a one-time install. For mod authors it is a small, typed C# AP
 [center][b][url=https://discord.gg/q6aexZZSAf]Join Discord for updates, support and feedback[/url]  |  [url=https://falorfrozen-cmd.github.io/MelvorModLoader/]Wiki and guides[/url]  |  [url=https://github.com/falorfrozen-cmd/MelvorModLoader]Source on GitHub[/url]  |  [url=https://www.patreon.com/cw/ModPact]Support on Patreon[/url][/b][/center]
 
 [size=5][b]Start here[/b][/size]
-This is Melvor Mod Loader [b]0.3.0[/b] for Windows / Steam, tested on game version [b]0.11.7[/b] (the update of 25 November 2026). Melvor Idle 2 is in alpha: a game update can break the loader or a mod until they are updated. If the game ever fails to start, delete [b]override.cfg[/b] and it runs without mods again.
+This is Melvor Mod Loader [b]0.3.1[/b] for Windows / Steam, tested on game version [b]0.11.8[/b] (the update of 2 December 2026). Melvor Idle 2 is in alpha: a game update can break the loader or a mod until they are updated. If the game ever fails to start, delete [b]override.cfg[/b] and it runs without mods again.
 
 [size=5][b]What it does[/b][/size]
 [list]
@@ -86,7 +92,7 @@ Each has its own page: click a name above.
 [size=5][b]Install[/b][/size]
 [list=1]
 [*]Open the game folder: Steam > right-click Melvor Idle 2 > Manage > Browse local files.
-[*]Extract [b]MelvorModLoader-0.3.0.zip[/b] there. [b]override.cfg[/b] must end up next to [b]Melvor2.exe[/b].
+[*]Extract [b]MelvorModLoader-0.3.1.zip[/b] there. [b]override.cfg[/b] must end up next to [b]Melvor2.exe[/b].
 [*]Start the game from Steam as usual.
 [/list]
 No installer, no .exe, no script. Nothing is written outside the game folder.
@@ -123,7 +129,8 @@ Mods are C# class libraries. Your code runs inside the game with direct, type-ch
 
 [size=5][b]Good to know[/b][/size]
 [list]
-[*]Windows / Steam only for now.
+[*]Windows / Steam only for now. On Linux or Steam Deck, run the Windows version of the game through Proton (Steam > Properties > Compatibility > force a Steam Play tool); the native Linux version cannot start the loader and says ".NET assemblies not found". We have not tested Proton ourselves yet.
+[*]Fewer frame drops (new in 0.3.1): the loader keeps the parts of the screen mods ask for, so mods that look for them often no longer cost frames.
 [*]Mods change your game. Keep backups of your saves (the Save Backup mod does it for you).
 [*]This is an unofficial, fan-made project and is not affiliated with the developers of Melvor Idle 2.
 [/list]

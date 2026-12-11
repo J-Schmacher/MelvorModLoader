@@ -1,4 +1,4 @@
-COMBAT ADVISOR 0.1.1  -  for Melvor Idle 2 (requires Melvor Mod Loader)
+COMBAT ADVISOR 0.1.2  -  for Melvor Idle 2 (requires Melvor Mod Loader)
 =======================================================================
 
 Before you fight: is it safe to leave running, how fast you kill each monster, and
@@ -57,6 +57,13 @@ other cards go on as normal. Please send MelvorModLoader.log from the game folde
 (it names the monster and the reason) so it can be fixed.
 
 CHANGES
+0.1.2  Fewer frame drops: away from the combat menu, the advisor looked for it twice a
+       second, and each look went through everything on the screen (20-30 ms, longer
+       than a frame). It now notices the menu when the game opens it and does not search.
+       Found thanks to a lag report by Mstersir on Nexus.
+       The advisor also lets go of the monster cards of earlier visits to the combat
+       page: after a change of gear, one of those could stop the update for a moment
+       and write an error to MelvorModLoader.log.
 0.1.1  An error on one monster no longer stops the advisor: before, the lines could
        freeze with the last numbers (for example the slimes) on every card the game
        reused for other areas. Such a monster now says so on its own card.

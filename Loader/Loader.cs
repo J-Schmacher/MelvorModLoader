@@ -30,6 +30,7 @@ public static class Loader
         try
         {
             s_tree = (SceneTree)Engine.GetMainLoop();
+            GameAccess.Watch();   // before the mods: their searches of the tree are kept from the start
             Hotkeys.Start();
             LoadMods();
             s_tree.ProcessFrame += OnFrame;

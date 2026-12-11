@@ -46,7 +46,7 @@ public static partial class Elites
     /// <summary>Draws (or takes away) the badges and the bar frame on every combat view. Main thread only.</summary>
     static void UpdateBadges(SceneTree tree, bool on)
     {
-        foreach (CombatActiveView view in Find<CombatActiveView>(tree.Root))
+        foreach (CombatActiveView view in InTree<CombatActiveView>())
         {
             CharacterHealthProgressBar bar;
             try { bar = EnemyBarOf(view); } catch { continue; }

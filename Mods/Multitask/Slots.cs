@@ -100,6 +100,7 @@ public static class Slots
     static readonly HashSet<string> s_ranOut = new();
     static readonly ConditionalWeakTable<ActionComponent, object> s_stopWatched = new();
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]   // (see Bind, 0.7.4)
     static void WatchRunOut(ActionComponent action)
     {
         if (s_stopWatched.TryGetValue(action, out _)) return;
@@ -238,7 +239,16 @@ public static class Slots
         s_stops.Clear();
         lock (s_ranOut) s_ranOut.Clear();
         Progress.Clear();
-        foreach (ActionComponent action in s_actions.Values) { WatchStops(action); WatchRunOut(action); Progress.Watch(action); }
+        // (one by one: on a game build where something they read differs, only that one is not watched, 0.7.4)
+        foreach (ActionComponent action in s_actions.Values)
+        {
+            try { WatchStops(action); }
+            catch (Exception e) { Log($"Multitask: the 'stop when' of {action.Entity.Id} could not be watched: " + e.Message); }
+            try { WatchRunOut(action); }
+            catch (Exception e) { Log($"Multitask: {action.Entity.Id} running out could not be watched: " + e.Message); }
+            try { Progress.Watch(action); }
+            catch (Exception e) { Log($"Multitask: the progress of {action.Entity.Id} could not be watched: " + e.Message); }
+        }
         Changed?.Invoke();
     }
 
@@ -246,6 +256,7 @@ public static class Slots
     /// Notes a skill's "stop when" the moment its action stops, before the game clears it. The game's own handler
     /// that clears it is taken off the action's Stopped event and put back after this one, so this one runs first.
     /// </summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]   // (see Bind, 0.7.4)
     static void WatchStops(ActionComponent action)
     {
         try
@@ -267,42 +278,51 @@ public static class Slots
         catch (Exception e) { Log("Multitask: the 'stop when' of a skill could not be watched: " + e.Message); }
     }
 
+    // (runs inside the game's own Stopped event: the body is a method of its own, so a game build where these members
+    // differ fails inside this catch and never in the game's event, 0.7.4)
     static void NoteStop(string entity, ActionComponent action, ActionUntilXComponent untilX)
     {
-        try
-        {
-            Condition? condition = untilX.StopCondition;
-            IActiveGoal? goal = untilX.StopGoal;
-            Goal? goalData = goal == null ? null : StopGoalData(untilX);
-            // Nothing set, or it is stopping because the goal was reached: nothing to keep. (The game has already
-            // let go of the recipe here; the one this mod saw running is the one the "stop when" belongs to.)
-            Kept? kept = s_recent.FirstOrDefault(k => k.Entity == entity);
-            if ((condition == null && goalData == null) || condition?.IsMet == true || goal?.IsComplete == true || kept == null)
-            {
-                s_stops.Remove(entity);
-                return;
-            }
-            s_stops[entity] = new StopNote(kept.TargetId, condition, goalData, goal?.CurrentProgress ?? 0);
-        }
+        try { NoteStopNow(entity, untilX); }
         catch (Exception e) { s_stops.Remove(entity); Log("Multitask: a 'stop when' could not be noted: " + e.Message); }
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    static void NoteStopNow(string entity, ActionUntilXComponent untilX)
+    {
+        Condition? condition = untilX.StopCondition;
+        IActiveGoal? goal = untilX.StopGoal;
+        Goal? goalData = goal == null ? null : StopGoalData(untilX);
+        // Nothing set, or it is stopping because the goal was reached: nothing to keep. (The game has already
+        // let go of the recipe here; the one this mod saw running is the one the "stop when" belongs to.)
+        Kept? kept = s_recent.FirstOrDefault(k => k.Entity == entity);
+        if ((condition == null && goalData == null) || condition?.IsMet == true || goal?.IsComplete == true || kept == null)
+        {
+            s_stops.Remove(entity);
+            return;
+        }
+        s_stops[entity] = new StopNote(kept.TargetId, condition, goalData, goal?.CurrentProgress ?? 0);
     }
 
     /// <summary>Puts a skill's "stop when" back after this mod started it again (only for the same recipe).</summary>
     static void PutStopBack(Kept kept, ActionComponent action)
     {
         if (!s_stops.Remove(kept.Entity, out StopNote? note) || note.TargetId != kept.TargetId) return;
-        try
-        {
-            ActionUntilXComponent? untilX = action.Entity.Components.Values.OfType<ActionUntilXComponent>().FirstOrDefault();
-            if (untilX == null || untilX.StopCondition != null || untilX.StopGoal != null) return;   // it has one of its own now
-            if (note.Condition != null) SetStopCondition(untilX, note.Condition);
-            else if (note.Goal != null)
-            {
-                SetStopGoal(untilX, note.Goal);
-                untilX.StopGoal?.SetCurrentProgress(note.Progress);
-            }
-        }
+        try { PutStopBackNow(note, action); }
         catch (Exception e) { Log($"Multitask: the 'stop when' of {kept.Title} could not be put back: " + e.Message); }
+    }
+
+    /// <summary>(a method of its own, so a game build where these members differ fails inside PutStopBack's catch, 0.7.4)</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    static void PutStopBackNow(StopNote note, ActionComponent action)
+    {
+        ActionUntilXComponent? untilX = action.Entity.Components.Values.OfType<ActionUntilXComponent>().FirstOrDefault();
+        if (untilX == null || untilX.StopCondition != null || untilX.StopGoal != null) return;   // it has one of its own now
+        if (note.Condition != null) SetStopCondition(untilX, note.Condition);
+        else if (note.Goal != null)
+        {
+            SetStopGoal(untilX, note.Goal);
+            untilX.StopGoal?.SetCurrentProgress(note.Progress);
+        }
     }
 
     /// <summary>No character is open any more.</summary>
@@ -733,12 +753,16 @@ public static class Slots
         // The bar bound itself to whatever started last (also to what this mod just started again).
         if (!reordered && !s_startedNow) return;
         s_startedNow = false;
-        try
-        {
-            if (s_footer == null || !Godot.GodotObject.IsInstanceValid(s_footer)) s_footer = GameAccess.FindNode<GameFooter>();
-            s_footer?.Update();
-        }
+        try { RefreshFooter(); }
         catch (Exception e) { Log("The bottom bar could not be refreshed: " + e.Message); }
+    }
+
+    /// <summary>(a method of its own, so a game build with another bottom bar fails inside <see cref="Order"/>'s catch, 0.7.4)</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    static void RefreshFooter()
+    {
+        if (s_footer == null || !Godot.GodotObject.IsInstanceValid(s_footer)) s_footer = GameAccess.FindNode<GameFooter>();
+        s_footer?.Update();
     }
 
     /// <summary>Tells other mods (the Action Queue) which skills are being kept running beside the latest action.</summary>

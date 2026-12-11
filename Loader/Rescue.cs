@@ -112,6 +112,12 @@ static class Rescue
     static bool s_hooked;
     static int s_frames;
 
+    /// <summary>The loader's watch of the scene tree (<see cref="GameAccess.Watch"/>) passes every new node here.</summary>
+    internal static void Added(Godot.Node node)
+    {
+        if (node is GamesByMalcs.Melvor2.GameMenus.GameView view) { s_view = view; Early(view); }
+    }
+
     /// <summary>The open game without searching the whole scene tree every frame: the game's view is noted when it
     /// enters the tree. Should that ever be missed, the tree is searched twice a second as before.</summary>
     static Game? Current()
@@ -119,8 +125,7 @@ static class Rescue
         if (!s_hooked)
         {
             s_hooked = true;
-            try { ((Godot.SceneTree)Godot.Engine.GetMainLoop()).NodeAdded += node => { if (node is GamesByMalcs.Melvor2.GameMenus.GameView view) { s_view = view; Early(view); } }; }
-            catch (Exception e) { Log.Write("Rescue: " + e.Message); }
+            GameAccess.Watch();
         }
         if (s_view != null && Godot.GodotObject.IsInstanceValid(s_view) && s_view.IsInsideTree()) return GameAccess.GameOf(s_view);
         s_view = null;

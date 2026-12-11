@@ -98,14 +98,14 @@ public static class Uniques
     /// <summary>For tests: the next Unique kill drops its item.</summary>
     public static bool ForceNext;
 
-    /// <summary>A Unique monster died: its unique item drops 15% of the time.</summary>
+    /// <summary>A Unique monster died: its unique item drops 15% of the time (times the settings' UniqueItemChance).</summary>
     public static void OnUniqueKilled(Game game, Enemy enemy)
     {
         if (RareItems.SafeMode || ForMonster(enemy.Id) is not { } def) return;   // safe mode: this character's rare items rest
         SavedData data = RareItems.Data;
         bool forced = ForceNext;
         ForceNext = false;
-        if (!forced && Random.Shared.NextDouble() >= Chance)
+        if (!forced && Random.Shared.NextDouble() >= ChanceNow(def))
         {
             data.UniqueMisses[def.Id] = data.UniqueMisses.GetValueOrDefault(def.Id) + 1;
             return;
@@ -123,6 +123,6 @@ public static class Uniques
         RareItems.DropToast(record);
     }
 
-    /// <summary>The chance of a monster's unique item on its next Unique kill (always the same).</summary>
-    public static double ChanceNow(UniqueDef def) => Chance;
+    /// <summary>The chance of a monster's unique item on its next Unique kill: 15% times the settings (0.6.0), at most 100%.</summary>
+    public static double ChanceNow(UniqueDef def) => Math.Min(1, Chance * Tuning.UniqueItemChance);
 }
