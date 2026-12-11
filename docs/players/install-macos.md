@@ -50,6 +50,15 @@ Melvor Idle 2/
 Keep the whole package together. It supports Intel and Apple Silicon Macs; you do not need to choose a CPU folder.
 If another loader was previously installed inside the app, restore the original app first.
 
+On Apple Silicon, Steam needs Rosetta to start the launch-option wrapper. If needed, install it in Terminal:
+
+```sh
+/usr/sbin/softwareupdate --install-rosetta --agree-to-license
+```
+
+The wrapper clears the quarantine attribute inherited from the downloaded archive only from its own two
+native bridges so the game can load them.
+
 ## 3. Set the Steam launch option
 
 In Steam: right-click **Melvor Idle 2**, then **Properties → General → Launch Options**. Paste this entire line:
@@ -101,7 +110,7 @@ Restart the game. The green line now counts your mods, for example `7 mod`.
 ## Removing
 
 - **One mod:** delete its folder in `mods`, for example `mods/CheatMenu`.
-- **Everything:** close the game and double-click `uninstall-melvor-mod-loader.command` beside `Melvor2.app`.
+- **Everything:** close the game, open Terminal in the game folder, and run `/bin/bash ./uninstall-melvor-mod-loader.command`.
   Then open Steam **Properties → General → Launch Options** and remove:
 
   ```text
@@ -112,11 +121,9 @@ Restart the game. The green line now counts your mods, for example `7 mod`.
   The game then starts exactly as before. The `mods` folder and log files are kept; without the loader the
   game ignores them.
 
-If the removal command does not open, open Terminal in the game folder and run:
-
-```sh
-/bin/bash ./uninstall-melvor-mod-loader.command
-```
+For manual removal, delete the loader files listed under Install and remove only the `MelvorModLoader` entry
+from `[autoload]` in the game's user settings file
+`~/Library/Application Support/Games By Malcs/Melvor Idle 2/device_settings/override.cfg`.
 
 {: .note }
 > **Your saves are safe either way.** The loader writes nothing into your save files. A mod that changes your
@@ -132,6 +139,8 @@ If the removal command does not open, open Terminal in the game folder and run:
 - Nexus Mods scans every upload for viruses.
 
 ## Getting help
+
+If Steam reports **OS Error 0** before the wrapper starts on Apple Silicon, check that Rosetta is installed.
 
 Attach `MelvorModLoader.log` and `MelvorModLoader-runtime.log` from the game folder, if present.
 Include the game and loader versions and the error shown.

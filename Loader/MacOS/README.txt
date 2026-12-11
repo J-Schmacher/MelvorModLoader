@@ -28,7 +28,13 @@ After extracting, the game folder contains:
 
 The package files must sit beside the app, not inside it or in a sub-folder.
 Keep the whole package together. It supports Intel and Apple Silicon Macs;
-no CPU folder selection or extra tools are needed.
+no CPU folder selection is needed. On Apple Silicon, install Rosetta for Steam
+to start the wrapper. If needed, run this in Terminal:
+
+/usr/sbin/softwareupdate --install-rosetta --agree-to-license
+
+The wrapper clears the browser-download quarantine attribute only from its own
+two native bridges so the game can load them.
 If another loader was previously installed inside the app, restore the original app first.
 
 
@@ -94,15 +100,18 @@ and the same Steam launch option.
 
 UNINSTALL
 ---------
-Close the game and double-click uninstall-melvor-mod-loader.command beside the app.
+Close the game, open Terminal in the game folder, and run:
+
+/bin/bash ./uninstall-melvor-mod-loader.command
 Then remove this line from Steam > Properties > General > Launch Options:
 
 /bin/bash ./melvor-mod-loader.sh %command%
 
 If it was the only option, leave the field empty. Restore an earlier custom option
 if appropriate. The game then starts exactly as before. Your mods and log files stay.
-If the removal command does not open, open Terminal in the game folder and run:
-/bin/bash ./uninstall-melvor-mod-loader.command
+For manual removal, delete the loader files listed above and remove only its
+MelvorModLoader entry from [autoload] in the game's user settings file:
+~/Library/Application Support/Games By Malcs/Melvor Idle 2/device_settings/override.cfg
 
 Do you use a mod that keeps items of its own (see above)? Then remove that mod
 first, open every character once while the loader is still installed, and wait
@@ -112,6 +121,8 @@ those items back.
 
 TROUBLESHOOTING
 ---------------
+If Steam reports OS Error 0 before the wrapper runs on Apple Silicon, check that
+Rosetta is installed.
 The loader writes a log on every start, next to Melvor2.app:
    MelvorModLoader.log
    MelvorModLoader-runtime.log

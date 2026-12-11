@@ -88,8 +88,8 @@ check in the game that looks for mods. Still, if you share saves or compare prog
 about cheat mods.
 
 **Does it work on Mac, Linux or Steam Deck?**
-Not yet: the loader is built for Windows. On Linux and Steam Deck the Windows version of the game under
-Proton has not been tested.
+The loader supports Windows and [macOS](install-macos). On Linux and Steam Deck the Windows version of
+the game under Proton has not been tested.
 
 **Where do I ask for help?**
 On [Discord](https://discord.gg/q6aexZZSAf) or in the Posts tab of the mod's Nexus page. Attach
