@@ -2,6 +2,12 @@
 set -euo pipefail
 mod_root="$(cd "$(dirname "$0")" && pwd -P)"
 runtime_log="$mod_root/MelvorModLoader-runtime.log"
+action=add
+error_prefix='[Melvor Mod Loader] STARTUP ERROR:'
+if [ "$#" -eq 1 ] && [ "$1" = "--remove-autoload" ]; then
+  action=remove
+  error_prefix='[Melvor Mod Loader] UNINSTALL ERROR:'
+fi
 
 logs_are_regular() {
   local path
@@ -11,15 +17,16 @@ logs_are_regular() {
 }
 
 fail() {
-  printf '[Melvor Mod Loader] %s\n' "$1" >&2
+  local message="$error_prefix $1"
+  printf '%s\n' "$message" >&2
   if logs_are_regular; then
-    { printf '[Melvor Mod Loader] %s\n' "$1" >> "$runtime_log"; } 2>/dev/null || :
+    { printf '%s\n' "$message" >> "$runtime_log"; } 2>/dev/null || :
   fi
   exit 1
 }
 
 # Steam may start the launch-option shell under Rosetta on Apple Silicon.
-if [ "$#" -gt 0 ] && [ "$1" != "--remove-autoload" ] &&
+if [ "$#" -gt 0 ] && [ "$action" = add ] &&
    [ "${MELVOR_MODLOADER_REEXEC:-}" != 1 ] &&
    [ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null || :)" = 1 ] &&
    [ "$(/usr/bin/uname -m)" != arm64 ]; then
@@ -70,17 +77,12 @@ prepare_loader() {
       /usr/bin/xattr -d com.apple.quarantine "$path" || fail "Could not prepare the loader bridge: $path"
     fi
   done
-  mkdir -p "$mod_root/mods"
+  mkdir -p "$mod_root/mods" || fail "Could not create the mods folder."
 }
 
-action=add
-if [ "$#" -eq 1 ] && [ "$1" = "--remove-autoload" ]; then
-  action=remove
-else
-  [ "$#" -gt 0 ] || fail "Use this script with %command% in the Steam launch options."
-fi
 desired=""
 if [ "$action" = add ]; then
+  [ "$#" -gt 0 ] || fail "Use this script with %command% in the Steam launch options."
   steam_command=("$@")
   app=""
   game_index=-1
@@ -105,7 +107,9 @@ if [ "$action" = add ]; then
   done
   [ -n "$app" ] || fail "The Steam command did not include the Melvor Idle 2 app. Check %command%."
 
-  executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")" || fail "Could not read the game executable from Info.plist."
+  if ! executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist" 2>&1)"; then
+    fail "Could not read CFBundleExecutable from Info.plist: $executable"
+  fi
   binary="$app/Contents/MacOS/$executable"
   [ -x "$binary" ] || fail "The original game executable was not found."
   prepare_loader
