@@ -1,7 +1,32 @@
 #!/bin/bash
 set -euo pipefail
-fail() { printf '[Melvor Mod Loader] %s\n' "$1" >&2; exit 1; }
 mod_root="$(cd "$(dirname "$0")" && pwd -P)"
+runtime_log="$mod_root/MelvorModLoader-runtime.log"
+
+logs_are_regular() {
+  local path
+  for path in "$runtime_log" "$runtime_log.previous"; do
+    [ ! -L "$path" ] && { [ ! -e "$path" ] || [ -f "$path" ]; } || return 1
+  done
+}
+
+fail() {
+  printf '[Melvor Mod Loader] %s\n' "$1" >&2
+  if logs_are_regular; then
+    { printf '[Melvor Mod Loader] %s\n' "$1" >> "$runtime_log"; } 2>/dev/null || :
+  fi
+  exit 1
+}
+
+# Steam may start the launch-option shell under Rosetta on Apple Silicon.
+if [ "$#" -gt 0 ] && [ "$1" != "--remove-autoload" ] &&
+   [ "${MELVOR_MODLOADER_REEXEC:-}" != 1 ] &&
+   [ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null || :)" = 1 ] &&
+   [ "$(/usr/bin/uname -m)" != arm64 ]; then
+  export MELVOR_MODLOADER_REEXEC=1
+  exec /usr/bin/arch -arm64 /bin/bash "$0" ${1+"$@"}
+fi
+
 config="${MELVOR_MODLOADER_USER_CONFIG:-$HOME/Library/Application Support/Games By Malcs/Melvor Idle 2/device_settings/override.cfg}"
 data_root="$mod_root/data_MelvorModLoader_macos"
 processor="$data_root/user-config.awk"
@@ -36,6 +61,13 @@ prepare_loader() {
       END { exit(found ? 0 : 1) }
     ' "$config_file"; then
       fail "Another .NET loader is configured inside the app. Restore the original app first."
+    fi
+  done
+  # Archive Utility can propagate the download attribute to the native bridges.
+  for folder in arm64 x86_64; do
+    path="$data_root/$folder/libmelvor_mod_loader.dylib"
+    if /usr/bin/xattr -p com.apple.quarantine "$path" >/dev/null 2>&1; then
+      /usr/bin/xattr -d com.apple.quarantine "$path" || fail "Could not prepare the loader bridge: $path"
     fi
   done
   mkdir -p "$mod_root/mods"
@@ -73,7 +105,7 @@ if [ "$action" = add ]; then
   done
   [ -n "$app" ] || fail "The Steam command did not include the Melvor Idle 2 app. Check %command%."
 
-  executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+  executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")" || fail "Could not read the game executable from Info.plist."
   binary="$app/Contents/MacOS/$executable"
   [ -x "$binary" ] || fail "The original game executable was not found."
   prepare_loader
@@ -119,9 +151,6 @@ fi
 launch=("${steam_command[@]}")
 launch[$game_index]="$binary"
 export MELVOR_MODLOADER_ACTIVE=1
-runtime_log="$mod_root/MelvorModLoader-runtime.log"
-for path in "$runtime_log" "$runtime_log.previous"; do
-  [ ! -L "$path" ] && { [ ! -e "$path" ] || [ -f "$path" ]; } || fail "The runtime log path is not a regular file."
-done
+logs_are_regular || fail "The runtime log path is not a regular file."
 if [ -f "$runtime_log" ]; then /bin/mv -f "$runtime_log" "$runtime_log.previous"; fi
 exec "${launch[@]}" > "$runtime_log" 2>&1
