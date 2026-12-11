@@ -1,5 +1,5 @@
-Melvor Mod Loader 0.3.0  -  for Melvor Idle 2 (macOS) (tested on game version 0.11.7, 25 November 2026)
-====================================================================================
+Melvor Mod Loader 0.3.2  -  for Melvor Idle 2 (macOS)
+=====================================================
 
 Loads C# mods into Melvor Idle 2 without changing any of the game's own files.
 
@@ -13,8 +13,7 @@ INSTALL
 
 /bin/bash ./melvor-mod-loader.sh %command%
 
-   Keep %command% exactly as written. If you already use a custom launch option,
-   keep a copy before changing it.
+   Keep %command% exactly as written.
 4. Start the game from Steam with Play, not by double-clicking the app or script.
    A green "Melvor Mod Loader" line shows in the top-left corner for 15 seconds.
 
@@ -24,12 +23,13 @@ After extracting, the game folder contains:
    uninstall-melvor-mod-loader.command          (remover)
    data_MelvorModLoader_macos                   (mod loader)
    README.txt                                  (manual)
-   mods                                        (your mods; create it if missing)
 
 The package files must sit beside the app, not inside it or in a sub-folder.
 Keep the whole package together. It supports Intel and Apple Silicon Macs;
-no CPU folder selection or extra tools are needed.
-If another loader was previously installed inside the app, restore the original app first.
+no CPU folder selection is needed.
+
+The wrapper clears the browser-download quarantine attribute only from its own
+two native bridges so the game can load them.
 
 
 INSTALLING MODS
@@ -86,23 +86,16 @@ orange note under the top bar, and in the log) when
 The other mods go on. Look for a newer version of the mod that is named.
 
 
-UPDATING
---------
-Close the game and extract the new package over the old one. Keep your mods
-and the same Steam launch option.
-
-
 UNINSTALL
 ---------
-Close the game and double-click uninstall-melvor-mod-loader.command beside the app.
+Close the game, open Terminal in the game folder, and run:
+
+/bin/bash ./uninstall-melvor-mod-loader.command
 Then remove this line from Steam > Properties > General > Launch Options:
 
 /bin/bash ./melvor-mod-loader.sh %command%
 
-If it was the only option, leave the field empty. Restore an earlier custom option
-if appropriate. The game then starts exactly as before. Your mods and log files stay.
-If the removal command does not open, open Terminal in the game folder and run:
-/bin/bash ./uninstall-melvor-mod-loader.command
+The game then starts exactly as before. Your mods and log files stay.
 
 Do you use a mod that keeps items of its own (see above)? Then remove that mod
 first, open every character once while the loader is still installed, and wait
@@ -112,17 +105,22 @@ those items back.
 
 TROUBLESHOOTING
 ---------------
-The loader writes a log on every start, next to Melvor2.app:
+When asking for help, attach both logs if available. Look next to Melvor2.app:
    MelvorModLoader.log
    MelvorModLoader-runtime.log
 If the game does not start after a game update, remove the loader line from Steam
 Launch Options to run without mods and look for a newer loader version.
 One broken mod does not stop the others: it is reported in the log and skipped.
+A mod that holds a frame up for more than a quarter second is named in the log
+("Slow frame").
 
 
 HOW IT WORKS
 ------------
-The Steam launch option starts the game through the included script.
+The Steam launch option runs the included script. It registers a Godot autoload
+in the game's user settings and starts the game. On the first frame the
+autoload loads the native bridge, which starts MelvorModLoader.dll. The loader
+then loads the DLLs in "mods".
 No game file is modified. The app and its signature remain untouched.
 The loader uses the .NET runtime already included with the game.
 
@@ -130,6 +128,12 @@ The loader uses the .NET runtime already included with the game.
 FOR MOD AUTHORS
 ---------------
 Mods are C# class libraries (net10.0) that implement MelvorModLoader.IMod.
+Since 0.3.1, GameAccess.FindNode (without a root) and CurrentGame keep what they
+found: the same node comes back at once while it is in the scene tree, and a
+type that is not there is answered at once until a node of it enters the tree.
+When another node of a kept type enters the tree, the next search walks again, so
+the answer is the same as a fresh search's.
+Walking the whole tree yourself takes 20-30 ms on a busy page, more than a frame.
 Get the "Modder's Kit" (a guide and a complete example mod you can build in
 five minutes) from the same place you downloaded this loader.
 
@@ -139,5 +143,3 @@ HELP AND UPDATES
 Discord: https://discord.gg/q6aexZZSAf
 Wiki:    https://falorfrozen-cmd.github.io/MelvorModLoader/  (guides for players and mod authors)
 GitHub:  https://github.com/falorfrozen-cmd/MelvorModLoader  (source code; see LICENSE: free to use, not to re-upload)
-When something does not work, look at "MelvorModLoader.log" in the game folder
-(it is rewritten on every start) and include it when you ask for help.
