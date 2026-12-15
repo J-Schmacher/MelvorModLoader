@@ -38,7 +38,7 @@ if [ -n "$app" ]; then
   game_data="$app/Contents/Resources/data_GamesByMalcs.Melvor2_macos_arm64"
   [ -f "$game_data/GamesByMalcs.Melvor2.dll" ] && [ -f "$game_data/GodotSharp.dll" ] || fail 'Missing arm64 game DLLs'
   dotnet build "$temporary/Loader/MelvorModLoader.csproj" -c Release -o "$temporary/managed" \
-    -p:RuntimeIdentifier=osx-arm64 -p:SelfContained=false -p:PlatformTarget=AnyCPU -p:PublishReadyToRun=false \
+    -p:RuntimeIdentifier=osx-arm64 -p:SelfContained=false -p:PublishReadyToRun=false \
     -p:GameData="$game_data" --nologo -v q
 fi
 for architecture in arm64 x86_64; do
