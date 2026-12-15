@@ -58,6 +58,12 @@ Melvor Idle 2/
   README.txt                                  NEW: the loader's short manual
 ```
 
+{: .warning }
+> The loader files must sit **right next to `Melvor2.app`**, not inside it or in a sub-folder.
+> Some unzip tools create an extra folder named after the zip. If that happened, move the contents one level up.
+>
+> On Apple Silicon, Steam needs [Rosetta](troubleshooting#questions) to run the launch script.
+
 In Steam, open **Properties → General → Launch Options** for **Melvor Idle 2** and paste:
 
 ```

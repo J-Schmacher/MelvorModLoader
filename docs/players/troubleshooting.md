@@ -14,7 +14,7 @@ nav_order: 3
 
 ## First: the log file
 
-The loader writes down everything it does in **`MelvorModLoader.log`**, in the game folder next to
+The loader writes down everything it does in **`MelvorModLoader.log`** (plus **`MelvorModLoader-runtime.log`** on macOS), in the game folder next to
 `Melvor2.exe` (`Melvor2.app` for macOS). It is rewritten every time the game starts.
 A healthy start on Windows looks like this:
 
@@ -29,8 +29,7 @@ A healthy start on Windows looks like this:
 [16:39:58] 2 mod(s) loaded
 ```
 
-When you ask for help, **attach this file**. It answers most questions at once.
-On macOS, also attach `MelvorModLoader-runtime.log` from the same folder if present.
+When you ask for help, **attach these files**. They answer most questions at once.
 
 ## There is no green line when the game starts
 
@@ -115,4 +114,4 @@ goes.
 
 **Where do I ask for help?**
 On [Discord](https://discord.gg/q6aexZZSAf) or in the Posts tab of the mod's Nexus page. Attach
-`MelvorModLoader.log`.
+`MelvorModLoader.log` (plus `MelvorModLoader-runtime.log` on macOS).
