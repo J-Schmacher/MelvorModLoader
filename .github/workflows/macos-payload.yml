@@ -2,6 +2,8 @@ name: macOS loader payload
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ci/macos-test]
 
 permissions:
   contents: read
