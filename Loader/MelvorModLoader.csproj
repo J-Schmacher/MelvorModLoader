@@ -17,6 +17,8 @@
     <!-- Built for the platform of the game folder it goes into (GamePlatform, see Directory.Build.props). -->
     <RuntimeIdentifier Condition="'$(GamePlatform)' == 'linuxbsd'">linux-x64</RuntimeIdentifier>
     <RuntimeIdentifier Condition="'$(GamePlatform)' != 'linuxbsd'">win-x64</RuntimeIdentifier>
+    <!-- The Windows package ships the x64 runtime. Both Mac architectures reuse the managed DLL. -->
+    <PlatformTarget>AnyCPU</PlatformTarget>
     <SelfContained>true</SelfContained>
     <!-- Same runtime patch version the game ships with. -->
     <RuntimeFrameworkVersion>10.0.15</RuntimeFrameworkVersion>
@@ -27,8 +29,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="MacOS/**/*.cs" />
-
-
   </ItemGroup>
   <ItemGroup>
     <!-- Compile-time only: at runtime these are loaded from the game's own folder. -->
