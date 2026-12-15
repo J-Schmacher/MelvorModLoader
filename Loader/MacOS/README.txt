@@ -8,13 +8,14 @@ INSTALL
 -------
 1. Open the game folder
    (Steam > right-click Melvor Idle 2 > Manage > Browse local files).
-2. Close the game and extract the whole package there, beside Melvor2.app.
+2. Close the game and extract this zip there, so that "melvor-mod-loader.sh"
+   sits next to "Melvor2.app".
 3. In Steam > Properties > General > Launch Options, paste this entire line:
 
 /bin/bash ./melvor-mod-loader.sh %command%
 
-   Keep %command% exactly as written.
-4. Start the game from Steam with Play, not by double-clicking the app or script.
+   On Apple Silicon, Steam needs Rosetta to run the script (see TROUBLESHOOTING).
+4. Start the game from Steam as usual.
    A green "Melvor Mod Loader" line shows in the top-left corner for 15 seconds.
 
 After extracting, the game folder contains:
@@ -23,13 +24,6 @@ After extracting, the game folder contains:
    uninstall-melvor-mod-loader.command          (remover)
    data_MelvorModLoader_macos                   (mod loader)
    README.txt                                  (manual)
-
-The package files must sit beside the app, not inside it or in a sub-folder.
-Keep the whole package together. It supports Intel and Apple Silicon Macs;
-no CPU folder selection is needed.
-
-The wrapper clears the browser-download quarantine attribute only from its own
-two native bridges so the game can load them.
 
 
 INSTALLING MODS
@@ -113,7 +107,8 @@ UNINSTALL
 
 /bin/bash ./melvor-mod-loader.sh %command%
 
-The game then starts exactly as before. Your mods and log files stay.
+The game then starts exactly as before. The "mods" folder and the log files
+"MelvorModLoader.log" and "MelvorModLoader-runtime.log" can stay or go.
 
 Do you use a mod that keeps items of its own (see above)? Then remove that mod
 first, open every character once while the loader is still installed, and wait
@@ -123,7 +118,7 @@ those items back.
 
 TROUBLESHOOTING
 ---------------
-When asking for help, attach both logs if available. Look next to Melvor2.app:
+When the loader starts, it writes two logs next to Melvor2.app:
    MelvorModLoader.log
    MelvorModLoader-runtime.log
 If the game does not start after a game update, remove the loader line from Steam
@@ -132,14 +127,20 @@ One broken mod does not stop the others: it is reported in the log and skipped.
 A mod that holds a frame up for more than a quarter second is named in the log
 ("Slow frame").
 
+If Steam shows "OS Error 0" on Apple Silicon, check that Rosetta is installed.
+To install it, run softwareupdate --install-rosetta in Terminal and follow the
+onscreen instructions.
+
 
 HOW IT WORKS
 ------------
-The Steam launch option runs the included script. It registers a Godot autoload
-in the game's user settings and starts the game. On the first frame the
-autoload loads the native bridge, which starts MelvorModLoader.dll. The loader
-then loads the DLLs in "mods".
+The Steam launch option runs the included script. It clears the download
+quarantine attribute only from the loader's two native bridges so the game
+can load them. It then registers a Godot autoload in the game's user settings
+and starts the game. On the first frame the autoload loads the native bridge,
+which starts MelvorModLoader.dll. The loader then loads the DLLs in "mods".
 No game file is modified. The app and its signature remain untouched.
+
 The loader uses the .NET runtime already included with the game.
 
 
@@ -161,3 +162,6 @@ HELP AND UPDATES
 Discord: https://discord.gg/q6aexZZSAf
 Wiki:    https://falorfrozen-cmd.github.io/MelvorModLoader/  (guides for players and mod authors)
 GitHub:  https://github.com/falorfrozen-cmd/MelvorModLoader  (source code; see LICENSE: free to use, not to re-upload)
+When something does not work, look for "MelvorModLoader.log" and
+"MelvorModLoader-runtime.log" in the game folder and include both when you
+ask for help. If you find only one, include that one.
