@@ -121,8 +121,9 @@ without the loader the game ignores them. On macOS, the same applies to `MelvorM
 - **Windows:** The loader and the mods on this wiki contain **no `.exe` and no script**: only `.dll` files
   and text. The loader folder includes Microsoft's .NET 10 runtime (MIT license), which the game engine
   needs in order to start the loader. Those files are signed by Microsoft.
-- **macOS:** The loader includes a launch script and a removal command that use tools already included
-  with macOS. The loader uses the .NET runtime included with the game.
+- **macOS:** The launch script and removal command use built-in tools. The launch script clears the download
+  quarantine attribute only from the loader's two native bridges so the game can load them. The loader uses
+  the game's .NET runtime.
 - They are **open source**. Anyone can read the code and build it themselves:
   [github.com/falorfrozen-cmd/MelvorModLoader](https://github.com/falorfrozen-cmd/MelvorModLoader).
 - Nexus Mods scans every upload for viruses.
