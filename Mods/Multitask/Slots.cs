@@ -58,8 +58,10 @@ public sealed class Kept
 ///   - materials run out              -> it waits and goes on when there are some again
 ///   - the character dies             -> the fight is dropped, it never walks back in
 ///
-/// How: the game's "one at a time" lives in one place, the list it walks to stop things. That list is put
-/// aside for the moment an earlier action is started again through the game's own start code.
+/// How: an action that starts asks the game's action manager to stop everything that runs. With a slot on, each action
+/// asks one of its own that knows only itself, so nothing else is stopped (0.8.0, see <see cref="Part"/>); what no
+/// longer fits is stopped here, a frame later. An action that has to be started again (its materials are back) is started through the
+/// game's own start code, with the game's list of running actions put aside for that moment.
 /// </summary>
 public static class Slots
 {
@@ -107,6 +109,7 @@ public static class Slots
         string entity = action.Entity.Id;
         EventHandler<ActionEventArgs> stopped = (_, _) =>
         {
+            NoteStopped(entity);
             try
             {
                 Game? game = s_game;
@@ -122,6 +125,114 @@ public static class Slots
     }
 
     static bool RanOut(string entity) { lock (s_ranOut) return s_ranOut.Remove(entity); }
+
+    // ---------------------------------------------------------------- a start that stops nothing (0.8.0)
+
+    // Until 0.7 the game stopped everything when something new started and Multitask started it all again: every bar
+    // began anew, and a fight went back to a new monster at full health (reported on Nexus). The game asks for that stop
+    // in one place (ActionComponent.TryStart), of the manager each action was given when the character was loaded.
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<ActionManager>k__BackingField")]
+    static extern ref ActiveActionManager AskedToStop(ActionComponent action);
+
+    static bool s_apart, s_cannotPart;
+
+    /// <summary>For tests: a start of the game's own stops nothing else right now.</summary>
+    public static bool Apart => s_apart;
+
+    /// <summary>
+    /// With a slot on, every action that starts asks a manager of its own, which lists that one action while it runs: a
+    /// start stops only the skill's own action, never another skill's. The game's real manager still hears every start
+    /// and stop, so its list, the bottom bar and the save stay right. With every slot off the actions get the real one
+    /// back: the plain game.
+    /// </summary>
+    static void Part(Game game, bool apart)
+    {
+        if (apart == s_apart || apart && s_cannotPart) return;
+        try
+        {
+            PartNow(game, apart);
+            s_apart = apart;
+        }
+        catch (Exception e)
+        {
+            s_cannotPart = apart;   // (giving the real ones back is never what failed)
+            s_apart = false;
+            Log("Multitask: this game build starts actions in another way, so the others are started again when a new one begins (" + e.Message + ")");
+        }
+    }
+
+    /// <summary>(a method of its own, so a game build without that field fails inside <see cref="Part"/>'s catch)</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    static void PartNow(Game game, bool apart)
+    {
+        foreach (GameEntity entity in game.Entities.GetAllObjects())
+            foreach (ActionComponent action in entity.Components.Values.OfType<ActionComponent>())
+                AskedToStop(action) = apart ? Own(game, action) : game.ActionManager;
+    }
+
+    static readonly ConditionalWeakTable<ActionComponent, ActiveActionManager> s_own = new();
+
+    /// <summary>An action's own manager: its list holds the action while it runs. (The game starts a skill only when it
+    /// is stopped, but another mod may start a recipe over a running one: that one is stopped first, as ever.)</summary>
+    static ActiveActionManager Own(Game game, ActionComponent action)
+    {
+        if (s_own.TryGetValue(action, out ActiveActionManager? own)) return own;
+        own = new ActiveActionManager(game.Entities);
+        List<ActionComponent> list = Running(own);
+        if (action.IsStarted) list.Add(action);
+        // (asked again here: another mod may start it anew from inside the game's own "it stopped")
+        action.Started += (_, _) => { if (action.IsStarted && !list.Contains(action)) list.Add(action); };
+        action.Stopped += (_, _) => { if (!action.IsStarted) list.Remove(action); };
+        s_own.Add(action, own);
+        return own;
+    }
+
+    /// <summary>The actions some code stopped with "stop everything that runs" (when, and which code), and those of them
+    /// it stopped just to start another (an older Action Queue does that when a step takes over): these go on once
+    /// there is room.</summary>
+    static readonly Dictionary<string, (long At, System.Reflection.MethodBase By)> s_stoppedAt = new();
+    static readonly HashSet<string> s_madeRoom = new();
+    const long SameStartMs = 250;   // the stop and the start are one call
+
+    static void NoteStopped(string entity)
+    {
+        if (s_game == null || StoppedEverything() is not { } by) return;
+        lock (s_ranOut) s_stoppedAt[entity] = (Environment.TickCount64, by);
+    }
+
+    /// <summary>The code that called "stop everything that runs", when the stop comes from there; null for the Stop
+    /// button, a goal reached, a full bank or a death (those happen in a game tick or in a button of their own).</summary>
+    static System.Reflection.MethodBase? StoppedEverything()
+    {
+        bool everything = false;
+        foreach (System.Diagnostics.StackFrame frame in new System.Diagnostics.StackTrace(1, false).GetFrames())
+        {
+            if (frame.GetMethod() is not { } method) continue;
+            Type? type = method.DeclaringType;
+            if (everything) return method;
+            if (type == typeof(ActiveActionManager) && method.Name.StartsWith(nameof(ActiveActionManager.TryStopActive), StringComparison.Ordinal)) { everything = true; continue; }
+            // (the Action Queue's own start: the call above may have been compiled into it)
+            if (method.Name == nameof(Targets.Start) && type?.FullName == typeof(Targets).FullName) return method;
+            if (type == typeof(Game) && method.Name == nameof(Game.PropagateTick)) return null;
+        }
+        return null;
+    }
+
+    static void NoteStarted(string entity)
+    {
+        long now = Environment.TickCount64;
+        lock (s_ranOut)
+        {
+            if (s_stoppedAt.Count == 0) return;
+            // the code that stopped it is the code that starts this one: its caller is still at work (Phone Screen's "stop
+            // all" is not, when something starts a moment later)
+            var atWork = new System.Diagnostics.StackTrace(1, false).GetFrames().Select(f => f.GetMethod()).OfType<System.Reflection.MethodBase>().ToHashSet();
+            foreach ((string other, (long at, System.Reflection.MethodBase by)) in s_stoppedAt)
+                if (other != entity && now - at <= SameStartMs && atWork.Contains(by)) s_madeRoom.Add(other);
+            s_stoppedAt.Clear();
+        }
+    }
 
     sealed class Saved
     {
@@ -147,6 +258,16 @@ public static class Slots
     static volatile bool s_gameStartedSomething;
     static volatile ActionComponent? s_lastStarted;
     static bool s_restoring, s_startedNow;
+    static volatile bool s_lookSoon;
+
+    /// <summary>True (once) when something has just started: what no longer fits is then stopped at once instead of up to
+    /// half a second later (0.8.0; until then the game itself had stopped everything).</summary>
+    public static bool TakeLookSoon()
+    {
+        if (!s_lookSoon) return false;
+        s_lookSoon = false;
+        return true;
+    }
     static string s_published = "", s_savedAs = "";
     static int s_extra;   // extra slots on: slot i is on when i < s_extra
     static bool s_wait = true;
@@ -206,6 +327,7 @@ public static class Slots
     {
         if (ReferenceEquals(s_game, game)) return;
         s_game = game;
+        s_apart = false;   // a character just loaded: its actions still ask the game's own manager
         s_character = game.CharacterName;
         s_actions = Targets.Skills(game).ToDictionary(s => s.Entity.Id, s => s.Action);
         s_footer = null;
@@ -231,14 +353,17 @@ public static class Slots
             if (!ReferenceEquals(game, s_game) || s_restoring) return;
             s_gameStartedSomething = true;
             s_lastStarted = e.Action;
+            s_lookSoon = true;
+            NoteStarted(e.Action.Entity.Id);
         };
         // A death must never turn into "walk straight back in". The event can arrive on the game's own
         // thread (offline progress), so it only raises a flag; the next tick acts on it.
         if (game.Entities.TryGetObjectById("MelvorBase:Combat", out GameEntity? combat) && combat is CombatEntity fighter)
             fighter.Action.PlayerDied += (_, _) => { if (ReferenceEquals(game, s_game)) s_died = true; };
         s_stops.Clear();
-        lock (s_ranOut) s_ranOut.Clear();
+        lock (s_ranOut) { s_ranOut.Clear(); s_stoppedAt.Clear(); s_madeRoom.Clear(); }
         Progress.Clear();
+        Part(game, Capacity > 1);
         // (one by one: on a game build where something they read differs, only that one is not watched, 0.7.4)
         foreach (ActionComponent action in s_actions.Values)
         {
@@ -329,6 +454,7 @@ public static class Slots
     public static void Unbind()
     {
         if (s_game == null) return;
+        Part(s_game, false);
         s_game = null;
         s_character = "";
         Watching = "";
@@ -376,7 +502,11 @@ public static class Slots
             Note = $"{oldest.Title} is no longer locked: there are fewer slots now.";
         }
         PublishCapacity(Capacity);
-        if (s_game != null) Trim(s_game, stopExtras: true);   // a slot switched off: what no longer fits is stopped
+        if (s_game != null)
+        {
+            Part(s_game, Capacity > 1);
+            Trim(s_game, stopExtras: true);   // a slot switched off: what no longer fits is stopped
+        }
         Save();
         Changed?.Invoke();
     }
@@ -527,12 +657,16 @@ public static class Slots
         }
 
         // 3. What does not run.
+        HashSet<string> madeRoom;
+        lock (s_ranOut) { madeRoom = s_madeRoom.ToHashSet(); s_madeRoom.Clear(); }
         foreach (Kept kept in s_recent.ToList())
         {
             if (IsRunning(kept)) continue;
             if (kept.ByQueue) { s_recent.Remove(kept); continue; }   // the queue's own step: never ours to start again
             if (kept.Pending) continue;
-            if (somethingNew) { kept.Pending = true; kept.RetryAt = 0; continue; }   // stopped by the game because of the new action
+            // Stopped because of the new action. Since 0.8.0 the game stops nothing when one starts, so only what stopped in
+            // that very moment is meant (the Action Queue stops everything itself when one of its steps takes over).
+            if (s_apart ? madeRoom.Contains(kept.Entity) : somethingNew) { kept.Pending = true; kept.RetryAt = 0; continue; }
             // It stopped while nothing new was started: the player pressed Stop, or it ran out of something.
             ActionComponent action = s_actions[kept.Entity];
             if (RanOut(kept.Entity) | Targets.Batches(game, action, new Target(kept.TargetId, kept.Name, kept.Extra)) == 0)
@@ -568,9 +702,18 @@ public static class Slots
             //   2. one of the player's actions that waits because its materials ran out (it does nothing anyway),
             //   3. the oldest of the player's own actions.
             // The Action Queue's own steps keep their place.
-            int at = LastIndex(k => standIns.Contains(k.Entity) && !k.ByQueue && !k.Locked);
+            int at = s_recent.FindLastIndex(k => standIns.Contains(k.Entity) && !k.Locked);   // (the queue's "while idle" action too, 0.8.0)
             if (at < 0) at = LastIndex(k => k.OutOfMaterials && !k.ByQueue && !k.Locked && !IsRunning(k));
             if (at < 0) at = LastIndex(k => !k.ByQueue && !k.Locked);
+            // Every other place is the Action Queue's (or locked): what the player has just started stays, and the queue's
+            // oldest step goes, stopped the way the game itself did until 0.8.0, so the queue pauses ("You started something else").
+            if (at < 0 && s_apart && !stopExtras && s_recent[0] is { ByQueue: false } && s_recent.FindLastIndex(k => k.ByQueue) is var step && step > 0)
+            {
+                Kept theirs = s_recent[step];
+                s_recent.RemoveAt(step);
+                if (IsRunning(theirs)) StopAsTheGameDoes(game, s_actions[theirs.Entity]);
+                continue;
+            }
             if (at < 0) at = s_recent.FindLastIndex(k => !k.ByQueue && !k.Locked);   // only the latest is left unlocked
             if (at < 0) at = s_recent.FindLastIndex(k => !k.ByQueue);
             if (at < 0) at = s_recent.Count - 1;
@@ -580,6 +723,30 @@ public static class Slots
             // the queue started a step beside it, or when a slot was just switched off.
             if (IsRunning(oldest)) s_actions[oldest.Entity].TryStop(force: true);
         }
+    }
+
+    /// <summary>
+    /// Stops one action through the game's own "stop what runs" (the one a start asks for), its list narrowed to that
+    /// action for the moment: the Action Queue tells such a stop from the Stop button and from running out.
+    /// </summary>
+    static void StopAsTheGameDoes(Game game, ActionComponent action)
+    {
+        List<ActionComponent> running = Running(game.ActionManager);
+        List<ActionComponent> others = running.Where(a => !ReferenceEquals(a, action)).ToList();
+        running.Clear();
+        running.Add(action);
+        try
+        {
+            // (by reflection: a plain call could be compiled into this one, and the queue reads it off the call stack)
+            typeof(ActiveActionManager).GetMethod(nameof(ActiveActionManager.TryStopActive))!.Invoke(game.ActionManager, new object[] { true });
+        }
+        finally
+        {
+            int at = 0;
+            foreach (ActionComponent other in others)
+                if (other.IsStarted && !running.Contains(other)) running.Insert(at++, other);
+        }
+        s_startedNow = true;   // (the bottom bar followed the stop: it is set right at the end of this look)
     }
 
     /// <summary>The oldest entry that matches, never the latest one (index 0); -1 when none does.</summary>
@@ -736,7 +903,7 @@ public static class Slots
     static void Order(Game game)
     {
         List<ActionComponent> running = Running(game.ActionManager);
-        if (running.Count < 2) { s_startedNow = false; return; }
+        if (running.Count < 2 && !s_startedNow) return;
         int Rank(ActionComponent a)
         {
             if (a.Entity.Id == Watching) return -2;   // the page on screen: last, so the bar shows it

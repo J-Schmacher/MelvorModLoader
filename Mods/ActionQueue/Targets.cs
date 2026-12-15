@@ -384,6 +384,14 @@ public static class Targets
 
     public static void PublishDriving(string entityId) => WriteMeta(DrivingMeta, entityId);
 
+    /// <summary>
+    /// An action a mod started only to keep the character busy ("id|id"): the first to make room when the player starts
+    /// something with Multitask's slots full. The queue's "while idle" action (0.25.1).
+    /// </summary>
+    public const string StandInMeta = "MultitaskStandIn";
+
+    public static void PublishStandIn(string entityId) => WriteMeta(StandInMeta, entityId);
+
     /// <summary>The skill the Action Queue is running a step on right now, or "".</summary>
     public static string QueueDriving() => ReadMeta(DrivingMeta) ?? "";
 

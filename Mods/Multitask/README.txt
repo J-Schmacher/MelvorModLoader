@@ -1,4 +1,4 @@
-Multitask 0.7.4  -  a mod for Melvor Idle 2
+Multitask 0.8.0  -  a mod for Melvor Idle 2
 ===========================================
 
 Do more than one thing at a time. Nothing to set up: pick how many extra slots and play as usual.
@@ -36,7 +36,7 @@ HOW TO USE
 ----------
 Open a character, press F5 (or use the top bar's Mods button) and set "Extra slots"
 with + and - (or Off, 2, All). That is all.
-  - Start a new action in the game: the one before it keeps going.
+  - Start a new action in the game: the one before it keeps going, without a break.
   - Start another one: with no room left, an action whose materials ran out
     drops out first; otherwise the oldest.
   - To drop an action, press the x next to it in the F5 window, or its own Stop
@@ -59,21 +59,23 @@ GOOD TO KNOW
   so the game does not report "action stopped" for every single fish.
   Untick "Keep an action on the list when its materials run out" in the F5 window and
   such an action leaves the list instead, making room for the next one.
-- Work done in steps is kept: a heist's stage (Thieving), a hunt's survey, tracks and
-  tracking steps (Hunting), how far a potion has got (Herblore: preparing, heating,
-  stirring, bottling), the obstacle an Agility course has reached and the monster a dungeon
-  has reached. The game throws those steps away whenever it stops an action, and it stops
-  every action when you start another; Multitask puts them back when it starts the action
-  again. A dungeon goes on with the monster it was fighting (its health full again). Starting
-  the same heist, hunt, potion, course or dungeon yourself still begins it afresh.
+- Starting something new does not touch what already runs (since 0.8.0). Its bar goes on
+  from where it was, and a fight goes on against the same monster with the health it had
+  left. Before, the game stopped everything on each start and Multitask started it all
+  again from the beginning.
+- When Multitask does have to start an action again itself (an older Action Queue stopped
+  it for a moment, say), work done in steps is kept: a heist's stage (Thieving), a hunt's
+  survey, tracks and tracking steps (Hunting), how far a potion has got (Herblore:
+  preparing, heating, stirring, bottling), the obstacle an Agility course has reached and
+  the monster a dungeon has reached. Starting the same heist, hunt, potion, course or
+  dungeon yourself still begins it afresh.
 - An Agility course with an entry fee (the Arena courses take Arena Entry Tickets) is not
   paid twice: the game takes the fee on every start, so when Multitask starts a run that
-  was already paid for, the fee is not taken again. A run you started with your last
-  tickets goes on too. The run also keeps its time so far, which counts for the course's
-  timed rewards.
-- A crafting action's "stop when" (the game's box for "make N", "reach level N"...) is kept:
-  when you start something else and Multitask starts the crafting again, the goal is put
-  back with the progress it had. Once the goal is reached the action stops for good.
+  was already paid for, the fee is not taken again. The run also keeps its time so far,
+  which counts for the course's timed rewards.
+- A crafting action's "stop when" (the game's box for "make N", "reach level N"...) is kept
+  with its progress, also when Multitask starts the crafting again. Once the goal is reached
+  the action stops for good.
 - A fight is dropped if your character dies. Nothing walks back in.
 - Offline progress: everything that was running when you closed the game goes on.
   An action that runs out of materials while the game is closed stays stopped until you
@@ -85,6 +87,9 @@ GOOD TO KNOW
   The queue's steps take the room; what you were doing before makes way for them.
   Switch "Side by side" off in the queue window to have the queue do one step at a time
   beside what you were doing instead.
+  With Action Queue 0.25.1 or newer, a step that takes a place stops only your oldest action.
+  If the queue's steps hold every place and you start something yourself, your action runs
+  and the queue pauses.
   Locked actions keep their slots: the queue (Action Queue 0.11.0 or newer) runs its steps
   only in the slots that are not locked, one step at a time when every extra slot is locked.
   With Action Queue 0.6.0 or newer, a free slot is used for the queue's "when the queue

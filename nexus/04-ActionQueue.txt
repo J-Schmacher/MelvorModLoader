@@ -15,12 +15,15 @@ GEREKSINIM (Requirements):
 Melvor Mod Loader (link the loader's mod page)
 
 YUKLENECEK DOSYALAR (MelvorModLoader_src klasorunden):
-MAIN FILE:  dist\ActionQueue-0.25.0.zip   (name: Action Queue, version 0.25.0)  -  0.24.2 dosyasini Archived yap
+MAIN FILE:  dist\ActionQueue-0.25.1.zip   (name: Action Queue, version 0.25.1)  -  0.25.0 dosyasini Archived yap
 
 YUKLENECEK GORUNTULER (MelvorModLoader_src klasorunden):
 Dev\shots\sira-2-pencere.png (main image), sira-5-yan-yana.png, sira-3-plan.png, sira-4-kayitli.png, sira-1-ekran-seridi.png
 
 DEGISIKLIK LISTESI (Changelogs sekmesi):
+0.25.1
+- Fixed: with Multitask and no free slot, a step that started restarted your own actions from the beginning (a fight went back to a new monster). Now it stops only your oldest one and the others go on untouched. Goes with Multitask 0.8.0
+
 0.25.0
 - New: "Add at the top", top right in the row with "Saved queues". Ticked, a new step goes to the top of the list (in lanes, of its lane) instead of the end, and the button reads "Add step at the top". Each one you add goes above the last. A plan goes there as one block in its own order and counts only what runs now, not the steps below it. "then equip it" keeps the Equip step right after its step. The box is remembered for each character. The game's "+ Queue" button still adds at the end (asked by TiberXtreme on Nexus, thank you!)
 - New: "Move to top" in a step's right-click menu. The selected steps go first in their lane, in their order
@@ -244,7 +247,7 @@ Not a cheat: it only presses the buttons you would press, at the moment you woul
 [center][b][url=https://discord.gg/q6aexZZSAf]Join Discord for updates, support and feedback[/url]  |  [url=https://falorfrozen-cmd.github.io/MelvorModLoader/]Wiki and guides[/url]  |  [url=https://github.com/falorfrozen-cmd/MelvorModLoader]Source on GitHub[/url]  |  [url=https://www.patreon.com/cw/ModPact]Support on Patreon[/url][/b][/center]
 
 [size=5][b]Start here[/b][/size]
-This is Action Queue [b]0.25.0[/b], tested on game version [b]0.11.8[/b] (the update of 2 December 2026) with Melvor Mod Loader 0.3.1. Open a character and press [b]F6[/b] (or use the [b]Mods[/b] button in the top bar, where the key can be changed). Drag the window by its title bar to put it where you like; a double-click there centres it again. Its right edge and bottom-right corner make it bigger.
+This is Action Queue [b]0.25.1[/b], tested on game version [b]0.11.8[/b] (the update of 2 December 2026) with Melvor Mod Loader 0.3.1. Open a character and press [b]F6[/b] (or use the [b]Mods[/b] button in the top bar, where the key can be changed). Drag the window by its title bar to put it where you like; a double-click there centres it again. Its right edge and bottom-right corner make it bigger.
 
 [size=5][b]New in 0.25: add at the top[/b][/size]
 Tick [b]Add at the top[/b] (top right, in the row with "Saved queues") and every new step goes first instead of last: the button then reads [b]Add step at the top[/b]. Each one you add goes above the last, so the newest comes first. In lanes it goes to the top of its own lane. A plan from "Plan an item" goes there as one block in its own order, and it counts only what runs now, not the steps it will run before. A running step is never interrupted: the new step starts as soon as there is room. To bring steps that are already in the list up, select them and right-click: [b]Move to top[/b]. Asked for by TiberXtreme: thank you!

@@ -45,7 +45,8 @@ public class MultitaskMod : IMod
         if (_ctx.Tree.Paused) return;
 
         // Notice a character being opened or closed a couple of times per second.
-        if (++_frame % 30 == 0)
+        // (more often while none is open, so a start in a character's first moments already finds its slots, 0.8.0)
+        if (++_frame % (_game == null ? 6 : 30) == 0)
         {
             Game? game = GameAccess.CurrentGame;
             _game = game is { IsSaveLoaded: true } ? game : null;
@@ -61,7 +62,7 @@ public class MultitaskMod : IMod
         if (_game != null && _frame % 6 == 0) Slots.Watch(_game, OpenPage());
 
         ulong now = Time.GetTicksMsec();
-        if (now - _lastTick >= 500)
+        if (Slots.TakeLookSoon() || now - _lastTick >= 500)
         {
             _lastTick = now;
             if (_game != null) Slots.Tick(_game, now / 1000.0);

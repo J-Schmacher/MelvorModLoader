@@ -1,4 +1,4 @@
-Action Queue 0.25.0  -  a mod for Melvor Idle 2
+Action Queue 0.25.1  -  a mod for Melvor Idle 2
 ==============================================
 
 Chains actions: do one thing until a goal is reached, then start the next. For example:
@@ -696,9 +696,10 @@ GOOD TO KNOW
   the step says why too.
 - With "start over at the end" on, a step that waits for its turn in the next round shows how
   it ended the last time ("last time: done: out of runes"), until it starts again.
-- With the Multitask mod and a free slot, what you keep running yourself (a fight next to
-  the queue's smithing) goes on while the queue moves from one step to the next; it is no
-  longer stopped and started again from the beginning.
+- With the Multitask mod's slots on, what you keep running yourself (a fight next to the
+  queue's smithing) goes on while the queue moves from one step to the next; it is no
+  longer stopped and started again from the beginning. Without a free slot a step that
+  starts stops only your oldest action (since 0.25.1).
 - Sacrificial Anvil: when the recipe you pick has the game's anvil switch (and you have it
   unlocked), a "Sacrificial Anvil" box shows next to it. Ticked, that step switches the
   anvil on when it starts; unticked, it switches it off. So one step can smith with the

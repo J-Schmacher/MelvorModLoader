@@ -1017,6 +1017,7 @@ public static partial class Queue
             s_savesWatched = true;
             SaveManager.LocalSaved += (_, _) => { if (s_game is { IsSaveLoaded: true } && ActiveSaveId() == s_saveId) Save(withRun: true); };
         }
+        Publish();   // (what the last character's queue was doing is over)
         RaiseChanged();
     }
 
@@ -1179,12 +1180,17 @@ public static partial class Queue
         if (action != null && StepDoing(action, step) && !HandsOff(action)) action.TryStop(force: true);
     }
 
+    static string s_standIn = "";   // what was last written as the queue's stand-in
+
     /// <summary>
     /// Tells Multitask which skills the queue is driving: its running steps, and the idle action while the queue
     /// runs it. Multitask leaves those alone (it never starts them again and never counts them as the player's).
     /// </summary>
     static void Publish()
     {
+        // (written only when it changes, so a stand-in of another mod is left alone)
+        string standIn = s_idleOwned && Idle != null ? Idle.Entity : "";
+        if (standIn != s_standIn) Targets.PublishStandIn(s_standIn = standIn);
         // Not running: only an idle action the queue has started is its own (Multitask must not adopt it as the player's).
         if (!Running) { Targets.PublishDriving(s_idleOwned && Idle != null ? Idle.Entity : ""); return; }
         IEnumerable<string> driving = Steps.Where(s => s.Run == RunState.Running).Select(s => s.Entity);
@@ -2152,7 +2158,9 @@ public static partial class Queue
     {
         var queue = Running ? Steps.Where(s => s.Run == RunState.Running).Select(s => s.Entity).ToHashSet() : new HashSet<string>();
         string idle = s_idleOwned && Idle != null ? Idle.Entity : "";
-        IEnumerable<string> player = Targets.PlayerKept() ?? game.ActionManager.ActiveActions.Select(a => a.Entity.Id).ToHashSet();
+        // (what runs counts too: Multitask may not have looked yet since the player started it)
+        HashSet<string> player = Targets.PlayerKept() ?? new HashSet<string>();
+        player.UnionWith(game.ActionManager.ActiveActions.Select(a => a.Entity.Id));
         int used = queue.Count + (idle != "" ? 1 : 0) + player.Count(e => !queue.Contains(e) && e != idle);
         return Capacity() - used;
     }
@@ -2612,13 +2620,16 @@ public static partial class Queue
         }
         // With Multitask's room, what the player keeps running in another skill (a fight beside the queue's smithing)
         // stays running: starting in place of everything would stop it, and Multitask would start it again from the
-        // beginning (a fight against a new monster). Without a free slot it is the plain game: the step takes over.
-        if (!othersAtWork && Capacity() > 1 && (FreeSlots(game) > 0 || Locked() > 0)
+        // beginning (a fight against a new monster). Without a free slot (0.25.1) the step starts beside it as well, and
+        // Multitask stops only what no longer fits, the player's oldest action. Not while the game is closed: Multitask
+        // does not look then, and too much would run, so there the step takes over.
+        if (!othersAtWork && Capacity() > 1 && (Targets.OnMainThread || FreeSlots(game) > 0 || Locked() > 0)
             && game.ActionManager.ActiveActions.Any(a => a.Entity.Id != step.Entity && (!(s_idleOwned && Idle?.Entity == a.Entity.Id) || HandsOff(a))))
         {
             othersAtWork = true;
-            if (action.IsStarted) StopAction(action);   // the step's own skill does one thing at a time
         }
+        // The step's own skill does one thing at a time: what it does now makes way, unless the step cannot start anyway.
+        if (othersAtWork && action.IsStarted && Targets.CanStart(action, target, out _)) StopAction(action);
         MakeRoomFor(game, step, othersAtWork);
         // The step's own choice of the recipe's other way of making (the Sacrificial Anvil switch), as the game's switch sets it.
         // (A hunt's trap and bait are set as it starts, once it is allowed: a step that is not started leaves them be.)
