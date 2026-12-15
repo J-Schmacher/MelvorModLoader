@@ -88,10 +88,28 @@ The other mods go on. Look for a newer version of the mod that is named.
 
 UNINSTALL
 ---------
-Close the game, open Terminal in the game folder, and run:
+1. Close the game.
+2. Choose one of the following:
 
-/bin/bash ./uninstall-melvor-mod-loader.command
-Then remove this line from Steam > Properties > General > Launch Options:
+   A. Run the uninstaller
+
+      Open Terminal in the game folder and run:
+
+      /bin/bash ./uninstall-melvor-mod-loader.command
+
+   B. Remove the files manually
+
+      Open the game folder (see INSTALL, step 1).
+      Delete melvor-mod-loader.sh, uninstall-melvor-mod-loader.command,
+      the data_MelvorModLoader_macos folder and the loader's README.txt.
+      Open this file in a text editor:
+
+      ~/Library/Application Support/Games By Malcs/Melvor Idle 2/device_settings/override.cfg
+
+      Look for [autoload]. If you find a line starting with MelvorModLoader=
+      there, delete it and save the file.
+
+3. Remove this line from Steam > Properties > General > Launch Options:
 
 /bin/bash ./melvor-mod-loader.sh %command%
 

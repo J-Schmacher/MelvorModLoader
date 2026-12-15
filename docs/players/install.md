@@ -105,11 +105,15 @@ Restart the game. The green line now counts your mods, for example `7 mod`.
 
 - **One mod:** delete its folder in `mods`, for example `mods\CheatMenu` (`mods/CheatMenu` for macOS).
 - **Everything on Windows:** delete `override.cfg` and the folder `data_MelvorModLoader_windows_x86_64`.
-- **Everything on macOS:** run `/bin/bash ./uninstall-melvor-mod-loader.command` in Terminal from the
-  game folder. Then remove the loader's Steam launch option.
+- **Everything on macOS (easy):** run `/bin/bash ./uninstall-melvor-mod-loader.command` in Terminal
+  from the game folder. Then remove the loader's Steam launch option.
+- **Everything on macOS (manual):** delete the four files and folders marked `NEW` under [macOS](#macos).
+  Open `~/Library/Application Support/Games By Malcs/Melvor Idle 2/device_settings/override.cfg` in a text editor.
+  If you find a line starting with `MelvorModLoader=` under `[autoload]`, delete it and save the file.
+  Then remove the loader's Steam launch option.
 
-The game then starts exactly as before. The `mods` folder and `MelvorModLoader.log` can stay or go;
-without the loader the game ignores them. On macOS, the same applies to `MelvorModLoader-runtime.log`.
+The game then starts exactly as before. The `mods` folder and `MelvorModLoader.log`
+(plus `MelvorModLoader-runtime.log` on macOS) can stay or go; without the loader the game ignores them.
 
 {: .note }
 > **Your saves are safe either way.** The loader writes nothing into your save files. A mod that changes your
