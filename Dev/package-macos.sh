@@ -1,7 +1,10 @@
 #!/bin/bash
 # Build a folder with the game's layout, without installing or modifying the app.
 set -euo pipefail
-fail() { printf '%s\n' "$1" >&2; exit 1; }
+# Filesystem and compiler diagnostics can contain private paths.
+exec 3>&2 2>/dev/null
+trap 'printf "Packaging failed (line %s, exit %s).\n" "$LINENO" "$?" >&3' ERR
+fail() { printf '%s\n' "$1" >&3; exit 1; }
 [ "$#" -ge 1 ] && [ "$#" -le 2 ] || fail 'Usage: Dev/package-macos.sh "<game folder>/Melvor2.app" [output directory]; pass --payload-only instead of the game app to build without game files'
 [ "$(uname -s)" = Darwin ] || fail 'Build this package on macOS.'
 source_root="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -33,13 +36,13 @@ if [ -f "$source_root/Directory.Build.props" ]; then
 fi
 # Clean generated files that might exist in a developer's checkout.
 find "$temporary/Loader" -type d \( -name bin -o -name obj \) -prune -exec rm -rf {} +
-dotnet build "$temporary/Loader/MacOS/Bootstrap/MelvorModLoader.MacOS.csproj" -c Release -o "$temporary/bootstrap" --nologo -v q
+dotnet build "$temporary/Loader/MacOS/Bootstrap/MelvorModLoader.MacOS.csproj" -c Release -o "$temporary/bootstrap" --nologo -v q >/dev/null
 if [ -n "$app" ]; then
   game_data="$app/Contents/Resources/data_GamesByMalcs.Melvor2_macos_arm64"
   [ -f "$game_data/GamesByMalcs.Melvor2.dll" ] && [ -f "$game_data/GodotSharp.dll" ] || fail 'Missing arm64 game DLLs'
   dotnet build "$temporary/Loader/MelvorModLoader.csproj" -c Release -o "$temporary/managed" \
     -p:RuntimeIdentifier=osx-arm64 -p:SelfContained=false -p:PublishReadyToRun=false \
-    -p:GameData="$game_data" --nologo -v q
+    -p:GameData="$game_data" --nologo -v q >/dev/null
 fi
 for architecture in arm64 x86_64; do
   minimum=11.0; [ "$architecture" != x86_64 ] || minimum=10.13

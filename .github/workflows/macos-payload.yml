@@ -17,8 +17,7 @@ jobs:
       - name: Build and archive the macOS payload
         shell: bash
         run: |
-          /bin/bash Dev/package-macos.sh --payload-only "$RUNNER_TEMP/macos" | tee "$RUNNER_TEMP/macos-build.log"
-          package="$(tail -n 1 "$RUNNER_TEMP/macos-build.log")"
+          package="$(/bin/bash Dev/package-macos.sh --payload-only "$RUNNER_TEMP/macos" | tail -n 1)"
           ditto -c -k --norsrc --keepParent "$package" "$RUNNER_TEMP/MelvorModLoader-macos-payload.zip"
       - uses: actions/upload-artifact@v4
         with:

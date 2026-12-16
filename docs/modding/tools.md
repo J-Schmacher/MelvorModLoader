@@ -64,8 +64,8 @@ rewritten on every start.
   `Get-Content "...\Melvor Idle 2\MelvorModLoader.log" -Wait` shows new lines as they come.
   On macOS, use `tail -f "<game folder>/MelvorModLoader.log"`.
 
-On macOS, `MelvorModLoader-runtime.log` beside the app also captures engine and bootstrap errors; its
-previous run is kept as `.previous`. The game folder means the folder beside the app, not its `Contents`.
+On macOS, `MelvorModLoader-runtime.log` beside the app records loader startup steps and error codes.
+The previous log is kept as `.previous`. The game folder means the folder beside the app, not its `Contents`.
 
 ## Looking around at runtime
 

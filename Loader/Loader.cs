@@ -35,8 +35,18 @@ public static class Loader
             LoadMods();
             s_tree.ProcessFrame += OnFrame;
             ShowBanner();
+            if (OperatingSystem.IsMacOS()) MacStartupLog.Write("Loader started.");
         }
-        catch (Exception e) { Log.Write("Loader ERROR: " + e); }
+        catch (Exception e)
+        {
+            if (OperatingSystem.IsMacOS())
+            {
+                string detail = MacStartupLog.Describe(e);
+                MacStartupLog.Write("STARTUP ERROR: loader startup - " + detail);
+                Log.Write("Loader ERROR: " + detail);
+            }
+            else Log.Write("Loader ERROR: " + e);
+        }
     }
 
     static void LoadMods()
