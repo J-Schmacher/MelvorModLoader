@@ -2,10 +2,13 @@
 # Run the shared TestHarness through the external macOS loader.
 # Same controls as run-test.ps1: --window, --only GROUP, --timeout SECONDS.
 set -euo pipefail
+# Filesystem and compiler diagnostics can contain private paths.
+exec 3>&2 2>/dev/null
+trap 'printf "Test run failed (line %s, exit %s).\n" "$LINENO" "$?" >&3' ERR
 usage() {
   printf 'Usage: Dev/run-test-macos.sh "<game folder>/Melvor2.app" [--window] [--only GROUP] [--timeout SECONDS] [--arch arm64|x86_64]\n'
 }
-fail() { printf '%s\n' "$1" >&2; exit 1; }
+fail() { printf '%s\n' "$1" >&3; exit 1; }
 if [ "$#" -eq 0 ] || [ "$1" = --help ]; then usage; exit 0; fi
 app_argument="$1"; shift
 window=false; only=""; timeout=180; architecture="$(uname -m)"
@@ -16,7 +19,7 @@ while [ "$#" -gt 0 ]; do
       [ "$#" -ge 2 ] || fail "Missing value for $1"
       case "$1" in --only) only="$2" ;; --timeout) timeout="$2" ;; --arch) architecture="$2" ;; esac
       shift 2 ;;
-    *) usage >&2; fail "Unknown option: $1" ;;
+    *) usage >&3; fail "Unknown option." ;;
   esac
 done
 [ "$(uname -s)" = Darwin ] || fail 'Run this script on macOS.'
@@ -107,7 +110,7 @@ fi
 ready=true
 owns_mod=true
 dotnet build "$source_root/Dev/TestHarness/TestHarness.csproj" -c Release -o "$mod" \
-  -p:GameRoot="$game" -p:GameData="$game_data" -p:LoaderDir="$loader" --nologo -v q
+  -p:GameRoot="$game" -p:GameData="$game_data" -p:LoaderDir="$loader" --nologo -v q >/dev/null
 
 if [ "$window" = true ]; then
   mkdir -p "$device"
@@ -133,7 +136,7 @@ export MELVOR_MODLOADER_USER_CONFIG="$device/override.cfg"
 arguments=(--audio-driver Dummy)
 [ "$window" = true ] || arguments+=(--headless)
 cd "$game"
-/bin/bash "$launcher" /usr/bin/arch "-$architecture" "$binary" "${arguments[@]}" &
+/bin/bash "$launcher" /usr/bin/arch "-$architecture" "$binary" "${arguments[@]}" 2>&3 &
 game_pid=$!
 SECONDS=0
 while kill -0 "$game_pid" 2>/dev/null; do
@@ -143,7 +146,6 @@ while kill -0 "$game_pid" 2>/dev/null; do
     kill -KILL "$game_pid" 2>/dev/null || true
     wait "$game_pid" 2>/dev/null || true
     game_pid=""
-    [ ! -f "$out" ] || cat "$out"
     fail "Test run timed out after $timeout seconds."
   fi
   sleep 1
@@ -151,5 +153,5 @@ done
 status=0
 wait "$game_pid" || status=$?
 game_pid=""
-if [ -f "$out" ]; then cat "$out"; else printf 'No test output was produced.\n' >&2; status=1; fi
+if [ -f "$out" ]; then printf 'Test results are in Dev/test-out.txt.\n'; else printf 'No test output was produced.\n' >&3; status=1; fi
 exit "$status"

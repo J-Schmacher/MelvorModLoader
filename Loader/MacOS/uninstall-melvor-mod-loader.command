@@ -1,7 +1,10 @@
 #!/bin/bash
 set -euo pipefail
+# Keep filesystem errors containing local paths out of terminal logs.
+exec 3>&2 2>/dev/null
+fail() { printf '[Melvor Mod Loader] %s\n' "$1" >&3; exit 1; }
+trap 'fail "Removal failed (line $LINENO, exit $?)."' ERR
 root="$(cd "$(dirname "$0")" && pwd -P)"
-fail() { printf '[Melvor Mod Loader] %s\n' "$1" >&2; exit 1; }
 directory="$root/data_MelvorModLoader_macos"
 [ ! -L "$directory" ] || fail "Loader paths must not be symbolic links."
 if [ -d "$directory" ]; then
@@ -11,7 +14,7 @@ for name in melvor-mod-loader.sh uninstall-melvor-mod-loader.command; do
   [ ! -L "$root/$name" ] || fail "Loader files must not be symbolic links."
 done
 if [ -f "$root/melvor-mod-loader.sh" ] && [ -s "$directory/user-config.awk" ]; then
-  /bin/bash "$root/melvor-mod-loader.sh" --remove-autoload
+  /bin/bash "$root/melvor-mod-loader.sh" --remove-autoload 2>&3 || exit 1
 else
   printf '%s\n' 'Settings helper unavailable. Check device_settings/override.cfg for a leftover MelvorModLoader autoload.'
 fi
