@@ -63,7 +63,7 @@ internal static partial class Bootstrap
     static void ConfigureGameAssemblies(string gameDataDir, bool reuseLoadedAssemblies = false)
     {
         GameDataDir = gameDataDir;
-        Log.Write($"Game data folder: {GameDataDir}");
+        if (!OperatingSystem.IsMacOS()) Log.Write($"Game data folder: {GameDataDir}");
         Alc = AssemblyLoadContext.GetLoadContext(typeof(Bootstrap).Assembly)!;
         ReuseLoadedAssemblies = reuseLoadedAssemblies;
         AddProbeDir(GameDataDir);

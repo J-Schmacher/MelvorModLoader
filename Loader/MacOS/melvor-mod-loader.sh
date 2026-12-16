@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-mod_root="$(cd "$(dirname "$0")" && pwd -P)"
+mod_root="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)" || { echo "Could not open the loader folder." >&2; exit 1; }
 runtime_log="$mod_root/MelvorModLoader-runtime.log"
 error_prefix='[Melvor Mod Loader] STARTUP ERROR:'
 if [ "$#" -eq 1 ] && [ "$1" = "--remove-autoload" ]; then
@@ -14,10 +14,19 @@ logs_are_regular() {
   done
 }
 
+# Start a fresh log even if the launcher fails before starting the game.
+start_runtime_log() {
+  logs_are_regular || return 1
+  if [ -f "$runtime_log" ]; then
+    /bin/mv -f "$runtime_log" "$runtime_log.previous" || return 1
+  fi
+  (umask 077; set -C; : > "$runtime_log")
+}
+
 fail() {
   local message="$error_prefix $1"
-  printf '%s\n' "$message" >&2
-  if logs_are_regular; then
+  printf '%s\n' "$message" >&3
+  if start_runtime_log; then
     { printf '%s\n' "$message" >> "$runtime_log"; } 2>/dev/null || :
   fi
   exit 1
@@ -31,6 +40,10 @@ if [ "$#" -gt 0 ] && [ "$1" != "--remove-autoload" ] &&
   export MELVOR_MODLOADER_REEXEC=1
   exec /usr/bin/arch -arm64 /bin/bash "$0" ${1+"$@"}
 fi
+
+# System utilities may print user paths. Only forward our own diagnostics.
+exec 3>&2 2>/dev/null
+trap 'fail "Launcher preparation failed (line $LINENO, exit $?)."' ERR
 
 config="${MELVOR_MODLOADER_USER_CONFIG:-$HOME/Library/Application Support/Games By Malcs/Melvor Idle 2/device_settings/override.cfg}"
 data_root="$mod_root/data_MelvorModLoader_macos"
@@ -72,7 +85,7 @@ prepare_loader() {
   for folder in arm64 x86_64; do
     path="$data_root/$folder/libmelvor_mod_loader.dylib"
     if /usr/bin/xattr -p com.apple.quarantine "$path" >/dev/null 2>&1; then
-      /usr/bin/xattr -d com.apple.quarantine "$path" || fail "Could not prepare the loader bridge: $path"
+      /usr/bin/xattr -d com.apple.quarantine "$path" || fail "Could not prepare the $folder loader bridge."
     fi
   done
   mkdir -p "$mod_root/mods"
@@ -110,8 +123,10 @@ if [ "$action" = add ]; then
   done
   [ -n "$app" ] || fail "The Steam command did not include the Melvor Idle 2 app. Check %command%."
 
-  if ! executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist" 2>&1)"; then
-    fail "Could not read CFBundleExecutable from Info.plist: $executable"
+  if executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist" 2>/dev/null)"; then
+    [ -n "$executable" ] || fail "CFBundleExecutable is empty in Info.plist."
+  else
+    fail "Could not read CFBundleExecutable from Info.plist (PlistBuddy exit $?)."
   fi
   binary="$app/Contents/MacOS/$executable"
   [ -x "$binary" ] || fail "The original game executable was not found."
@@ -158,6 +173,19 @@ fi
 launch=("${steam_command[@]}")
 launch[$game_index]="$binary"
 export MELVOR_MODLOADER_ACTIVE=1
-logs_are_regular || fail "The runtime log path is not a regular file."
-if [ -f "$runtime_log" ]; then /bin/mv -f "$runtime_log" "$runtime_log.previous"; fi
-exec "${launch[@]}" > "$runtime_log" 2>&1
+if ! start_runtime_log; then
+  printf '%s Could not create the runtime log.\n' "$error_prefix" >&3
+  exit 1
+fi
+printf '[Melvor Mod Loader] Starting game.\n' >> "$runtime_log"
+
+# Only the startup components write diagnostics. Never capture game or mod output.
+export MELVOR_MODLOADER_RUNTIME_LOG="$runtime_log"
+# Bash 3.2 needs errexit disabled to report an exec failure.
+shopt -s execfail
+trap - ERR
+set +e
+exec "${launch[@]}" 3>&- >/dev/null 2>&1
+status=$?
+printf '%s Could not start the game (exit %s).\n' "$error_prefix" "$status" >> "$runtime_log"
+exit "$status"

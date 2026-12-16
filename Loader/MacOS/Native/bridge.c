@@ -7,11 +7,35 @@
 #include <limits.h>
 #include <mach-o/dyld.h>
 #include <stdlib.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
 
 typedef int32_t (*get_delegate_fn)(void *, int, void **);
 typedef int32_t (*load_component_fn)(const char *, const char *, const char *, const char *, void *, void **);
 typedef int32_t (*entry_fn)(void *, int32_t);
 #define EXPORT __attribute__((visibility("default")))
+
+static void log_startup(const char *message, int32_t status) {
+    const char *path = getenv("MELVOR_MODLOADER_RUNTIME_LOG");
+    if (!path || !*path) return;
+    int fd = open(path, O_WRONLY | O_APPEND | O_NOFOLLOW | O_NONBLOCK);
+    if (fd < 0) return;
+    struct stat file;
+    if (fstat(fd, &file) == 0 && S_ISREG(file.st_mode)) {
+#if defined(__arm64__)
+        const char *arch = "arm64";
+#else
+        const char *arch = "x86_64";
+#endif
+        if (status == 0) {
+            dprintf(fd, "[Melvor Mod Loader] %s (%s)\n", message, arch);
+        } else {
+            dprintf(fd, "[Melvor Mod Loader] %s (%s, 0x%08x)\n", message, arch, (unsigned)status);
+        }
+    }
+    close(fd);
+}
 
 static int started;
 static void initialize_mods(void *userdata, GDExtensionInitializationLevel level) {
@@ -29,7 +53,10 @@ static void initialize_mods(void *userdata, GDExtensionInitializationLevel level
             break;
         }
     }
-    if (!host) goto unavailable;
+    if (!host) {
+        log_startup("STARTUP ERROR: .NET host unavailable", 0);
+        return;
+    }
     get_delegate = (get_delegate_fn)dlsym(host, "hostfxr_get_runtime_delegate");
     /* The host owns its existing reference; the function address remains valid. */
     dlclose(host);
@@ -43,21 +70,28 @@ static void initialize_mods(void *userdata, GDExtensionInitializationLevel level
     const char *type = "MelvorModLoader.MacOS.Bootstrap, MelvorModLoader.MacOS";
     const char *method = "Initialize";
 
-    if (!get_delegate) goto unavailable;
+    if (!get_delegate) {
+        log_startup("STARTUP ERROR: hostfxr_get_runtime_delegate unavailable", 0);
+        return;
+    }
     void *load = NULL, *entry = NULL;
     int32_t status = get_delegate(NULL, 5 /* hdt_load_assembly_and_get_function_pointer */, &load);
-    if (status == 0 && load) {
-        status = ((load_component_fn)load)(assembly, type, method, NULL, NULL, &entry);
-        if (status == 0 && entry) {
-            int32_t result = ((entry_fn)entry)(NULL, 0);
-            fprintf(stderr, "[Melvor Mod Loader] managed initialization: %d\n", result);
-            return;
-        }
+    if (status != 0 || !load) {
+        log_startup("STARTUP ERROR: .NET runtime delegate", status);
+        return;
     }
-    fprintf(stderr, "[Melvor Mod Loader] hostfxr load failed: 0x%08x\n", (unsigned)status);
+    status = ((load_component_fn)load)(assembly, type, method, NULL, NULL, &entry);
+    if (status != 0 || !entry) {
+        log_startup("STARTUP ERROR: loading MelvorModLoader.MacOS.dll", status);
+        return;
+    }
+    log_startup("Native bridge ready", 0);
+    int32_t result = ((entry_fn)entry)(NULL, 0);
+    // The shim records the failing stage and HRESULT for managed exceptions.
+    if (result != 0 && result != -2) log_startup("STARTUP ERROR: managed initialization", result);
     return;
 unavailable:
-    fprintf(stderr, "[Melvor Mod Loader] existing .NET host or bootstrap path unavailable; skipped\n");
+    log_startup("STARTUP ERROR: bootstrap path unavailable", 0);
 }
 
 static void deinitialize_mods(void *userdata, GDExtensionInitializationLevel level) {

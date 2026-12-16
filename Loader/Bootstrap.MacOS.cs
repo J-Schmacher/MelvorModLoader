@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Runtime.Loader;
 
 namespace MelvorModLoader;
 
@@ -18,7 +17,7 @@ internal static partial class Bootstrap
         var game = AppDomain.CurrentDomain.GetAssemblies()
             .FirstOrDefault(assembly => assembly.GetName().Name == GameAssemblyName)
             ?? throw new InvalidOperationException("The original game assembly must be loaded first.");
-        Log.Write($"Shared game assembly: location='{game.Location}', context='{AssemblyLoadContext.GetLoadContext(game)?.Name}'");
+        Log.Write($"Shared game assembly loaded ({RuntimeInformation.ProcessArchitecture}).");
         ConfigureGameAssemblies(FindExternalGameData(game), reuseLoadedAssemblies: true);
         Log.Write("Scheduling loader after the original game initialized");
         StartLoader();
