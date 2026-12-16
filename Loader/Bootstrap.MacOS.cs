@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Runtime.Loader;
 
 namespace MelvorModLoader;
 
@@ -18,10 +17,18 @@ internal static partial class Bootstrap
         var game = AppDomain.CurrentDomain.GetAssemblies()
             .FirstOrDefault(assembly => assembly.GetName().Name == GameAssemblyName)
             ?? throw new InvalidOperationException("The original game assembly must be loaded first.");
-        Log.Write($"Shared game assembly: location='{game.Location}', context='{AssemblyLoadContext.GetLoadContext(game)?.Name}'");
         ConfigureGameAssemblies(FindExternalGameData(game), reuseLoadedAssemblies: true);
         StartLoader();
         Log.Write("Loader scheduled");
+    }
+
+    internal static void MacLoaderStarted() => MacStartupLog.Write("Loader started.");
+
+    internal static void MacLoaderFailed(Exception error)
+    {
+        string detail = MacStartupLog.Describe(error);
+        MacStartupLog.Write("STARTUP ERROR: loader startup - " + detail);
+        Log.Write("Loader ERROR: " + detail);
     }
 
     static string FindExternalGameData(Assembly game)

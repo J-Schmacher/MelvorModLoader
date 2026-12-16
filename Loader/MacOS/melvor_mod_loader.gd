@@ -23,4 +23,19 @@ func _start_extension() -> void:
         return
     var status := GDExtensionManager.load_extension(path)
     if status != GDExtensionManager.LOAD_STATUS_OK:
+        _log_extension_failure(status)
         push_warning("Melvor Mod Loader: extension could not load (%s)" % status)
+
+# When loading the bridge itself fails, neither the native nor managed logger can run.
+func _log_extension_failure(status: int) -> void:
+    var path := OS.get_environment("MELVOR_MODLOADER_RUNTIME_LOG")
+    if path.is_empty() or not FileAccess.file_exists(path):
+        return
+    var directory := DirAccess.open(path.get_base_dir())
+    if directory == null or directory.is_link(path.get_file()):
+        return
+    var log_file := FileAccess.open(path, FileAccess.READ_WRITE)
+    if log_file != null:
+        log_file.seek_end()
+        log_file.store_line("[Melvor Mod Loader] STARTUP ERROR: extension load failed (%s)" % status)
+        log_file.close()

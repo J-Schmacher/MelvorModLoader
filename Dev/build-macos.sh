@@ -1,7 +1,10 @@
 #!/bin/bash
 # Build and place the loader beside the game, from a sibling source checkout.
 set -euo pipefail
-fail() { printf '%s\n' "$1" >&2; exit 1; }
+# Filesystem and compiler diagnostics can contain private paths.
+exec 3>&2 2>/dev/null
+trap 'printf "Installation failed (line %s, exit %s).\n" "$LINENO" "$?" >&3' ERR
+fail() { printf '%s\n' "$1" >&3; exit 1; }
 [ "$#" -eq 0 ] || fail 'Usage: /bin/bash ./Dev/build-macos.sh (from MelvorModLoader_src beside the game app)'
 [ "$(uname -s)" = Darwin ] || fail 'Run this build on macOS.'
 source_root="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -41,13 +44,13 @@ cleanup() {
     done
   fi
   if [ "$restored" = true ]; then rm -rf -- "$temporary"
-  else printf 'Previous files were kept for recovery at %s/previous\n' "$temporary" >&2; fi
+  else printf 'Previous files were kept for recovery in the game folder under %s/previous\n' "${temporary##*/}" >&3; fi
   exit "$status"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-/bin/bash "$source_root/Dev/package-macos.sh" "$app" "$temporary"
+/bin/bash "$source_root/Dev/package-macos.sh" "$app" "$temporary" >/dev/null 2>&3
 packages=("$temporary"/MelvorModLoader-*-macos)
 [ "${#packages[@]}" -eq 1 ] && [ -d "${packages[0]}" ] || fail 'The package build did not produce one loader folder.'
 package="${packages[0]}"
@@ -62,6 +65,6 @@ for item in "${items[@]}"; do
   mv "$package/$item" "$game/$item"
 done
 replacing=false
-printf '\nLoader built and placed beside %s.\n' "$(basename "$app")"
+printf '\nLoader built and placed beside the game app.\n'
 printf 'Add this line in Steam > Properties > General > Launch Options:\n'
 printf '/bin/bash ./melvor-mod-loader.sh %%command%%\n'

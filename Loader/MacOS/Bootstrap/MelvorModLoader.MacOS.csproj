@@ -9,4 +9,7 @@
     <GenerateRuntimeConfigurationFiles>false</GenerateRuntimeConfigurationFiles>
     <GenerateDependencyFile>false</GenerateDependencyFile>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../MacStartupLog.cs" Link="MacStartupLog.cs" />
+  </ItemGroup>
 </Project>
