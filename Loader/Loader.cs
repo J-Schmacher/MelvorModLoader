@@ -35,8 +35,13 @@ public static class Loader
             LoadMods();
             s_tree.ProcessFrame += OnFrame;
             ShowBanner();
+            if (OperatingSystem.IsMacOS()) Bootstrap.MacLoaderStarted();
         }
-        catch (Exception e) { Log.Write("Loader ERROR: " + e); }
+        catch (Exception e)
+        {
+            if (OperatingSystem.IsMacOS()) Bootstrap.MacLoaderFailed(e);
+            else Log.Write("Loader ERROR: " + e);
+        }
     }
 
     static void LoadMods()
