@@ -15,6 +15,7 @@ workflows:
             export PATH="$DOTNET_ROOT:$PATH"
           fi
           package="$(/bin/bash Dev/package-macos.sh --payload-only "$CM_BUILD_DIR/dist" | tail -n 1)"
-          ditto -c -k --norsrc --keepParent "$package" "$CM_BUILD_DIR/dist/MelvorModLoader-macos-payload.zip"
+          archive="MelvorModLoader-macos-payload-cm-${PROJECT_BUILD_NUMBER}-${CM_COMMIT:0:7}.zip"
+          ditto -c -k --norsrc --keepParent "$package" "$CM_BUILD_DIR/dist/$archive"
     artifacts:
-      - dist/MelvorModLoader-macos-payload.zip
+      - dist/MelvorModLoader-macos-payload-cm-*.zip
