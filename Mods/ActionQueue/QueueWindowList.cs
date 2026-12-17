@@ -53,6 +53,14 @@ public sealed partial class QueueWindow
         return all.Count == 0 ? -1 : Queue.Steps.IndexOf(all[0]);
     }
 
+    /// <summary>Scrolls the list to a step's row (0.25.2: the step opened for editing stays in view).</summary>
+    void ScrollToStep(Step step)
+    {
+        if (!GodotObject.IsInstanceValid(_table)) return;
+        int index = Queue.Steps.IndexOf(step);
+        if (StepRows().FirstOrDefault(r => (int)r.GetMetadata(0) == index) is { } row) _table.ScrollToItem(row);
+    }
+
     /// <summary>One step selected and focused, the others not.</summary>
     void SelectRow(int index)
     {
@@ -147,6 +155,15 @@ public sealed partial class QueueWindow
         if (e is InputEventMouseButton { Pressed: true } press && _table.GetItemAtPosition(press.Position) is { } row && (int)row.GetMetadata(0) is int at && at >= 0)
         {
             bool selected = Enumerable.Range(0, _table.Columns).Any(row.IsSelected);
+            // (0.25.2) a double-click on a step opens it in the form above, as Edit does
+            if (press.ButtonIndex == MouseButton.Left && press.DoubleClick && !press.CtrlPressed && !press.ShiftPressed && !press.MetaPressed)
+            {
+                _pressedInGroup = null;
+                SelectRow(at);
+                EditSelected();
+                _table.AcceptEvent();
+                return;
+            }
             if (press.ButtonIndex == MouseButton.Right)
             {
                 // Right-click: a selected row keeps the group; another row becomes the one selected (Gemini).

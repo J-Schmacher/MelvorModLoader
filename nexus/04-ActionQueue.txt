@@ -15,12 +15,17 @@ GEREKSINIM (Requirements):
 Melvor Mod Loader (link the loader's mod page)
 
 YUKLENECEK DOSYALAR (MelvorModLoader_src klasorunden):
-MAIN FILE:  dist\ActionQueue-0.25.1.zip   (name: Action Queue, version 0.25.1)  -  0.25.0 dosyasini Archived yap
+MAIN FILE:  dist\ActionQueue-0.25.2.zip   (name: Action Queue, version 0.25.2)  -  0.25.1 dosyasini Archived yap
 
 YUKLENECEK GORUNTULER (MelvorModLoader_src klasorunden):
 Dev\shots\sira-2-pencere.png (main image), sira-5-yan-yana.png, sira-3-plan.png, sira-4-kayitli.png, sira-1-ekran-seridi.png
 
 DEGISIKLIK LISTESI (Changelogs sekmesi):
+0.25.2
+- Fixed: an Agility arena step lost one Arena Entry Ticket when it reached its goal. The game pays for the next lap the moment a lap ends, so stopping quickly was not enough. Now the queue stops the course before that new lap gets anywhere and puts its ticket back in the bank, also while the game is closed (reported by DrikeX, thank you!)
+- New: double-click a step to edit it. Edit is now the first button under the list, and the step you are editing is marked in the list (asked by Quizplz, thank you!)
+- Tested on game version 0.11.9 with Melvor Mod Loader 0.3.2
+
 0.25.1
 - Fixed: with Multitask and no free slot, a step that started restarted your own actions from the beginning (a fight went back to a new monster). Now it stops only your oldest one and the others go on untouched. Goes with Multitask 0.8.0
 
@@ -247,7 +252,7 @@ Not a cheat: it only presses the buttons you would press, at the moment you woul
 [center][b][url=https://discord.gg/q6aexZZSAf]Join Discord for updates, support and feedback[/url]  |  [url=https://falorfrozen-cmd.github.io/MelvorModLoader/]Wiki and guides[/url]  |  [url=https://github.com/falorfrozen-cmd/MelvorModLoader]Source on GitHub[/url]  |  [url=https://www.patreon.com/cw/ModPact]Support on Patreon[/url][/b][/center]
 
 [size=5][b]Start here[/b][/size]
-This is Action Queue [b]0.25.1[/b], tested on game version [b]0.11.8[/b] (the update of 2 December 2026) with Melvor Mod Loader 0.3.1. Open a character and press [b]F6[/b] (or use the [b]Mods[/b] button in the top bar, where the key can be changed). Drag the window by its title bar to put it where you like; a double-click there centres it again. Its right edge and bottom-right corner make it bigger.
+This is Action Queue [b]0.25.2[/b], tested on game version [b]0.11.9[/b] (the update of 16 December 2026) with Melvor Mod Loader 0.3.2. Open a character and press [b]F6[/b] (or use the [b]Mods[/b] button in the top bar, where the key can be changed). Drag the window by its title bar to put it where you like; a double-click there centres it again. Its right edge and bottom-right corner make it bigger.
 
 [size=5][b]New in 0.25: add at the top[/b][/size]
 Tick [b]Add at the top[/b] (top right, in the row with "Saved queues") and every new step goes first instead of last: the button then reads [b]Add step at the top[/b]. Each one you add goes above the last, so the newest comes first. In lanes it goes to the top of its own lane. A plan from "Plan an item" goes there as one block in its own order, and it counts only what runs now, not the steps it will run before. A running step is never interrupted: the new step starts as soon as there is room. To bring steps that are already in the list up, select them and right-click: [b]Move to top[/b]. Asked for by TiberXtreme: thank you!
@@ -305,7 +310,7 @@ A step can now also wait for a Mastery Guild task: fish at Deep Blue until "Catc
 
 [size=5][b]New in 0.11[/b][/size]
 [list]
-[*][b]Edit a step in place:[/b] select it, press Edit, change it, press "Save step N". It keeps its place.
+[*][b]Edit a step in place:[/b] double-click it (or select it and press Edit), change it, press "Save step N". It keeps its place, and the step you are editing is marked in the list.
 [*][b]Plans for a queue that starts over:[/b] "every material" lists every material and plans one round: each round tops the materials up to what it needs and makes the item again, so nothing is skipped and no surplus piles up.
 [*][b]Start over per lane:[/b] untick a lane under the list and it runs once while the other lanes keep going round.
 [*][b]Multitask 0.7.0's locks:[/b] the queue runs its steps only in the slots you have not locked.
@@ -417,7 +422,7 @@ On its own the queue does one step after another. Add the [url=https://www.nexus
 [*][b]Out of ammo ends the fight.[/b] When your bow has no arrows left (or your spell no runes), the fight step ends and the queue moves on, instead of standing in the fight while the monster hits you.
 [*][b]Death pauses it.[/b] If your character dies the queue stops and does not walk back into the fight, even with "start over" switched on.
 [*][b]Runs while the game is closed too.[/b] During offline progress the queue moves on to its next steps, fights included. After a restart it carries on where it was.
-[*]Hunting uses the trap and bait the step picked, or else the ones chosen on the Hunting page (a trap from your bank when none is chosen). Agility needs a path chosen on the skill's own page first.
+[*]Hunting uses the trap and bait the step picked, or else the ones chosen on the Hunting page (a trap from your bank when none is chosen). Agility needs a path chosen on the skill's own page first. In an arena, a step that reaches its goal gets back the Arena Entry Ticket the game takes for the next lap the moment a lap ends.
 [/list]
 
 [size=5][b]Install[/b][/size]

@@ -1,4 +1,4 @@
-Action Queue 0.25.1  -  a mod for Melvor Idle 2
+Action Queue 0.25.2  -  a mod for Melvor Idle 2
 ==============================================
 
 Chains actions: do one thing until a goal is reached, then start the next. For example:
@@ -7,7 +7,7 @@ Works with 16 skills including combat, dungeons and slayer tasks. Not a cheat.
 It also plans for you ("I want 100 Steel Platebodies" -> the steps), keeps several queues
 under a name, and turns a queue into a short code you can share.
 
-Tested with game version 0.11.8 (the update of 2 December 2026) and Melvor Mod Loader 0.1.3.
+Tested with game version 0.11.9 (the update of 16 December 2026) and Melvor Mod Loader 0.3.2.
 
 
 REQUIRES
@@ -111,7 +111,8 @@ is not interrupted, and the new order decides what comes next. Right-click a ste
 selected ones) for "Move to top": they go first in their lane, in their order. A sale, an
 equip or a "go to a saved queue" put above a running step waits until that step is over, and
 in lanes a lane still does one step at a time.
-To change a step, select it and press "Edit": the step is shown in the form above. Change
+To change a step, double-click it (or select it and press "Edit", the first button under the
+list): the step is shown in the form above and its row in the list is marked. Change
 what you like and press "Save step N": it stays in its place ("Cancel" leaves it as it
 was). A running step that is changed starts again with its new settings; one that is
 already done this round stays done.
@@ -721,6 +722,12 @@ GOOD TO KNOW
   For a step that picked its own trap or bait, changing that on the Hunting page while the
   step runs pauses the queue.
 - Agility needs a path chosen on the skill's own page first.
+- Agility arenas (and any course with an entry cost): the game pays for the next lap the moment
+  a lap ends. When a step reaches its goal with that lap, the queue stops the course before the
+  new lap gets anywhere and puts its entry cost (the Arena Entry Tickets) back in the bank, also
+  while the game is closed. A fall on an obstacle starts the lap again and pays again: that is the
+  game's own. Stopping a course yourself gives nothing back, as in the game, and neither does a
+  step whose goal counts the tickets themselves (use them up, until only N are left) (since 0.25.2).
 - The queue is remembered per character in "queue.json" next to the mod.
 - With side by side switched off, the Multitask mod keeps what you were doing before
   running beside the queue instead.
@@ -743,6 +750,8 @@ Currencies as a goal, an "only if" and the queue's stop, and a hunt step's own t
 (0.24.0) were made by Pdiddy973 on GitHub, who also fixed everything the reviews found.
 Thank you!
 "Add at the top" and "Move to top" (0.25.0) were asked for by TiberXtreme on Nexus. Thank you!
+The arena ticket fix (0.25.2) was reported by DrikeX on Nexus, and the double-click and the
+Edit button first by Quizplz on Nexus. Thank you!
 
 
 UNINSTALL

@@ -601,6 +601,11 @@ public sealed partial class QueueWindow
         buttons.AddThemeConstantOverride("separation", 10);
         _selectedLabel = Style.Label(Lang.T("window.selected_step", "Selected step:"), Style.Muted);
         buttons.AddChild(_selectedLabel);
+        // (0.25.2) Edit first: the one used most (asked for by Quizplz on Nexus); a double-click on a step does the same.
+        // Remove stays further along, away from it (Gemini: no undo).
+        _editButton = MakeButton(Lang.T("window.edit", "Edit"), EditSelected);
+        _editButton.TooltipText = Lang.T("window.shows_selected_step_form_above_2", "Shows the selected step in the form above (a double-click on a step does it too).\nChange what you like and press \"Save step\": it stays in its place.");
+        buttons.AddChild(_editButton);
         Button moveUp = MakeButton(Lang.T("window.move_up", "Move up"), () => MoveSelected(-1));
         moveUp.TooltipText = Lang.T("window.move_up.tip", "Moves the selected steps one place up. Right-click a step for \"Move to top\".");
         buttons.AddChild(moveUp);
@@ -609,9 +614,6 @@ public sealed partial class QueueWindow
         _runFrom.TooltipText = Lang.T("window.queue_goes_from_selected_step", "The queue goes on from the selected step: the steps before it are skipped this round,\nthis step and the ones after it start afresh. In lanes only that lane jumps. A queue that is not running starts from it.\nAlso on the right-click menu of a step.");
         _runFrom.Disabled = true;
         buttons.AddChild(_runFrom);
-        _editButton = MakeButton(Lang.T("window.edit", "Edit"), EditSelected);
-        _editButton.TooltipText = Lang.T("window.shows_selected_step_form_above", "Shows the selected step in the form above. Change what you like and press \"Save step\": it stays in its place.");
-        buttons.AddChild(_editButton);
         _removeButton = MakeButton(Lang.T("window.remove", "Remove"), RemoveSelected);
         _removeButton.TooltipText = Lang.T("window.remove_tip", "Takes the selected steps out of the queue (Ctrl or Shift+click selects more than one).");
         buttons.AddChild(_removeButton);
@@ -3231,6 +3233,7 @@ public sealed partial class QueueWindow
     {
         bool wasEditing = _editing != null;
         _editing = null;
+        if (wasEditing && _repainting == 0) Repaint();   // (its mark in the list goes)
         // a food step edited for a skill this game does not have left the skill list empty: the next food gets the first skill
         if (_foodSkill.Selected < 0 && _foodSkill.ItemCount > 0) _foodSkill.Select(0);
         PaintAddLabels();
@@ -3322,6 +3325,8 @@ public sealed partial class QueueWindow
         LoadIf(s);   // (0.19.0: for every kind of step, Sell, Equip and go-to too)
         LoadGear(s);   // (0.23.0)
         _editing = s;
+        Repaint();   // (the row being edited is marked in the list)
+        Callable.From(() => { if (!_disposed && _editing == s) ScrollToStep(s); }).CallDeferred();   // (the form above may have grown)
         _addButton.Text = Lang.F("window.save_step", "Save step {number}", ("number", index + 1));
         _cancelEdit.Visible = true;
         Say(Lang.F("window.editing_step_change_above_press", "Editing step {number}: change it above and press \"Save step {number}\" (or Cancel).{foodNote}", ("number", index + 1), ("foodNote", foodNote)));
@@ -3403,6 +3408,20 @@ public sealed partial class QueueWindow
         EditSelected();
     }
     public string AddButtonText => _addButton.Text;
+    /// <summary>For the tests (0.25.2): a double-click on step N's row, sent as the mouse sends it.</summary>
+    public bool DoubleClickStep(int index)
+    {
+        TreeItem? row = StepRows().FirstOrDefault(r => (int)r.GetMetadata(0) == index);
+        if (row == null) return false;
+        Rect2 area = _table.GetItemAreaRect(row, 1);
+        ListInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = area.GetCenter() });
+        return true;
+    }
+    /// <summary>For the tests: the step open in the form, its row's background, and where Edit sits in its row.</summary>
+    public int EditingIndex => _editing == null ? -1 : Queue.Steps.IndexOf(_editing);
+    public Color RowBackground(int index) => StepRows().FirstOrDefault(r => (int)r.GetMetadata(0) == index)?.GetCustomBgColor(1) ?? default;
+    public int EditButtonPlace => _editButton.GetIndex();
+    public void PressCancelEdit() => _cancelEdit.EmitSignal(BaseButton.SignalName.Pressed);
 
     // ---------------------------------------------------------------- the list
 
@@ -3516,7 +3535,17 @@ public sealed partial class QueueWindow
     public void PressRemoveFinished() => RemoveFinished();
     public bool RemoveFinishedEnabled => !_removeDone.Disabled;
 
+    int _repainting;
+
     void Repaint()
+    {
+        if (_disposed) return;
+        _repainting++;
+        try { RepaintNow(); }
+        finally { _repainting--; }
+    }
+
+    void RepaintNow()
     {
         // A drag under way keeps its rows: the list is painted again once it is let go (Codex and Gemini).
         if (_dragSteps != null && _table.GetViewport()?.GuiIsDragging() == true) { _repaintLater = true; return; }
@@ -3584,6 +3613,15 @@ public sealed partial class QueueWindow
             row.SetCustomColor(3, step.Status == StepStatus.Skipped ? Style.Bad : current ? Style.Good : waiting || shortShown ? Style.Accent : Style.Muted);
             if (current)
                 for (int c = 0; c < _table.Columns; c++) row.SetCustomBgColor(c, new Color(Style.GoodDim, 0.55f));
+            // (0.25.2) the step open in the form above stands out, so it is clear which one "Save step" changes
+            if (ReferenceEquals(step, _editing))
+            {
+                // (the selected row's own colour is drawn over this background, so the name is in the accent colour too)
+                if (!current) for (int c = 0; c < _table.Columns; c++) row.SetCustomBgColor(c, new Color(Style.Accent, 0.22f));
+                row.SetCustomColor(1, Style.Accent);
+                row.SetText(0, "> " + (i + 1));
+                _addButton.Text = Lang.F("window.save_step", "Save step {number}", ("number", i + 1));   // (it may have moved)
+            }
         }
         // The selection follows its steps (by the step, not the row number).
         keep.RemoveAll(st => !Queue.Steps.Contains(st));

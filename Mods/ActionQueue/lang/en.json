@@ -2,7 +2,7 @@
   "_meta": {
     "name": "English",
     "culture": "en-GB",
-    "version": "0.25.1",
+    "version": "0.25.2",
     "translator": ""
   },
   "_how": "To translate Action Queue: copy this file in the same lang folder, name it after the language (ru.json, de.json...), put the language's own name in _meta.name (\"Русский\") and its culture in _meta.culture (\"ru-RU\"), then translate the texts. Keep every {place} as it is (you may move it or leave it out). A text with \"one\" and \"other\" depends on a number: give the forms your language has (Russian: one, few, many, other). Remove what you have not translated yet, or leave it in English: either way it shows in English. Names of items, skills and monsters come from the game. Choose the language in the Action Queue window (top right).",
@@ -720,7 +720,7 @@
   "window.short_m": "{m:0}m",
   "window.short_s": "{s:0}s",
   "window.short_tip": "Counted from what the bank holds now and what the steps before it make and use this round.",
-  "window.shows_selected_step_form_above": "Shows the selected step in the form above. Change what you like and press \"Save step\": it stays in its place.",
+  "window.shows_selected_step_form_above_2": "Shows the selected step in the form above (a double-click on a step does it too).\nChange what you like and press \"Save step\": it stays in its place.",
   "window.side_by_side_at_once": "Side by side: {room} at once",
   "window.side_by_side_off": "Side by side: OFF",
   "window.skill_eats_food_step_puts": "The skill that eats this food: the step puts it in that skill's own food box (the fight's, Thieving's, Agility's...).",
