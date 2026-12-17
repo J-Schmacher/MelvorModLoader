@@ -1,4 +1,4 @@
-Melvor Mod Loader 0.3.1  -  for Melvor Idle 2 (tested on game version 0.11.8, 2 December 2026)
+Melvor Mod Loader 0.3.2  -  for Melvor Idle 2 (tested on game version 0.11.9, 16 December 2026)
 ====================================================================================
 
 Loads C# mods into Melvor Idle 2 without changing any of the game's own files.

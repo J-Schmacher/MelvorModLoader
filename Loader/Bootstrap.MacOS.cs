@@ -8,6 +8,8 @@ namespace MelvorModLoader;
 
 internal static partial class Bootstrap
 {
+    // The game's own entry point has already initialized NativeFuncs, Marshaling
+    // and the import resolver, in that order. Reuse that GodotSharp instance.
     public static void RunExternalMacOS()
     {
         InitializePaths("../..");

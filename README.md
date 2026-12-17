@@ -6,7 +6,7 @@ An unofficial mod loader for **Melvor Idle 2** (Steam, Windows and macOS), plus 
 
 The loader lets the game load C# mods from a `mods` folder. It changes none of the game's own files, ships no `.exe`, and is easy to remove.
 
-Tested on game version 0.11.8 (2 December 2026). The game is in alpha: a game update can break mods until they are updated.
+Tested on game version 0.11.9 (16 December 2026). The game is in alpha: a game update can break mods until they are updated.
 
 ## At a glance
 
@@ -19,7 +19,7 @@ Tested on game version 0.11.8 (2 December 2026). The game is in alpha: a game up
 - **Built for modders:** the whole API is one interface and one context object. The
   [Modder's Kit](ModdersKit/MODDING.md) has a guide and a complete example mod, and the
   [wiki](https://falorfrozen-cmd.github.io/MelvorModLoader/) has tested copy-paste recipes.
-- **Kept current:** loader 0.3.1. After a game update the loader and most of the mods
+- **Kept current:** loader 0.3.2. After a game update the loader and most of the mods
   below are checked by the automated test rig in `Dev`, which starts the game on a test
   character.
 - **License:** source-available. The source is public; you may use, build and change it

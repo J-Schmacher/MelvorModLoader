@@ -18,14 +18,17 @@ internal static partial class Bootstrap
         StartLoader();
     }
 
-    // The same four steps Godot generates as the entry point of every C# game (GodotPlugins.Game.Main),
-    // with the game's own assembly registered as the one that holds the game scripts.
+    // The same steps, in the same order, Godot generates as the entry point of every C# game (GodotPlugins.Game.Main),
+    // with the game's own assembly registered as the one that holds the game scripts. Godot 4.8 added
+    // Marshaling.Initialize: it reads the engine's String/Array memory layout, and without it every string the engine
+    // hands to C# is read at the wrong offsets (the game aborts right after the splash screen).
     [MethodImpl(MethodImplOptions.NoInlining)]
     static void StartGame(nint godotDllHandle, nint outManagedCallbacks, nint unmanagedCallbacks, int unmanagedCallbacksSize)
     {
+        Godot.NativeInterop.NativeFuncs.Initialize(unmanagedCallbacks, unmanagedCallbacksSize);
+        Godot.NativeInterop.Marshaling.Initialize();
         DllImportResolver resolver = new Godot.NativeInterop.GodotDllImportResolver(godotDllHandle).OnResolveDllImport;
         NativeLibrary.SetDllImportResolver(typeof(Godot.GodotObject).Assembly, resolver);
-        Godot.NativeInterop.NativeFuncs.Initialize(unmanagedCallbacks, unmanagedCallbacksSize);
         Godot.Bridge.ManagedCallbacks.Create(outManagedCallbacks);
         Godot.Bridge.ScriptManagerBridge.LookupScriptsInAssembly(typeof(GamesByMalcs.Melvor2.Game).Assembly);
     }
