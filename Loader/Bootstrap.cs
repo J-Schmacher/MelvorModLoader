@@ -35,27 +35,40 @@ public static class Log
 
     static Regex? HomePattern()
     {
-        string path = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (string.IsNullOrEmpty(path) || Path.GetPathRoot(path) == path) return null;
+        try
+        {
+            string path = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (string.IsNullOrEmpty(path) || Path.GetPathRoot(path) == path) return null;
 
-        // Godot also uses forward slashes on Windows.
-        path = Path.TrimEndingDirectorySeparator(path);
-        string prefix = OperatingSystem.IsWindows()
-            ? Regex.Escape(path.Replace('\\', '/')).Replace("/", @"[\\/]")
-            : Regex.Escape(path);
+            path = Path.TrimEndingDirectorySeparator(path);
+            var options = OperatingSystem.IsLinux()
+                ? RegexOptions.None
+                : RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+            const string boundary = @"(?=$|[\\/\s'""),;:\]]|\.(?=\s|$))";
+            if (!OperatingSystem.IsWindows()) return new Regex(Regex.Escape(path) + boundary, options);
 
-        // Match a whole folder name, including a quoted path or one at the end of a sentence.
-        const string boundary = @"(?=$|[\\/\s'""),;:\]]|\.(?=\s|$))";
-        var options = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
-            ? RegexOptions.IgnoreCase | RegexOptions.CultureInvariant : RegexOptions.None;
-        return new Regex(prefix + boundary, options);
+            // Proton maps Linux homes to drive paths. Allow spaces in the user name when
+            // a separator follows it. Otherwise stop at whitespace to preserve the rest of the message.
+            const string protonRoot = @"(?<!\w)[a-z]:[\\/]home[\\/]";
+            const string nameInPath = @"[^\\/:""\r\n'(),;\[\]]+(?:'\w+)*(?<!\s)(?=[\\/])";
+            const string bareName = @"[^\\/\s:'""),;\]]+(?:'\w+)*";
+            const string protonHome = $"{protonRoot}(?:{nameInPath}|{bareName})";
+
+            // Godot also uses forward slashes on Windows.
+            string prefix = Regex.Escape(path.Replace('\\', '/')).Replace("/", @"[\\/]");
+            return new Regex($"(?<windowsHome>{prefix}){boundary}|{protonHome}", options);
+        }
+        catch { return null; }
     }
+
+    static string MaskHome(Match match) => match.Groups["windowsHome"].Success ? "%USERPROFILE%" : "~";
 
     public static void Write(string msg)
     {
         try
         {
-            if (Home != null) msg = Home.Replace(msg, OperatingSystem.IsWindows() ? "%USERPROFILE%" : "~");
+            msg ??= "";
+            if (Home != null) msg = Home.Replace(msg, MaskHome);
             lock (Gate) File.AppendAllText(FilePath, $"[{DateTime.Now:HH:mm:ss}] {msg}\n");
         }
         catch { }
