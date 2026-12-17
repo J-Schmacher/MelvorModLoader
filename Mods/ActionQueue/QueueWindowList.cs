@@ -412,7 +412,7 @@ public sealed partial class QueueWindow
     {
         if (data.VariantType != Variant.Type.String || data.AsString() != DragKind || _dragSteps == null) return false;
         // Between two steps a line shows where they go; on a lane's heading the whole heading lights up (to that lane).
-        bool heading = _table.GetItemAtPosition(at) is { } row && (int)row.GetMetadata(0) < 0;
+        bool heading = _table.GetItemAtPosition(at) is { } row && (int)row.GetMetadata(0) == -1;   // (-2: the empty list's guide lines)
         _table.DropModeFlags = (int)(heading ? Tree.DropModeFlagsEnum.OnItem : Tree.DropModeFlagsEnum.Inbetween);
         return true;
     }
@@ -436,7 +436,7 @@ public sealed partial class QueueWindow
             int? last = laneMode ? Queue.Steps.Select(s => Math.Clamp(s.Lane, 1, Queue.MaxLanes)).Max() : null;
             moved = Queue.MoveSteps(steps, null, after: true, lane: last);
         }
-        else if ((int)row.GetMetadata(0) < 0)
+        else if ((int)row.GetMetadata(0) == -1)
             moved = Queue.MoveSteps(steps, null, after: true, lane: (int)row.GetMetadata(1));   // a lane's heading: to the end of that lane
         else if (StepOf(row) is { } anchor)
             moved = Queue.MoveSteps(steps, anchor, after: section > 0, lane: laneMode ? Math.Clamp(anchor.Lane, 1, Queue.MaxLanes) : null);

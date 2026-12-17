@@ -15,12 +15,19 @@ GEREKSINIM (Requirements):
 Melvor Mod Loader (link the loader's mod page)
 
 YUKLENECEK DOSYALAR (MelvorModLoader_src klasorunden):
-MAIN FILE:  dist\ActionQueue-0.25.2.zip   (name: Action Queue, version 0.25.2)  -  0.25.1 dosyasini Archived yap
+MAIN FILE:  dist\ActionQueue-0.25.3.zip   (name: Action Queue, version 0.25.3)  -  0.25.2 dosyasini Archived yap
 
 YUKLENECEK GORUNTULER (MelvorModLoader_src klasorunden):
 Dev\shots\sira-2-pencere.png (main image), sira-5-yan-yana.png, sira-3-plan.png, sira-4-kayitli.png, sira-1-ekran-seridi.png
 
 DEGISIKLIK LISTESI (Changelogs sekmesi):
+0.25.3
+- The window is easier to find your way in. A new step gets a goal that fits it: cutting, mining, fishing, a fight and other actions that never run out get "100 more" or "100 times" instead of "it stops by itself", which kept the next steps from ever starting. If you pick it anyway, the form says so in red
+- The buttons for the selected step are right under the list. What you set once (the action while the queue waits, the game's Create button, the queue's own stop, the saved queue to go on with) is under "Queue options", closed at first, with a short line saying what is set there. The list gets the room and shows about twice as many steps
+- An empty list says how to fill it; the bottom line reminds you of double-click, drag and right-click. "Clear all" asks first. "Start the queue" waits for a step, and while it runs it is an amber "Pause the queue". "Add step" stands out
+- Clearer names: "Repeat the queue" (was "Start over at the end"), "Clear all", "Stop the queue when", "While waiting, and when done, do", "When it ends, start the saved queue", "Use my current action", "the bank holds this many of an item", "I get this many more of an item", "Step by step"
+- Fixed: the window jumped up and down when you switched between its pages, and two hints were cut off
+
 0.25.2
 - Fixed: an Agility arena step lost one Arena Entry Ticket when it reached its goal. The game pays for the next lap the moment a lap ends, so stopping quickly was not enough. Now the queue stops the course before that new lap gets anywhere and puts its ticket back in the bank, also while the game is closed (reported by DrikeX, thank you!)
 - New: double-click a step to edit it. Edit is now the first button under the list, and the step you are editing is marked in the list (asked by Quizplz, thank you!)
@@ -252,13 +259,13 @@ Not a cheat: it only presses the buttons you would press, at the moment you woul
 [center][b][url=https://discord.gg/q6aexZZSAf]Join Discord for updates, support and feedback[/url]  |  [url=https://falorfrozen-cmd.github.io/MelvorModLoader/]Wiki and guides[/url]  |  [url=https://github.com/falorfrozen-cmd/MelvorModLoader]Source on GitHub[/url]  |  [url=https://www.patreon.com/cw/ModPact]Support on Patreon[/url][/b][/center]
 
 [size=5][b]Start here[/b][/size]
-This is Action Queue [b]0.25.2[/b], tested on game version [b]0.11.9[/b] (the update of 16 December 2026) with Melvor Mod Loader 0.3.2. Open a character and press [b]F6[/b] (or use the [b]Mods[/b] button in the top bar, where the key can be changed). Drag the window by its title bar to put it where you like; a double-click there centres it again. Its right edge and bottom-right corner make it bigger.
+This is Action Queue [b]0.25.3[/b], tested on game version [b]0.11.9[/b] (the update of 16 December 2026) with Melvor Mod Loader 0.3.2. Open a character and press [b]F6[/b] (or use the [b]Mods[/b] button in the top bar, where the key can be changed). Drag the window by its title bar to put it where you like; a double-click there centres it again. Its right edge and bottom-right corner make it bigger.
 
 [size=5][b]New in 0.25: add at the top[/b][/size]
 Tick [b]Add at the top[/b] (top right, in the row with "Saved queues") and every new step goes first instead of last: the button then reads [b]Add step at the top[/b]. Each one you add goes above the last, so the newest comes first. In lanes it goes to the top of its own lane. A plan from "Plan an item" goes there as one block in its own order, and it counts only what runs now, not the steps it will run before. A running step is never interrupted: the new step starts as soon as there is room. To bring steps that are already in the list up, select them and right-click: [b]Move to top[/b]. Asked for by TiberXtreme: thank you!
 
 [size=5][b]New in 0.24: gold as a goal, a hunt's own trap and bait[/b][/size]
-Pick [b]I have this much currency[/b] as a step's goal: "Thieving until I have 10,000,000 gold" or "slayer tasks until I have 50,000 Slayer Coins". Every currency in the wallet works, and it also works as an "or" goal, as [b]only if[/b] ("only if the wallet holds 1,000,000+ gold") and in [b]Stop the whole queue when[/b]. A hunt step now has a trap list and a bait list next to the animal, so one step can hunt Wild Chickens with Dragonrune Snares and Seed Bait and the next one another animal with a different trap and no bait. The queue sets them on the Hunting page as each step starts. When a trap or bait the step picked runs out, the step ends, or it waits if an earlier step is making more. Both were made by [b]Pdiddy973[/b] on GitHub: thank you!
+Pick [b]I have this much currency[/b] as a step's goal: "Thieving until I have 10,000,000 gold" or "slayer tasks until I have 50,000 Slayer Coins". Every currency in the wallet works, and it also works as an "or" goal, as [b]only if[/b] ("only if the wallet holds 1,000,000+ gold") and in [b]Stop the queue when[/b]. A hunt step now has a trap list and a bait list next to the animal, so one step can hunt Wild Chickens with Dragonrune Snares and Seed Bait and the next one another animal with a different trap and no bait. The queue sets them on the Hunting page as each step starts. When a trap or bait the step picked runs out, the step ends, or it waits if an earlier step is making more. Both were made by [b]Pdiddy973[/b] on GitHub: thank you!
 
 [size=5][b]New in 0.23: a loadout for each monster[/b][/size]
 Choose a slayer master's tasks or a dungeon and tick [b]switch loadout for each monster[/b]. Pick one of the game's loadouts for melee, ranged and magic monsters, and add up to three single monsters with a loadout of their own (a boss, say). The queue switches as each different monster spawns, before the fight starts. On a slayer step a new task's loadout goes on the same way, as its first monster spawns. A loadout you pick by hand stays until a different monster comes. The State column shows the loadout in use: "running 12 / 50 (in 'Magic' for Golbin)". Gear is only changed while the game is open: while you are away, a monster that needs another loadout makes the step wait for you instead of fighting in the wrong gear. Asked for on Nexus: thank you!
@@ -270,7 +277,7 @@ Choose [b]Unequip[/b] right under Equip in the skill list. It takes a potion, ov
 Ctrl+click or Shift+click selects more than one step, and a drag moves them all: a line shows where they go, and on a lane's heading they go into that lane. The right-click menu has [b]Copy[/b], [b]Paste[/b] and [b]Duplicate[/b] (Ctrl+C, Ctrl+V, Ctrl+D), and Saved queues has [b]Save selected[/b] for a queue of just those steps. Each step shows its skill's picture, and the Time column says about how long it still needs. A step that may run short of a material says so before its turn ("may run short of Iron Ore: ~200 needed, ~100 by then"). For arrows, potions and other things you put on, [b]then equip it[/b] under the form adds the Equip step for you, and for bait made in Cooking, [b]then use it as Fishing bait[/b] does the same for the Fishing bait box, also while the game is closed. A recipe in a tab you have not unlocked (the Astral jewellery) is now shown as locked and never made. Asked for by boboteatea and MrTimcakes, found by Lizlet: thank you all!
 
 [size=5][b]New in 0.20: steps that skip together, two items compared, remove finished[/b][/size]
-In the planner, [b]skip if enough in the bank[/b] (with "Own in total") gives every step of the plan "only if the bank holds fewer than N" of the item. With 10 Iron Daggers already in the bank, a looping queue no longer mines ore and smelts bars for them: the whole chain is not taken that round. "Only if" can now also say [b]below a level[/b], [b]fewer than[/b] a number, or compare two items: make Air Runes only if the bank holds fewer Air Runes than Earth Runes, and Earth Runes only if it holds at least as many Air Runes as Earth Runes, and the two take turns for ever. [b]Remove finished[/b] above "Remove all" clears the steps that are over. All three were asked for by Drakorex on Discord. Thank you!
+In the planner, [b]skip if enough in the bank[/b] (with "Own in total") gives every step of the plan "only if the bank holds fewer than N" of the item. With 10 Iron Daggers already in the bank, a looping queue no longer mines ore and smelts bars for them: the whole chain is not taken that round. "Only if" can now also say [b]below a level[/b], [b]fewer than[/b] a number, or compare two items: make Air Runes only if the bank holds fewer Air Runes than Earth Runes, and Earth Runes only if it holds at least as many Air Runes as Earth Runes, and the two take turns for ever. [b]Remove finished[/b] above "Clear all" clears the steps that are over. All three were asked for by Drakorex on Discord. Thank you!
 
 [size=5][b]New in 0.19: only if[/b][/size]
 Tick [b]only if[/b] under a step's goals and the step is only taken when a skill is at least a level, or the bank holds at least a number of an item, as its turn comes. If not, it is not taken this round and the queue goes on. With "start over" it is looked at again every round, so one loop that makes every kind of bar can mine coal only if Mining is high enough for the ore, and starts doing it once you have the level. The row shows the number now and whether it holds.
@@ -297,14 +304,14 @@ Select a step and press [b]Run from here[/b] (or right-click it): the queue goes
 
 Equip now lists food too. Pick one and the skill that eats it (a fight, Thieving or Agility). A new goal, [b]the food runs out[/b], ends a step when that food is gone from the bank. Cook, put the food in, thieve until it runs out, start over.
 
-Under the stop row, [b]When the queue ends, go on with[/b] starts one of your saved queues once this one is done or its stop is reached. The stop itself can now wait [b]when a round is over[/b], so the sale at the end of the round still happens.
+Under the stop row, [b]When it ends, start the saved queue[/b] starts one of your saved queues once this one is done or its stop is reached. The stop itself can now wait [b]when a round is over[/b], so the sale at the end of the round still happens.
 
 The window can be made bigger by its right edge or bottom-right corner, and the Do and Until columns can be dragged wider in the list's title row. Since 0.13.1 a Time column shows how long each step has been running, or took.
 
 All of this came from madmousepad (lmadrabbitl on GitHub), who built it for their own game and shared it. Thank you!
 
 [size=5][b]New in 0.12: stop the whole queue, mastery tasks[/b][/size]
-Under the buttons there is now [b]Stop the whole queue when[/b]: you own this many of an item, a skill reaches a level, or only this many of an item are left. Once that happens every step stops and the queue ends, even with "Start over at the end" on, in lanes and while the game is closed, and your idle action takes over. Farm a drop round after round (thieve, fish for food, cook it, start over) and the queue stops by itself when the drop is in your bank.
+Under the buttons there is now [b]Stop the queue when[/b]: you own this many of an item, a skill reaches a level, or only this many of an item are left. Once that happens every step stops and the queue ends, even with "Repeat the queue" on, in lanes and while the game is closed, and your idle action takes over. Farm a drop round after round (thieve, fish for food, cook it, start over) and the queue stops by itself when the drop is in your bank.
 
 A step can now also wait for a Mastery Guild task: fish at Deep Blue until "Catch Deep Blue 8,000 times" is complete. Pick [b]a mastery task is complete[/b] and the list shows the tasks for your target first, with how far each has come.
 
@@ -352,7 +359,7 @@ On the Smithing, Crafting, Fletching, Runecrafting, Beastcrafting, Cooking and H
 [/list]
 
 [size=5][b]Never stand still[/b][/size]
-At the bottom of the window: [b]When the queue waits or ends, do[/b] [i]skill[/i] [i]action[/i]. Pick something there and:
+Under [b]Queue options[/b] (below the list): [b]While waiting, and when done, do[/b] [i]skill[/i] [i]action[/i]. Pick something there and:
 [list]
 [*][b]While the queue waits[/b] (a recipe collecting materials, a step waiting for its skill), that action runs in the free slot. When a step can go on, it makes room again.
 [*][b]When the queue has finished[/b], that action starts and keeps going.
@@ -391,11 +398,11 @@ Plans cover Woodcutting, Mining, Fishing, Hunting, Smithing, Cooking, Crafting, 
 
 [size=5][b]How it works[/b][/size]
 [list]
-[*][b]Pick what to do:[/b] choose a skill, then click the list and type to search (grouped like the skill page, with the game's pictures), or press "Use what I am doing now".
+[*][b]Pick what to do:[/b] choose a skill, then click the list and type to search (grouped like the skill page, with the game's pictures), or press "Use my current action".
 [*][b]Pick when it ends:[/b] when it stops by itself, when you own a number of an item, when you have made a number more of an item (whatever the bank already holds), when it has been done a number of times (every catch, hit, finished bar, lap or kill counts, like mastery), when it has used up a number of an item, when a skill reaches a level, after a number of minutes, when only a number of an item are left (fight until only 5 of your food are left), when the food runs out (a fight, Thieving, Agility), or when a toolbelt item runs out (a potion, oven mitts). For the item goal the item is filled in with what the action makes (Smithing: Gold Bar counts Gold Bars); you can still pick another one.
 [*][b]Sacrificial Anvil per step:[/b] when the recipe has the game's anvil switch, tick the box next to it and that step smiths with the anvil; leave it unticked and it smiths without.
 [*][b]Start the queue.[/b] One line at the top of the screen shows the current step and its progress.
-[*][b]Start over at the end[/b] turns the queue into a loop.
+[*][b]Repeat the queue[/b] turns the queue into a loop.
 [/list]
 
 [size=5][b]16 skills[/b][/size]
@@ -417,7 +424,7 @@ On its own the queue does one step after another. Add the [url=https://www.nexus
 [size=5][b]It plays fair and it plays safe[/b][/size]
 [list]
 [*][b]Never bypasses requirements.[/b] A step you are not allowed to do yet, or have no materials for, is marked "skipped" with the reason, and the next one starts.
-[*][b]You stay in charge.[/b] Start something else by hand and the queue pauses instead of fighting you. Press the game's Stop on a step and the queue moves on without it. "Remove all" also stops what the running step had started.
+[*][b]You stay in charge.[/b] Start something else by hand and the queue pauses instead of fighting you. Press the game's Stop on a step and the queue moves on without it. "Clear all" also stops what the running step had started.
 [*]If your character is already doing what a step asks for (half way through a potion or a hunt), the step takes it over as it is instead of starting it again.
 [*][b]Out of ammo ends the fight.[/b] When your bow has no arrows left (or your spell no runes), the fight step ends and the queue moves on, instead of standing in the fight while the monster hits you.
 [*][b]Death pauses it.[/b] If your character dies the queue stops and does not walk back into the fight, even with "start over" switched on.

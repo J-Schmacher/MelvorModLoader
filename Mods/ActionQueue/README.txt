@@ -1,4 +1,4 @@
-Action Queue 0.25.2  -  a mod for Melvor Idle 2
+Action Queue 0.25.3  -  a mod for Melvor Idle 2
 ==============================================
 
 Chains actions: do one thing until a goal is reached, then start the next. For example:
@@ -32,7 +32,7 @@ to put it back in the middle. Drag its right edge to make it wider, or the grip 
 corner to make it wider and taller (the step list gets the room). A double-click on that grip gives
 it back its normal size. In the list's title row, the thin handles after "Do" and "Until" set those
 columns' widths; a double-click on one puts the normal widths back. All of it is kept for next time.
-  1. Pick a skill and what to do (or press "Use what I am doing now"). Click the list and
+  1. Pick a skill and what to do (or press "Use my current action"). Click the list and
      type to search; arrows and Enter work too. The list is grouped like the skill's own
      page, in the game's order. Things you have not unlocked yet are dimmed with the level
      they need (you can still queue them for later); quest-only targets appear only while
@@ -42,6 +42,12 @@ columns' widths; a double-click on one puts the normal widths back. All of it is
      when it has been done a number of times, when a skill reaches a level, after a
      number of minutes, or when only a number of an item are left (for example: fight
      until only 5 of your food are left).
+     A goal is filled in for you (since 0.25.3): an action that never runs out by itself
+     (cutting, mining, fishing, a fight, thieving, agility) gets "I get this many more"
+     of what it makes, 100, or "done this many times" when it makes nothing of its own;
+     one that uses up materials (smithing, cooking, burning logs...) gets "it stops by
+     itself (out of materials)". If you pick "it stops by itself" for an action that never
+     runs out, the form says so in red: such a step would keep the next steps from starting.
      "Done this many times" counts each finished action, the way mastery does: every
      catch at a fishing spot (whatever fish it gives), every hit on a tree or rock,
      every finished bar or potion, every lap of an agility course, every monster killed.
@@ -111,6 +117,15 @@ is not interrupted, and the new order decides what comes next. Right-click a ste
 selected ones) for "Move to top": they go first in their lane, in their order. A sale, an
 equip or a "go to a saved queue" put above a running step waits until that step is over, and
 in lanes a lane still does one step at a time.
+The buttons for the selected step are right under the list: Edit, Move up, Move down, Run
+from here and Remove. An empty list says how to fill it, and the line at the bottom of the
+window reminds you of the double-click, dragging and the right-click menu. "Clear all" asks
+first: press it twice. "Start the queue" waits until there is a step, and while the queue
+runs it reads "Pause the queue".
+Under the list, "Queue options" opens what you set once: what the character does while the
+queue waits and after it, "Also when the queue is not running", the game's Create button,
+"Stop the queue when" and "When it ends, start the saved queue". Closed, its row says in a
+few words what is set there.
 To change a step, double-click it (or select it and press "Edit", the first button under the
 list): the step is shown in the form above and its row in the list is marked. Change
 what you like and press "Save step N": it stays in its place ("Cancel" leaves it as it
@@ -120,8 +135,8 @@ To jump, select a step and press "Run from here" (or right-click the step): the 
 from that step. The steps before it are skipped this round (one that runs is stopped), and the
 step and the ones after it start afresh, also when they were done. With lanes only that step's
 lane jumps; the other lanes go on. A queue that is not running is started from that step.
-"Remove finished" (above "Remove all") takes out the steps that are over: done, skipped or
-not taken. A step that runs or waits stays. With "Start over at the end" on, a finished step
+"Remove finished" (at the right of the "Queue options" row, under the list) takes out the steps that are over: done, skipped or
+not taken. A step that runs or waits stays. With "Repeat the queue" on, a finished step
 only waits for the next round, so it stays (with lanes, the lanes that run once are cleared).
 Like "Remove", it changes the list on screen; a saved queue keeps its steps until you save it.
 Several steps at once: Ctrl+click (or Shift+click) selects more than one step. Drag them to
@@ -174,14 +189,14 @@ the bank up to what one round needs ("I own this many"), so a round only gathers
 round before used and nothing piles up. With "Make" the item itself is "make this many
 more", so every round makes it again. With "Own in total" it stays "until I own this many":
 a round only makes what was used since, and the bank stays at the number you asked for.
-"every material" is ticked by itself while "Start over at the end" is on for the plan's lane.
+"every material" is ticked by itself while "Repeat the queue" is on for the plan's lane.
 "skip if enough in the bank" (under the item, with "Own in total" only) gives every step of
 the plan the same "only if the bank holds fewer than N" of the item, N being your number. A
 round in which the bank already holds N then takes none of the chain: with 10 Iron Daggers in
 the bank, the ore is not mined and the bars are not smelted. Each step is looked at when its
 turn comes (see ONLY IF), and one that has started carries on. A "then sell them" step is not
 skipped. A round in which nothing in the queue is taken ends the queue: it does not wait for the
-bank to run low again (for that, give it something else to do, or use lanes). The box is ticked by itself while "Start over at the end" is on, like "every material".
+bank to run low again (for that, give it something else to do, or use lanes). The box is ticked by itself while "Repeat the queue" is on, like "every material".
 Several plans can be added one after another. A later plan knows what the earlier ones will
 make and use up, so two plans never count on the same ore. A step with an "only if" counts
 when it would be taken by what the bank holds by its turn. With "Add at the top" a plan goes
@@ -221,7 +236,7 @@ planner's Add button). Lanes are queues of their own that run at the same time:
     selected step into the next lane; Move up / Move down move it inside its lane.
   - A step that needs what another lane makes waits for it (cooking in lane 1 waits for
     the fishing in lane 2).
-  - "Start over at the end" works per lane: a short lane starts again as soon as it is
+  - "Repeat the queue" works per lane: a short lane starts again as soon as it is
     through and does not wait for a long one. Under the list, "Lanes that start over" has a
     box per lane: untick one and that lane runs once and stays finished while the others
     keep going round. A lane whose round did nothing but Equip and Unequip steps stays
@@ -406,9 +421,9 @@ queues: "Smithing day" -> "Fishing evening" -> back to "Smithing day".
     steps after it in its own lane are not done (the queue goes on with the saved queue).
   - A name that no longer exists skips the step.
   - To make it stop at a point (train Magic until level 30, then something else), give the
-    saved queue its own stop: load it, choose "Stop the whole queue when", and save it again
+    saved queue its own stop: load it, choose "Stop the queue when", and save it again
     under the same name. The go-to step then says when that queue stops. What comes after it
-    is the character's "When the queue ends, go on with" (it is not saved with a queue).
+    is the character's "When it ends, start the saved queue" (it is not saved with a queue).
   - Saved queues that only send each other round stop: when the chain comes back to a
     queue it already left without anything being done since, the queue ends and says so.
     Any number of queues that do nothing for now (things you have not unlocked yet) can be
@@ -459,7 +474,7 @@ is level 85+, so no coal is mined for Dragonite Bars before you can mine the ore
     through.
   - A step that was not taken shows "not taken: only if Mining is level 85+ (now 61)" in
     grey: nothing went wrong.
-  - With "Start over at the end" it is looked at again every round, so the same loop starts
+  - With "Repeat the queue" it is looked at again every round, so the same loop starts
     doing the step once you have the level. In lanes, a lane that took nothing because of it
     starts again as soon as it holds, while another lane keeps the queue going.
   - Side by side (Multitask), a step whose "at least" condition an earlier step is still
@@ -478,7 +493,7 @@ currency of the game: gold, Slayer Coins, Prayer Points...), e.g. thieve until y
   - It reads the wallet, so all of it counts: what the step earns, sales, and what you had
     before. Already there when the step's turn comes: the step is done at once.
   - It also works as an "or" goal, as "only if" ("the wallet holds at least", e.g. take a step
-    only if the wallet holds 1,000,000+ gold) and in "Stop the whole queue when".
+    only if the wallet holds 1,000,000+ gold) and in "Stop the queue when".
   - Side by side, a step whose "only if" is about a currency does not wait for an earlier
     step: it comes from too many places to tell which step brings it.
   - A currency your game does not have (a code from another version): the step is skipped,
@@ -504,7 +519,7 @@ fish at Deep Blue until the task "Catch Deep Blue 8,000 times" is complete.
   - A task reads as it does in the game's Mastery Guild ("Cut 2,000 Yew Tree"). Its extra
     conditions are part of it ("... while Enemy Combat Level is 1-9"). The step only ends
     when the game marks the task complete, so let the step do what the task asks.
-  - It also works as the second goal ("or"), and in "Stop the whole queue when", where the
+  - It also works as the second goal ("or"), and in "Stop the queue when", where the
     list holds every skill's tasks with the skills of the queue on top.
   - The queue only reads the task. The game does the counting, also while it is closed.
   - A task your game does not have (a code from another version) is skipped with a note.
@@ -522,14 +537,14 @@ level. "A skill reaches this level" lists them right after Agility, e.g. run a c
     obstacles. If the path running now gives no XP to the technique the step waits for, the
     step says "this path gives no Climbing technique XP: pick another path on the course".
     It keeps running (another goal of it, or another lane, may still end it).
-  - It also works as the second goal ("or") and in "Stop the whole queue when".
+  - It also works as the second goal ("or") and in "Stop the queue when".
   - The level is read from the game, also while the game is closed.
 
 
 WHEN THE QUEUE WAITS OR ENDS
 ----------------------------
-At the bottom of the window: "When the queue waits or ends, do" [skill] [action].
-Pick something there (or press "Use what I am doing now") and your character never stands
+Under "Queue options" (below the list): "While waiting, and when done, do" [skill] [action].
+Pick something there (or press "Use my current action") and your character never stands
 still:
   - While every step that is left is waiting (for materials, for its skill to be free),
     this action runs in the free slot. When a step can go on, it makes room again.
@@ -545,8 +560,8 @@ still:
     waits until you start something yourself; when that ends, it comes back. It waits a
     few seconds after a character is opened.
   - "Nothing" switches it off. The choices are kept per character.
-Under it, "When the queue ends, go on with" [saved queue] starts one of your saved queues, from
-its first step, once this queue has ended: its steps are done ("Start over at the end" off), or
+Under it, "When it ends, start the saved queue" [saved queue] starts one of your saved queues, from
+its first step, once this queue has ended: its steps are done ("Repeat the queue" off), or
 its own stop was reached (see below). Pausing, emptying the queue or stopping its last step
 yourself does not count. A queue never starts itself again this way, so when the saved queue
 you picked ends, the queue finishes and the idle action takes over. "nothing" switches it off;
@@ -556,16 +571,16 @@ It is a setting of the character, like the idle action, not part of a saved queu
 
 STOP THE WHOLE QUEUE WHEN
 -------------------------
-Under the buttons: "Stop the whole queue when" [what] [number] [item or skill] [when]. Once
-that is reached, every step stops and the queue ends, also with "Start over at the end" on and
-in lanes, and also while the game is closed. The action under "When the queue waits or ends"
-then takes over (or the saved queue under "When the queue ends, go on with").
+Under the buttons: "Stop the queue when" [what] [number] [item or skill] [when]. Once
+that is reached, every step stops and the queue ends, also with "Repeat the queue" on and
+in lanes, and also while the game is closed. The action under "While waiting, and when done, do"
+then takes over (or the saved queue under "When it ends, start the saved queue").
   - [when] is "at once" (the queue stops the moment it is true, in the middle of a step) or
     "when a round is over": the queue first finishes the round it is in, so a sale or an equip
     at the end of the round still happens. In lanes, a lane that is through does not start
     over while it is true, and the queue ends once every lane is through. Started while it is
     true already, the queue does one round and then stops.
-  - "I own this many of an item": e.g. thieve, fish and cook round after round until 1
+  - "the bank holds this many of an item": e.g. thieve, fish and cook round after round until 1
     Bandit Gloves is in the bank, then stop.
   - "a skill reaches this level", "only this many of an item are left", "a mastery task is
     complete" (see MASTERY TASKS), "I have this much currency" (see CURRENCY).
@@ -580,7 +595,7 @@ then takes over (or the saved queue under "When the queue ends, go on with").
   - It also works while the game is closed, and since 0.16.0 it ends a running fight then
     too.
   - It looks twice a second, so a very fast action can make one or two more.
-  - It is kept with the queue, in saved queues and in share codes. "Remove all" takes it
+  - It is kept with the queue, in saved queues and in share codes. "Clear all" takes it
     away too.
 
 
@@ -599,7 +614,7 @@ Press "Saved queues" at the top of the window.
     "Unsaved queue (auto)" when you load another one. Nothing is lost by switching.
   - "Copy share code" turns a queue into a short text (AQ1:... or, when it uses an "or"
     goal, an astrology goal, an Equip or a "Go to a saved queue" step, AQ2:...; with a
-    "Stop the whole queue when", AQ3:...; with food for a skill, "the food runs out" or a stop
+    "Stop the queue when", AQ3:...; with food for a skill, "the food runs out" or a stop
     "when a round is over", AQ4:...; with a step of three or four goals, AQ5:...; with a
     toolbelt item or "a toolbelt item runs out", AQ6:...; with an Agility technique as a level
     goal, AQ7:...; with a step's "only if", AQ8:...; with "below", "fewer than" or two items
@@ -684,8 +699,8 @@ GOOD TO KNOW
   under way is not started again, so a half-made potion or a hunt keeps its progress
   (since 0.19.1). A step for something else in that skill stops it and starts its own, and
   so does a Sacrificial Anvil step whose switch is set the other way.
-- "Remove all" (or removing the step that is running) also stops what that step had started.
-  "Pause" leaves your character doing what it was doing.
+- "Clear all" (or removing the step that is running) also stops what that step had started.
+  "Pause the queue" leaves your character doing what it was doing.
 - If your character dies, the queue pauses and does not walk back into the fight.
 - A fight step ends when you can no longer attack: your bow or crossbow has no ammo of its
   kind equipped, or you cast spells and the bank lacks the runes (or no spell is picked).
@@ -752,6 +767,7 @@ Thank you!
 "Add at the top" and "Move to top" (0.25.0) were asked for by TiberXtreme on Nexus. Thank you!
 The arena ticket fix (0.25.2) was reported by DrikeX on Nexus, and the double-click and the
 Edit button first by Quizplz on Nexus. Thank you!
+The clearer window (0.25.3) came from playing it ourselves, and from Quizplz's request. Thank you!
 
 
 UNINSTALL
