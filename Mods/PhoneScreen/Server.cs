@@ -80,6 +80,16 @@ public sealed class Server
 
     public string Url => Address == null ? "" : $"http://{(Address.AddressFamily == AddressFamily.InterNetworkV6 ? $"[{Address}]" : Address.ToString())}:{Port}/";
 
+    // Keep the network range in diagnostics without changing the pairing URL.
+    internal static string MaskedAddress(IPAddress address)
+    {
+        if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
+        if (IPAddress.IsLoopback(address)) return "LOCALHOST";
+        if (address.AddressFamily != AddressFamily.InterNetwork) return "[IPv6]";
+        byte[] bytes = address.GetAddressBytes();
+        return $"{bytes[0]}.{bytes[1]}.xxx.xxx";
+    }
+
     /// <summary>The link for the QR code: the page plus the one-time pairing code after '#' (never sent to a server log).</summary>
     public string PairingLink { get { lock (_gate) return Url + "#p=" + _code; } }
     public string Code { get { lock (_gate) return _code; } }
@@ -127,7 +137,7 @@ public sealed class Server
         _running = true;
         _thread = new Thread(Accept) { IsBackground = true, Name = "PhoneScreen server" };
         _thread.Start();
-        Log($"Serving the phone page on {Url}");
+        Log($"Serving the phone page on http://{MaskedAddress(address)}:{Port}/");
         return true;
     }
 

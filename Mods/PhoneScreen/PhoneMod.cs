@@ -83,7 +83,7 @@ public class PhoneMod : IMod
         {
             var addresses = PhoneWindow.Addresses();
             IPAddress address = IPAddress.TryParse(Settings.Address, out IPAddress? a) && addresses.Any(x => x.Ip.Equals(a)) ? a : addresses[0].Ip;
-            if (StartServer(address)) ctx.Log($"The phone screen is on ({address}).");
+            if (StartServer(address)) ctx.Log($"The phone screen is on ({Server.MaskedAddress(address)}).");
         }
         ctx.Log($"Ready. Press {_key.Spoken} (or the Phone button) to start the phone screen.");
     }
