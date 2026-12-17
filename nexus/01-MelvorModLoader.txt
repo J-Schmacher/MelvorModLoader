@@ -15,7 +15,7 @@ GEREKSINIM (Requirements):
 None.
 
 YUKLENECEK DOSYALAR (MelvorModLoader_src klasorunden):
-MAIN FILE:      dist\MelvorModLoader-0.3.1.zip      (name: Melvor Mod Loader, version 0.3.1)  -  0.3.0 dosyasini Archived yap
+MAIN FILE:      dist\MelvorModLoader-0.3.2.zip      (name: Melvor Mod Loader, version 0.3.2)  -  0.3.1 dosyasini Archived yap
 OPTIONAL FILE:  dist\MelvorModLoader-ModdersKit-0.2.0.zip   (name: Modder's Kit - guide and example mod, version 0.2.0)   -  0.3.0'da degismedi, Nexus'taki 0.2.0 kalir
 OPTIONAL FILE:  dist\DebugMenu-1.0.3.zip            (name: Debug Menu (F9), version 1.0.3)
 
@@ -23,6 +23,10 @@ YUKLENECEK GORUNTULER (MelvorModLoader_src klasorunden):
 Dev\shots\0-oyun.png, Dev\shots\ornek-mod.png, Dev\shots\menu-5-combat.png, Dev\shots\banka-2-toplu-satis.png, Dev\shots\sira-2-pencere.png
 
 DEGISIKLIK LISTESI (Changelogs sekmesi):
+0.3.2
+- Fixed: the game closed right after the splash screen since game update 0.11.9 (16 December). The update moved the game to a newer Godot version, which has one more startup step, and the loader now does it too (fix by EvanWeeks on GitHub, found by Omniwrath and OlivierR68, thank you!)
+- Tested on game version 0.11.9
+
 0.3.1
 - Fixed: short drops in frame rate (60 to 30-45 and back, again and again). Mods look for parts of the game's screen through the loader, and every look went through each of the 10,000 or so elements on screen, 20-30 ms each time, longer than a frame. The loader now keeps what it found and remembers what is not there, so asking again costs next to nothing (reported by Mstersir, thank you!)
 - The search itself is about four times faster when it has to look
@@ -65,7 +69,7 @@ For players it is a one-time install. For mod authors it is a small, typed C# AP
 [center][b][url=https://discord.gg/q6aexZZSAf]Join Discord for updates, support and feedback[/url]  |  [url=https://falorfrozen-cmd.github.io/MelvorModLoader/]Wiki and guides[/url]  |  [url=https://github.com/falorfrozen-cmd/MelvorModLoader]Source on GitHub[/url]  |  [url=https://www.patreon.com/cw/ModPact]Support on Patreon[/url][/b][/center]
 
 [size=5][b]Start here[/b][/size]
-This is Melvor Mod Loader [b]0.3.1[/b] for Windows / Steam, tested on game version [b]0.11.8[/b] (the update of 2 December 2026). Melvor Idle 2 is in alpha: a game update can break the loader or a mod until they are updated. If the game ever fails to start, delete [b]override.cfg[/b] and it runs without mods again.
+This is Melvor Mod Loader [b]0.3.2[/b] for Windows / Steam, tested on game version [b]0.11.9[/b] (the update of 16 December 2026). Melvor Idle 2 is in alpha: a game update can break the loader or a mod until they are updated. If the game ever fails to start, delete [b]override.cfg[/b] and it runs without mods again.
 
 [size=5][b]What it does[/b][/size]
 [list]
@@ -92,7 +96,7 @@ Each has its own page: click a name above.
 [size=5][b]Install[/b][/size]
 [list=1]
 [*]Open the game folder: Steam > right-click Melvor Idle 2 > Manage > Browse local files.
-[*]Extract [b]MelvorModLoader-0.3.1.zip[/b] there. [b]override.cfg[/b] must end up next to [b]Melvor2.exe[/b].
+[*]Extract [b]MelvorModLoader-0.3.2.zip[/b] there. [b]override.cfg[/b] must end up next to [b]Melvor2.exe[/b].
 [*]Start the game from Steam as usual.
 [/list]
 No installer, no .exe, no script. Nothing is written outside the game folder.
