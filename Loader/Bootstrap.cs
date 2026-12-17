@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
+using System.Text.RegularExpressions;
 
 namespace MelvorModLoader;
 
@@ -30,9 +31,34 @@ public static class Log
         }
     }
 
+    static readonly Regex? Home = HomePattern();
+
+    static Regex? HomePattern()
+    {
+        string path = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (string.IsNullOrEmpty(path) || Path.GetPathRoot(path) == path) return null;
+
+        // Godot also uses forward slashes on Windows.
+        path = Path.TrimEndingDirectorySeparator(path);
+        string prefix = OperatingSystem.IsWindows()
+            ? Regex.Escape(path.Replace('\\', '/')).Replace("/", @"[\\/]")
+            : Regex.Escape(path);
+
+        // Match a whole folder name, including a quoted path or one at the end of a sentence.
+        const string boundary = @"(?=$|[\\/\s'""),;:\]]|\.(?=\s|$))";
+        var options = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+            ? RegexOptions.IgnoreCase | RegexOptions.CultureInvariant : RegexOptions.None;
+        return new Regex(prefix + boundary, options);
+    }
+
     public static void Write(string msg)
     {
-        try { lock (Gate) File.AppendAllText(FilePath, $"[{DateTime.Now:HH:mm:ss}] {msg}\n"); } catch { }
+        try
+        {
+            if (Home != null) msg = Home.Replace(msg, OperatingSystem.IsWindows() ? "%USERPROFILE%" : "~");
+            lock (Gate) File.AppendAllText(FilePath, $"[{DateTime.Now:HH:mm:ss}] {msg}\n");
+        }
+        catch { }
     }
 }
 
