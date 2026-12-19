@@ -7,12 +7,12 @@ namespace MelvorModLoader.MacOS;
 // in a separate component context; the real loader must use the game's context.
 public static class Bootstrap
 {
-    private static int started;
+    static int s_started;
 
     public static int Initialize(nint argument, int size)
     {
         if (argument != 0 || size != 0) return -1;
-        if (Interlocked.CompareExchange(ref started, 1, 0) != 0) return 0;
+        if (Interlocked.CompareExchange(ref s_started, 1, 0) != 0) return 0;
         string stage = "game assembly";
         try
         {

@@ -65,7 +65,7 @@ rewritten on every start.
   On macOS, use `tail -f "<game folder>/MelvorModLoader.log"`.
 
 On macOS, `MelvorModLoader-runtime.log` beside the app records loader startup steps and error codes.
-The previous log is kept as `.previous`. The game folder means the folder beside the app, not its `Contents`.
+The game folder means the folder beside the app, not its `Contents`.
 
 ## Looking around at runtime
 

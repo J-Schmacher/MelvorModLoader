@@ -53,6 +53,14 @@ public sealed partial class QueueWindow
         return all.Count == 0 ? -1 : Queue.Steps.IndexOf(all[0]);
     }
 
+    /// <summary>Scrolls the list to a step's row (0.25.2: the step opened for editing stays in view).</summary>
+    void ScrollToStep(Step step)
+    {
+        if (!GodotObject.IsInstanceValid(_table)) return;
+        int index = Queue.Steps.IndexOf(step);
+        if (StepRows().FirstOrDefault(r => (int)r.GetMetadata(0) == index) is { } row) _table.ScrollToItem(row);
+    }
+
     /// <summary>One step selected and focused, the others not.</summary>
     void SelectRow(int index)
     {
@@ -147,6 +155,15 @@ public sealed partial class QueueWindow
         if (e is InputEventMouseButton { Pressed: true } press && _table.GetItemAtPosition(press.Position) is { } row && (int)row.GetMetadata(0) is int at && at >= 0)
         {
             bool selected = Enumerable.Range(0, _table.Columns).Any(row.IsSelected);
+            // (0.25.2) a double-click on a step opens it in the form above, as Edit does
+            if (press.ButtonIndex == MouseButton.Left && press.DoubleClick && !press.CtrlPressed && !press.ShiftPressed && !press.MetaPressed)
+            {
+                _pressedInGroup = null;
+                SelectRow(at);
+                EditSelected();
+                _table.AcceptEvent();
+                return;
+            }
             if (press.ButtonIndex == MouseButton.Right)
             {
                 // Right-click: a selected row keeps the group; another row becomes the one selected (Gemini).
@@ -395,7 +412,7 @@ public sealed partial class QueueWindow
     {
         if (data.VariantType != Variant.Type.String || data.AsString() != DragKind || _dragSteps == null) return false;
         // Between two steps a line shows where they go; on a lane's heading the whole heading lights up (to that lane).
-        bool heading = _table.GetItemAtPosition(at) is { } row && (int)row.GetMetadata(0) < 0;
+        bool heading = _table.GetItemAtPosition(at) is { } row && (int)row.GetMetadata(0) == -1;   // (-2: the empty list's guide lines)
         _table.DropModeFlags = (int)(heading ? Tree.DropModeFlagsEnum.OnItem : Tree.DropModeFlagsEnum.Inbetween);
         return true;
     }
@@ -419,7 +436,7 @@ public sealed partial class QueueWindow
             int? last = laneMode ? Queue.Steps.Select(s => Math.Clamp(s.Lane, 1, Queue.MaxLanes)).Max() : null;
             moved = Queue.MoveSteps(steps, null, after: true, lane: last);
         }
-        else if ((int)row.GetMetadata(0) < 0)
+        else if ((int)row.GetMetadata(0) == -1)
             moved = Queue.MoveSteps(steps, null, after: true, lane: (int)row.GetMetadata(1));   // a lane's heading: to the end of that lane
         else if (StepOf(row) is { } anchor)
             moved = Queue.MoveSteps(steps, anchor, after: section > 0, lane: laneMode ? Math.Clamp(anchor.Lane, 1, Queue.MaxLanes) : null);

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
+using System.Text.RegularExpressions;
 
 namespace MelvorModLoader;
 
@@ -30,9 +31,47 @@ public static class Log
         }
     }
 
+    static readonly Regex? Home = HomePattern();
+
+    static Regex? HomePattern()
+    {
+        try
+        {
+            string path = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (string.IsNullOrEmpty(path) || Path.GetPathRoot(path) == path) return null;
+
+            path = Path.TrimEndingDirectorySeparator(path);
+            var options = OperatingSystem.IsLinux()
+                ? RegexOptions.None
+                : RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+            const string boundary = @"(?=$|[\\/\s'""),;:\]]|\.(?=\s|$))";
+            if (!OperatingSystem.IsWindows()) return new Regex(Regex.Escape(path) + boundary, options);
+
+            // Proton maps Linux homes to drive paths. Allow spaces in the user name when
+            // a separator follows it. Otherwise stop at whitespace to preserve the rest of the message.
+            const string protonRoot = @"(?<!\w)[a-z]:[\\/]home[\\/]";
+            const string nameInPath = @"[^\\/:""\r\n'(),;\[\]]+(?:'\w+)*(?<!\s)(?=[\\/])";
+            const string bareName = @"[^\\/\s:'""),;\]]+(?:'\w+)*";
+            const string protonHome = $"{protonRoot}(?:{nameInPath}|{bareName})";
+
+            // Godot also uses forward slashes on Windows.
+            string prefix = Regex.Escape(path.Replace('\\', '/')).Replace("/", @"[\\/]");
+            return new Regex($"(?<windowsHome>{prefix}){boundary}|{protonHome}", options);
+        }
+        catch { return null; }
+    }
+
+    static string MaskHome(Match match) => match.Groups["windowsHome"].Success ? "%USERPROFILE%" : "~";
+
     public static void Write(string msg)
     {
-        try { lock (Gate) File.AppendAllText(FilePath, $"[{DateTime.Now:HH:mm:ss}] {msg}\n"); } catch { }
+        try
+        {
+            msg ??= "";
+            if (Home != null) msg = Home.Replace(msg, MaskHome);
+            lock (Gate) File.AppendAllText(FilePath, $"[{DateTime.Now:HH:mm:ss}] {msg}\n");
+        }
+        catch { }
     }
 }
 
@@ -44,6 +83,7 @@ internal static partial class Bootstrap
     public static string LoaderDir = "", GameRoot = "", GameDataDir = "", ModsDir = "";
     public static AssemblyLoadContext Alc = null!;
     static readonly List<string> ProbeDirs = new();
+    static bool ReuseLoadedAssemblies;
 
     public static string Version =>
         typeof(Bootstrap).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "?";
@@ -58,12 +98,10 @@ internal static partial class Bootstrap
         Log.Write($"Melvor Mod Loader {Version} starting (.NET {System.Environment.Version})");
     }
 
-    static bool ReuseLoadedAssemblies;
-
     static void ConfigureGameAssemblies(string gameDataDir, bool reuseLoadedAssemblies = false)
     {
         GameDataDir = gameDataDir;
-        if (!OperatingSystem.IsMacOS()) Log.Write($"Game data folder: {GameDataDir}");
+        Log.Write($"Game data folder: {GameDataDir}");
         Alc = AssemblyLoadContext.GetLoadContext(typeof(Bootstrap).Assembly)!;
         ReuseLoadedAssemblies = reuseLoadedAssemblies;
         AddProbeDir(GameDataDir);

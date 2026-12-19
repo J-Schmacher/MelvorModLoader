@@ -2,23 +2,19 @@
 set -euo pipefail
 mod_root="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)" || { echo "Could not open the loader folder." >&2; exit 1; }
 runtime_log="$mod_root/MelvorModLoader-runtime.log"
+action=add
 error_prefix='[Melvor Mod Loader] STARTUP ERROR:'
 if [ "$#" -eq 1 ] && [ "$1" = "--remove-autoload" ]; then
+  action=remove
   error_prefix='[Melvor Mod Loader] UNINSTALL ERROR:'
 fi
 
-logs_are_regular() {
-  local path
-  for path in "$runtime_log" "$runtime_log.previous"; do
-    [ ! -L "$path" ] && { [ ! -e "$path" ] || [ -f "$path" ]; } || return 1
-  done
-}
-
 # Start a fresh log even if the launcher fails before starting the game.
 start_runtime_log() {
-  logs_are_regular || return 1
-  if [ -f "$runtime_log" ]; then
-    /bin/mv -f "$runtime_log" "$runtime_log.previous" || return 1
+  [ ! -L "$runtime_log" ] || return 1
+  if [ -e "$runtime_log" ]; then
+    [ -f "$runtime_log" ] || return 1
+    /bin/rm -f "$runtime_log" || return 1
   fi
   (umask 077; set -C; : > "$runtime_log")
 }
@@ -33,7 +29,7 @@ fail() {
 }
 
 # Steam may start the launch-option shell under Rosetta on Apple Silicon.
-if [ "$#" -gt 0 ] && [ "$1" != "--remove-autoload" ] &&
+if [ "$#" -gt 0 ] && [ "$action" = add ] &&
    [ "${MELVOR_MODLOADER_REEXEC:-}" != 1 ] &&
    [ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null || :)" = 1 ] &&
    [ "$(/usr/bin/uname -m)" != arm64 ]; then
@@ -88,17 +84,12 @@ prepare_loader() {
       /usr/bin/xattr -d com.apple.quarantine "$path" || fail "Could not prepare the $folder loader bridge."
     fi
   done
-  mkdir -p "$mod_root/mods"
+  mkdir -p "$mod_root/mods" || fail "Could not create the mods folder."
 }
 
-action=add
-if [ "$#" -eq 1 ] && [ "$1" = "--remove-autoload" ]; then
-  action=remove
-else
-  [ "$#" -gt 0 ] || fail "Use this script with %command% in the Steam launch options."
-fi
 desired=""
 if [ "$action" = add ]; then
+  [ "$#" -gt 0 ] || fail "Use this script with %command% in the Steam launch options."
   steam_command=("$@")
   app=""
   game_index=-1
@@ -173,19 +164,21 @@ fi
 launch=("${steam_command[@]}")
 launch[$game_index]="$binary"
 export MELVOR_MODLOADER_ACTIVE=1
-if ! start_runtime_log; then
-  printf '%s Could not create the runtime log.\n' "$error_prefix" >&3
-  exit 1
-fi
-printf '[Melvor Mod Loader] Starting game.\n' >> "$runtime_log"
-
 # Only the startup components write diagnostics. Never capture game or mod output.
-export MELVOR_MODLOADER_RUNTIME_LOG="$runtime_log"
+if start_runtime_log && printf '[Melvor Mod Loader] Starting game.\n' >> "$runtime_log"; then
+  export MELVOR_MODLOADER_RUNTIME_LOG="$runtime_log"
+else
+  unset MELVOR_MODLOADER_RUNTIME_LOG
+  printf '[Melvor Mod Loader] Could not create the runtime log.\n' >&3 || :
+fi
+
 # Bash 3.2 needs errexit disabled to report an exec failure.
 shopt -s execfail
 trap - ERR
 set +e
 exec "${launch[@]}" 3>&- >/dev/null 2>&1
 status=$?
-printf '%s Could not start the game (exit %s).\n' "$error_prefix" "$status" >> "$runtime_log"
+if [ -n "${MELVOR_MODLOADER_RUNTIME_LOG:-}" ]; then
+  printf '%s Could not start the game (exit %s).\n' "$error_prefix" "$status" >> "$runtime_log"
+fi
 exit "$status"

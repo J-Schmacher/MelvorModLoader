@@ -1177,7 +1177,7 @@ public static partial class Queue
         if (s_game == null || !Running || step.Run != RunState.Running) return;
         ActionComponent? action = Targets.Find(s_game, step.Entity);
         // (with fights waiting, a fight is not ended while the game works out the time it was closed: see OfflineTick)
-        if (action != null && StepDoing(action, step) && !HandsOff(action)) action.TryStop(force: true);
+        if (action != null && StepDoing(action, step) && !HandsOff(action)) { GiveBackUnrunLap(action); action.TryStop(force: true); }
     }
 
     static string s_standIn = "";   // what was last written as the queue's stand-in
@@ -2136,6 +2136,7 @@ public static partial class Queue
     static void StopAction(ActionComponent action)
     {
         if (HandsOff(action)) return;   // fights waiting offline: not ended (see OfflineTick)
+        GiveBackUnrunLap(action);   // (0.25.2: an arena's next lap, paid and not run)
         if (!action.TryStop()) action.TryStop(force: true);
     }
 
@@ -3304,6 +3305,7 @@ public static partial class Queue
         {
             // Only this step's own action is stopped: everything else that runs goes on.
             string done = DoneText(game, step);   // (before the stop: the count it read is the one that ended it)
+            GiveBackUnrunLap(action);
             if (!action.TryStop()) action.TryStop(force: true);
             End(step, StepStatus.Done, done);
             return;
@@ -3555,6 +3557,113 @@ public static partial class Queue
         lock (s_done) s_done[entityId] = s_done.GetValueOrDefault(entityId) + 1;
     }
 
+    /// <summary>What a paid lap's start took, and whether that lap has got anywhere since (see <see cref="WatchPaidLaps"/>).</summary>
+    sealed class PaidLap
+    {
+        public readonly Dictionary<Item, int> Cost = new();    // one lap's entry cost in items
+        public readonly Dictionary<Item, int> Taken = new();   // what the bank really lost to the new lap's start
+        public bool Starting = true;   // still in the game's own "lap done, next lap paid and started" call
+        public bool Ran;               // an obstacle of the new lap was really tried
+        public bool EndsHere;          // the queue stopped the course right there: what the new lap took goes back
+    }
+
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<AgilityActionComponent, PaidLap> s_paidLaps = new();
+
+    /// <summary>
+    /// 0.25.2 (DrikeX on Nexus). A course with an entry cost (an Agility arena's entry ticket) pays for the next lap in the
+    /// same moment the last one ends: the game completes the lap, hands out its rewards and starts and pays the next one
+    /// in one go (ActiveAgilityCoursePath.OnPathCompletion calls Start). So a step that reached its goal with that lap
+    /// always lost one lap's cost, however quickly it stopped. Here what the bank loses of the entry-cost items during
+    /// that call is noted (nothing when the game's preservation chance kept the cost; a sale elsewhere is not in that
+    /// call). On the next game tick, before the new lap has tried anything, a step of the queue that has reached its goal
+    /// (laps, a level, an item from the lap's rewards) ends there: the course stops and what the new lap took goes back
+    /// to the bank (<see cref="GiveBack"/>). Also while the game is closed (the ticks are the game's).
+    /// </summary>
+    static void WatchPaidLaps(Game game, AgilityActionComponent agility)
+    {
+        string id = agility.Entity.Id;
+        agility.CourseCompleted += (_, e) =>
+        {
+            if (!ReferenceEquals(game, s_game)) return;
+            if (e.Course.Course.EntryCost is not { Items.Count: > 0 } cost) { s_paidLaps.Remove(agility); return; }
+            var lap = new PaidLap();
+            foreach (ItemQuantity q in cost.Items) lap.Cost[q.Item] = lap.Cost.GetValueOrDefault(q.Item) + q.Quantity;
+            s_paidLaps.AddOrUpdate(agility, lap);
+        };
+        // Agility's own inventory: only what Agility itself takes (a sale or another skill in the same moment is not counted)
+        ((IInventoryWalletComponent)agility).Inventory.ItemAdded += (_, e) =>
+        {
+            if (e.Quantity >= 0 || e.Item == null || !s_paidLaps.TryGetValue(agility, out PaidLap? lap) || !lap.Starting || !lap.Cost.TryGetValue(e.Item, out int most)) return;
+            lap.Taken[e.Item] = Math.Min(most, lap.Taken.GetValueOrDefault(e.Item) - e.Quantity);
+        };
+        // obstacles tried while that call is still going (shortcuts) do not count as running the new lap
+        agility.ObstacleAttempted += (_, _) => { if (s_paidLaps.TryGetValue(agility, out PaidLap? lap) && !lap.Starting) lap.Ran = true; };
+        agility.Ticked += (_, _) =>
+        {
+            if (!s_paidLaps.TryGetValue(agility, out PaidLap? lap) || !lap.Starting) return;
+            lap.Starting = false;
+            if (lap.Taken.Count == 0) { s_paidLaps.Remove(agility); return; }   // (the cost was kept: nothing to give back)
+            if (!Running || !ReferenceEquals(game, s_game) || !agility.IsStarted) return;
+            try
+            {
+                Step? step = Steps.FirstOrDefault(s => s.Run == RunState.Running && s.Entity == id);
+                if (step == null || !Targets.IsDoing(agility, step.Target)) return;
+                // A step counting the entry-cost item itself (use up the tickets, until only N are left) is left as the
+                // game does it: the paid lap is its own count, nothing goes back.
+                if (Goals(step).Any(g => g.Until is Until.ItemLeft or Until.Spent or Until.Item && lap.Cost.Keys.Any(i => i.Id == g.Subject)))
+                {
+                    s_paidLaps.Remove(agility);
+                    return;
+                }
+                if (!Reached(game, step)) return;
+                // The step ends here, as Watch would end it (the count it read is the one that ended it).
+                string done = DoneText(game, step);
+                lap.EndsHere = true;
+                agility.TryStop(force: true);   // (Stopped below gives the cost back)
+                End(step, StepStatus.Done, done);
+            }
+            catch (Exception e) { s_paidLaps.Remove(agility); Log("An arena lap could not be ended: " + e.Message); }
+        };
+        agility.Started += (_, _) => s_paidLaps.Remove(agility);
+        agility.Stopped += (_, _) =>
+        {
+            if (!s_paidLaps.TryGetValue(agility, out PaidLap? lap)) return;
+            s_paidLaps.Remove(agility);
+            if (lap.EndsHere) GiveBack(agility, lap);
+        };
+    }
+
+    /// <summary>
+    /// Before the queue stops an Agility course itself (a step at its goal, the queue's own stop, the idle action): the
+    /// entry cost of a lap that has not been run yet goes back to the bank.
+    /// </summary>
+    static void GiveBackUnrunLap(ActionComponent action)
+    {
+        if (action is not AgilityActionComponent agility || !s_paidLaps.TryGetValue(agility, out PaidLap? lap)) return;
+        s_paidLaps.Remove(agility);
+        if (!lap.Ran) GiveBack(agility, lap);
+    }
+
+    /// <summary>Puts back what the new lap's start took (at most one lap's cost; currencies are left as they are).</summary>
+    static void GiveBack(AgilityActionComponent agility, PaidLap lap)
+    {
+        foreach ((Item item, int taken) in lap.Taken)
+        {
+            if (taken <= 0) continue;
+            int back;
+            s_takingBack = true;   // (not counted as made: "make N more" and Multitask's gains leave it out)
+            try { back = agility.Inventory.AddQuantity(item, taken, GamesByMalcs.Melvor2.Components.Inventories.AddItemFlags.None); }
+            finally { s_takingBack = false; }
+            lock (s_gained)   // ("use up N" of it counted it as used)
+            {
+                string key = $"{agility.Entity.Id}|{item.Id}";
+                if (s_spent.TryGetValue(key, out long used)) s_spent[key] = Math.Max(0, used - back);
+            }
+            Trace(back == taken ? $"gave back {taken} {item.DisplayName.GetPluralText(taken)}: the next lap was paid but not run"
+                : $"could give back only {back} of {taken} {item.DisplayName.GetPluralText(taken)} (the bank is full)");
+        }
+    }
+
     /// <summary>
     /// Listens for "one action finished", the way the game itself counts it for its own triggers: the game's event
     /// bus says so for most skills. Where that event fires for parts of an action, the whole is counted instead:
@@ -3579,7 +3688,7 @@ public static partial class Queue
         {
             string id = entity.Id;
             if (action is ArtisanActionComponent artisan) artisan.RecipeCreated += (_, _) => Count(game, id);
-            else if (action is AgilityActionComponent agility) agility.CourseCompleted += (_, _) => Count(game, id);
+            else if (action is AgilityActionComponent agility) { agility.CourseCompleted += (_, _) => Count(game, id); WatchPaidLaps(game, agility); }
             else if (action is CombatActionComponent && entity is CombatEntity combat) combat.Enemy.Killed += (_, _) => Count(game, id);
             // "Until an event is seen N times": every event the game shows for a constellation (also while closed).
             // Counted by the event's name: the game has several events of one name (one per reward size).

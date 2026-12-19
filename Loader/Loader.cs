@@ -35,16 +35,11 @@ public static class Loader
             LoadMods();
             s_tree.ProcessFrame += OnFrame;
             ShowBanner();
-            if (OperatingSystem.IsMacOS()) MacStartupLog.Write("Loader started.");
+            if (OperatingSystem.IsMacOS()) Bootstrap.MacLoaderStarted();
         }
         catch (Exception e)
         {
-            if (OperatingSystem.IsMacOS())
-            {
-                string detail = MacStartupLog.Describe(e);
-                MacStartupLog.Write("STARTUP ERROR: loader startup - " + detail);
-                Log.Write("Loader ERROR: " + detail);
-            }
+            if (OperatingSystem.IsMacOS()) Bootstrap.MacLoaderFailed(e);
             else Log.Write("Loader ERROR: " + e);
         }
     }
