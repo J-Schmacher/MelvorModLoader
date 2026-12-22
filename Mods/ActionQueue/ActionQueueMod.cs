@@ -20,6 +20,7 @@ public class ActionQueueMod : IMod
     ulong _lastTick;
     string _flash = "";
     ulong _flashUntil;
+    bool _trackersDiffer;
 
     public QueueWindow? Window => _window;
     internal WindowKey Key { get; private set; } = null!;
@@ -71,6 +72,7 @@ public class ActionQueueMod : IMod
             if (_game != null) { Queue.Bind(_game); Offline.Attach(_game); GameButtons.Refresh(); }
             else if (_window is { Visible: true }) _window.Hide();
             if (_frame % 60 == 0) _window?.Pulse();
+            if (_frame % 1800 == 0 && _game != null) TrimTrackers(_game);
         }
 
         ulong now = Time.GetTicksMsec();
@@ -85,6 +87,22 @@ public class ActionQueueMod : IMod
         }
 
         Key.Poll();
+    }
+
+    /// <summary>Trims the game's rate trackers; on a game build where they differ it is switched off.</summary>
+    void TrimTrackers(Game game)
+    {
+        if (_trackersDiffer) return;
+        try
+        {
+            int removed = TrackerMarkers.Trim(game);
+            if (removed >= 1000) _ctx.Log($"Removed {removed:N0} old action markers from the game's rate trackers.");
+        }
+        catch (System.Exception e)
+        {
+            _trackersDiffer = true;
+            _ctx.Log("The rate trackers could not be trimmed: " + e.Message);
+        }
     }
 
     /// <summary>Another language: the window is built again in its words, on the page it was on; the game's buttons follow.</summary>
