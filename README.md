@@ -71,7 +71,7 @@ On Linux, install the .NET 10 SDK and Python 3. From the repo root, run:
 bash Dev/package-linux.sh "/absolute/path/to/Melvor Idle 2" "/absolute/output/dir/MelvorModLoader-linux-x86_64.zip"
 ```
 
-Use the native Linux x86_64 Steam install as the first argument and an existing output directory outside that install. The script builds against the local game assemblies and leaves the game directory untouched. The ZIP contains the loader and bundled .NET runtime, plus `override.cfg`. It does not contain any game files or mods. See the [Linux install guide](docs/players/install-linux.md) for the ZIP layout and install steps.
+Use the native Linux x86_64 Steam install as the first argument and an existing output directory outside that install. The script builds against the local game assemblies and leaves the game directory untouched. The ZIP contains the loader and bundled .NET runtime, plus `override.cfg`. It does not contain any game files or mods.
 
 ## How it works
 
