@@ -10,6 +10,7 @@ using GamesByMalcs.Melvor2.Components.ArtisanAction;
 using GamesByMalcs.Melvor2.Data.Items;
 using GamesByMalcs.Melvor2.Entities.Cooking;
 using GamesByMalcs.Melvor2.Entities.Herblore;
+using CheatMenu;
 using Godot;
 using MelvorModLoader;
 
@@ -17,7 +18,7 @@ namespace ActionQueue;
 
 /// <summary>
 /// Ties the queue to the game's own recipe pages (Smithing, Crafting, Fletching, Runecrafting, Beastcrafting,
-/// Cooking, Herblore). Next to the game's Create button sits a "+ Queue" button that puts the chosen recipe, with the
+/// Cooking, Herblore). In the right end of the game's Create button sits a "+ Queue" button that puts the chosen recipe, with the
 /// stop option chosen on the page ("Recipe Creations 50", "Reach Level 30"...), at the end of the queue. With the
 /// setting "The game's Create button adds to the queue" on, Create itself does the same.
 ///
@@ -75,6 +76,7 @@ public static class GameButtons
         s_hooked.RemoveAll(h => !GodotObject.IsInstanceValid(h.Page) || !GodotObject.IsInstanceValid(h.Create));
         foreach ((Control page, Button create, Button add) in s_hooked)
         {
+            if (add.Visible == Queue.HideQueueButton) add.Visible = !Queue.HideQueueButton;
             if (!create.HasMeta(GameTextMeta)) continue;
             string gameText = create.GetMeta(GameTextMeta).AsString();
             string ours = Lang.T("buttons.add_queue", "Add to queue");
@@ -93,7 +95,6 @@ public static class GameButtons
     }
 
     static string AddText => Lang.T("buttons.queue", "+ Queue");
-    static string AddTip => Lang.T("buttons.action_queue_put_recipe_at", "Action Queue: put this recipe at the end of the queue, with the stop option chosen above.\nWorks even while you lack the materials: the queue waits for them or skips it when its turn comes.");
 
     /// <summary>Another language was chosen: the buttons the queue put on the game's pages say so in its words.</summary>
     public static void Retext()
@@ -102,7 +103,6 @@ public static class GameButtons
         {
             if (!GodotObject.IsInstanceValid(add)) continue;
             add.Text = AddText;
-            add.TooltipText = AddTip;
         }
         Refresh();
     }
@@ -138,12 +138,31 @@ public static class GameButtons
             Name = QueueButtonName,
             Text = AddText,
             ThemeTypeVariation = create.ThemeTypeVariation,
-            SizeFlagsVertical = create.SizeFlagsVertical,
-            TooltipText = AddTip,
             FocusMode = Control.FocusModeEnum.None,
+            Visible = !Queue.HideQueueButton,
         };
         add.Pressed += () => QueuePressed(page);
-        create.AddSibling(add);
+        // Inside the Create button, at its right end: the page has a fixed height, and a row of its own would not fit on
+        // it with a long recipe. It grows to the left as its text needs.
+        add.AddThemeFontSizeOverride("font_size", Math.Max(12, create.GetThemeFontSize("font_size") * 6 / 10));
+        // The queue's own dark and gold, so it stands out on Create both green and greyed out.
+        add.AddThemeStyleboxOverride("normal", Style.Box(Style.Window, 5, Style.Accent, 2, 10, 2));
+        add.AddThemeStyleboxOverride("hover", Style.Box(Style.ControlHover, 5, Style.Accent, 2, 10, 2));
+        add.AddThemeStyleboxOverride("pressed", Style.Box(Style.AccentDim, 5, Style.Accent, 2, 10, 2));
+        add.AddThemeStyleboxOverride("hover_pressed", Style.Box(Style.AccentDim, 5, Style.Accent, 2, 10, 2));
+        add.AddThemeStyleboxOverride("disabled", Style.Box(Style.Card, 5, Style.Line, 2, 10, 2));
+        foreach (string color in new[] { "font_color", "font_focus_color" }) add.AddThemeColorOverride(color, Style.Accent);
+        foreach (string color in new[] { "font_hover_color", "font_pressed_color", "font_hover_pressed_color" }) add.AddThemeColorOverride(color, Colors.White);
+        add.AddThemeColorOverride("font_disabled_color", Style.Muted);
+        add.AnchorLeft = add.AnchorRight = 1;
+        add.AnchorTop = 0;
+        add.AnchorBottom = 1;
+        add.OffsetLeft = add.OffsetRight = -5;
+        add.OffsetTop = 5;
+        add.OffsetBottom = -5;
+        add.GrowHorizontal = Control.GrowDirection.Begin;
+        add.GrowVertical = Control.GrowDirection.Both;
+        create.AddChild(add);
         s_hooked.Add((page, create, add));
     }
 

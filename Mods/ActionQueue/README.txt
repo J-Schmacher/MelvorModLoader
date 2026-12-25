@@ -154,11 +154,13 @@ THE GAME'S OWN BUTTONS
 ----------------------
 On the Smithing, Crafting, Fletching, Runecrafting, Beastcrafting, Cooking and Herblore
 pages of the game:
-  - "+ Queue" (under the game's Create button) puts the selected recipe at the end of the
+  - "+ Queue" (in the right end of the game's Create button) puts the selected recipe at the end of the
     queue, with the stop option you chose on the page: Recipe Creations, Products Owned,
     Products Gained, Ingredients Spent, Ingredients Remaining or Reach Level (no stop
     option: until it stops by itself). It works even while you lack the materials.
     It always adds at the end, also with "Add at the top" ticked in the queue window.
+    If it is in the way there, untick "Show the "+ Queue" button on the game's recipe pages"
+    under "Queue options" in the queue window.
   - With "The game's Create button adds to the queue" ticked in the queue window, Create
     reads "Add to queue" and does the same. With nothing left in the queue, the recipe is
     started through the queue at once, so the next one you add lines up behind it.

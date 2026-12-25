@@ -365,6 +365,9 @@ public static partial class Queue
         public bool IdleAlways { get; set; }
         /// <summary>The game's own Create button (on the recipe pages) adds the recipe to the queue.</summary>
         public bool GameCreate { get; set; }
+        /// <summary>The "+ Queue" button is left off the game's recipe pages.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool HideQueueButton { get; set; }
         /// <summary>0.25.0+: the window puts new steps at the top of the list (of their lane) instead of at the end.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool AddTop { get; set; }
@@ -895,6 +898,8 @@ public static partial class Queue
     public static bool IdleAlways { get; private set; }
     /// <summary>The game's own Create button on the recipe pages adds the recipe to the queue (see <see cref="GameButtons"/>).</summary>
     public static bool GameCreate { get; private set; }
+    /// <summary>The "+ Queue" button is left off the game's recipe pages (see <see cref="GameButtons"/>).</summary>
+    public static bool HideQueueButton { get; private set; }
     /// <summary>0.25.0 (TiberXtreme on Nexus): the window's new steps go to the top of the list (of their lane), not to the end.</summary>
     public static bool AddTop { get; private set; }
     /// <summary>Not before this moment (queue clock): just after a character is opened or offline progress ends, the game and Multitask settle first.</summary>
@@ -982,6 +987,7 @@ public static partial class Queue
         Idle = saved?.Idle is { Entity: not "", TargetId: not "" } idle ? idle : null;
         IdleAlways = saved?.IdleAlways ?? false;
         GameCreate = saved?.GameCreate ?? false;
+        HideQueueButton = saved?.HideQueueButton ?? false;
         AddTop = saved?.AddTop ?? false;
         IdleSays("");
         s_idleOwned = s_idleBlocked = s_idleRanOut = false;
@@ -1155,7 +1161,7 @@ public static partial class Queue
             Dictionary<string, Saved> all = Read();
             Snapshot? run = withRun ? TakeSnapshot() : all.TryGetValue(s_character, out Saved? old) ? old.Run : null;
             all[s_character] = new Saved { Steps = Steps, Repeat = Repeat, OnceLanes = s_onceLanes.OrderBy(l => l).ToList(), StopWhen = StopWhen, StopAtEnd = StopAtEnd,
-                Then = Then == "" ? null : Then, Name = Name, Presets = new Dictionary<string, Preset>(s_presets), SideBySide = SideBySide, Idle = Idle, IdleAlways = IdleAlways, GameCreate = GameCreate, AddTop = AddTop, Run = run };
+                Then = Then == "" ? null : Then, Name = Name, Presets = new Dictionary<string, Preset>(s_presets), SideBySide = SideBySide, Idle = Idle, IdleAlways = IdleAlways, GameCreate = GameCreate, HideQueueButton = HideQueueButton, AddTop = AddTop, Run = run };
             File.WriteAllText(FilePath, JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch (Exception e) { Log("The queue could not be saved: " + e.Message); }
@@ -1393,6 +1399,15 @@ public static partial class Queue
         if (GameCreate == on) return;
         GameCreate = on;
         Trace(on ? "the game's Create button adds to the queue" : "the game's Create button works as usual");
+        Save();
+        RaiseChanged();
+    }
+
+    public static void SetHideQueueButton(bool hide)
+    {
+        if (HideQueueButton == hide) return;
+        HideQueueButton = hide;
+        Trace(hide ? "the \"+ Queue\" button is hidden on the recipe pages" : "the \"+ Queue\" button is shown on the recipe pages");
         Save();
         RaiseChanged();
     }
