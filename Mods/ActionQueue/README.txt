@@ -710,6 +710,9 @@ GOOD TO KNOW
   "start over at the end" on it is not started again and again; and a fight as the idle
   action is stopped (or not started) the same way. When the game itself ends such a fight,
   the step says why too.
+- Queues with many short steps no longer make your save grow. The game notes every action
+  start in the save for 24 hours of that skill's time, which could make it too big for the
+  cloud; the notes its rates never look at are removed twice a minute. Combat is left alone.
 - With "start over at the end" on, a step that waits for its turn in the next round shows how
   it ended the last time ("last time: done: out of runes"), until it starts again.
 - With the Multitask mod's slots on, what you keep running yourself (a fight next to the
