@@ -1,0 +1,23 @@
+# Build the macOS bridges and bootstrap without game files.
+# Before distribution, copy the Windows-built MelvorModLoader.dll into
+# both data_MelvorModLoader_macos/arm64 and data_MelvorModLoader_macos/x86_64.
+workflows:
+  macos-payload:
+    name: macOS loader payload
+    instance_type: mac_mini_m2
+    max_build_duration: 15
+    scripts:
+      - name: Build and archive the macOS payload
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          if ! dotnet --version 2>/dev/null | grep -q '^10\.'; then
+            curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$CM_BUILD_DIR/dotnet-install.sh"
+            /bin/bash "$CM_BUILD_DIR/dotnet-install.sh" --channel 10.0 --install-dir "$CM_BUILD_DIR/.dotnet"
+            export DOTNET_ROOT="$CM_BUILD_DIR/.dotnet"
+            export PATH="$DOTNET_ROOT:$PATH"
+          fi
+          package="$(/bin/bash Dev/package-macos.sh --payload-only "$CM_BUILD_DIR/dist" | tail -n 1)"
+          ditto -c -k --norsrc --keepParent "$package" "$package.zip"
+    artifacts:
+      - dist/MelvorModLoader-*-macos-payload.zip
