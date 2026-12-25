@@ -46,12 +46,26 @@ class Packaging(unittest.TestCase):
             self.assertFalse({'GodotSharp.dll', 'GamesByMalcs.Melvor2.dll', 'MelvorIdle2.x86_64', 'libsteam_api.so'} & {Path(n).name for n in names})
             self.assertEqual(archive.read('override.cfg'), b'[dotnet]\nproject/assembly_name="MelvorModLoader"\n')
 
+    def test_invocation_from_dev(self):
+        result = subprocess.run(
+            ['/bin/bash', SCRIPT.name, str(GAME), str(self.output)],
+            cwd=SCRIPT.parent, capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(self.output.is_file())
+
     def test_invalid_game(self):
-        for game in (self.root / 'missing', self.root / 'Windows'):
+        windows = self.root / 'Windows'
+        windows.mkdir()
+        (windows / 'Melvor2.exe').touch()
+        for game, diagnostic in (
+            (self.root / 'missing', 'Choose a native Linux Steam game directory'),
+            (windows, 'Expected the native Linux x86_64 Steam executable and game assemblies'),
+        ):
             with self.subTest(game=game):
                 result = self.run_packager(game)
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn('native Linux', result.stderr)
+                self.assertIn(diagnostic, result.stderr)
                 self.assertFalse(self.output.exists())
 
     def test_existing_output(self):

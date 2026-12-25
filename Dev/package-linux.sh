@@ -9,7 +9,7 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 command -v dotnet >/dev/null || fail 'Install the .NET 10 SDK (dotnet is missing).'
 command -v python3 >/dev/null || fail 'Install python3 to create the ZIP.'
 
-root=$(cd -- "${BASH_SOURCE[0]%/*}/.." && pwd -P)
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 game=$(cd -- "$1" 2>/dev/null && pwd -P) || fail 'Choose a native Linux Steam game directory.'
 data="$game/data_GamesByMalcs.Melvor2_linuxbsd_x86_64"
 [[ -f "$game/MelvorIdle2.x86_64" && -f "$data/GodotSharp.dll" && -f "$data/GamesByMalcs.Melvor2.dll" ]] ||
@@ -26,8 +26,9 @@ cd -- "$root"
 sdk=$(dotnet --version) || fail 'Could not select the .NET 10 SDK.'
 [[ $sdk == 10.* ]] || fail "Select the .NET 10 SDK (found $sdk)."
 
-# Keep the completed archive on the destination filesystem so it can be linked atomically.
-stage=$(mktemp -d -- "$output_dir/.melvor-package.XXXXXXXX")
+temp_dir=$(cd -- "${TMPDIR:-/tmp}" && pwd -P)
+[[ $temp_dir != "$game" && $temp_dir != "$game/"* ]] || fail 'Set TMPDIR outside the game install.'
+stage=$(mktemp -d "$temp_dir/melvor-package.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 payload=data_MelvorModLoader_linuxbsd_x86_64
 
@@ -67,18 +68,21 @@ else:
 PY
 
 printf '[dotnet]\nproject/assembly_name="MelvorModLoader"\n' > "$stage/override.cfg"
-python3 - "$stage" "$payload" <<'PY'
+archive_name=${output##*/}
+python3 - "$stage" "$payload" "$archive_name" <<'PY'
 import sys
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 stage = Path(sys.argv[1])
 payload = stage / sys.argv[2]
-with ZipFile(stage / 'loader.zip', 'w', compression=ZIP_DEFLATED, compresslevel=9) as archive:
+with ZipFile(stage / sys.argv[3], 'w', compression=ZIP_DEFLATED, compresslevel=9) as archive:
     archive.write(stage / 'override.cfg', 'override.cfg')
     for path in sorted(payload.rglob('*')):
         if path.is_file() and path.name != 'createdump' and path.suffix.lower() != '.pdb':
             archive.write(path, path.relative_to(stage).as_posix())
 PY
-ln -T -- "$stage/loader.zip" "$output" || fail "Could not create output (it may already exist): $output"
+# Some versions of mv -n report success even when they skip an existing file.
+mv -n -- "$stage/$archive_name" "$output_dir/" && [[ ! -e "$stage/$archive_name" ]] ||
+    fail "Could not create output (it may already exist): $output"
 printf 'Created %s\n' "$output"
