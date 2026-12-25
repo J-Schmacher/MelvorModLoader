@@ -32,8 +32,10 @@ stage=$(mktemp -d "$temp_dir/melvor-package.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 payload=data_MelvorModLoader_linuxbsd_x86_64
 
-dotnet build "$root/Loader/MelvorModLoader.csproj" -c Release \
-    -p:RuntimeIdentifier=linux-x64 -p:GameData="$data" \
+# GameDir and GamePlatform set the game's folders and the linux-x64 runtime (Directory.Build.props). Properties of these
+# names in the environment would win over that, so they are left out.
+env -u GameData -u RuntimeIdentifier dotnet build "$root/Loader/MelvorModLoader.csproj" -c Release \
+    -p:GameDir="$game" -p:GamePlatform=linuxbsd \
     -p:BaseIntermediateOutputPath="$stage/obj/" \
     -p:DefaultItemExcludesInProjectFolder='obj/**%3Bbin/**' \
     -o "$stage/$payload"

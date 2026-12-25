@@ -93,9 +93,7 @@ export GameDir="$HOME/.local/share/Steam/steamapps/common/Melvor Idle 2"
 
 The native Linux version of the game (`MelvorIdle2.x86_64`) builds the same way. Its folders end in `_linuxbsd_x86_64` instead of `_windows_x86_64`, and [`Directory.Build.props`](Directory.Build.props) picks those names when you build on Linux. There the loader builds for `linux-x64`, with the Linux .NET runtime. Mod DLLs are the same on both systems. Start the game from Steam: started directly, it relaunches itself through Steam. `Dev/run-test.ps1` is Windows-only.
 
-No game files are included here, and none may be added.
-
-### Packaging the Linux ZIP
+#### Packaging the Linux zip
 
 On Linux, install the .NET 10 SDK and Python 3. From the repo root, run:
 
@@ -104,6 +102,8 @@ bash Dev/package-linux.sh "/absolute/path/to/Melvor Idle 2" "/absolute/output/di
 ```
 
 Use the native Linux x86_64 Steam install as the first argument and an existing output directory outside that install. The script builds against the local game assemblies and leaves the game directory untouched. The ZIP contains the loader and bundled .NET runtime, plus `override.cfg`. It does not contain any game files or mods.
+
+No game files are included here, and none may be added.
 
 ## How it works
 
