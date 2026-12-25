@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
@@ -83,7 +82,6 @@ internal static partial class Bootstrap
     public static string LoaderDir = "", GameRoot = "", GameDataDir = "", ModsDir = "";
     public static AssemblyLoadContext Alc = null!;
     static readonly List<string> ProbeDirs = new();
-    static bool ReuseLoadedAssemblies;
 
     public static string Version =>
         typeof(Bootstrap).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "?";
@@ -98,12 +96,11 @@ internal static partial class Bootstrap
         Log.Write($"Melvor Mod Loader {Version} starting (.NET {System.Environment.Version})");
     }
 
-    static void ConfigureGameAssemblies(string gameDataDir, bool reuseLoadedAssemblies = false)
+    static void ConfigureGameAssemblies(string gameDataDir)
     {
         GameDataDir = gameDataDir;
         Log.Write($"Game data folder: {GameDataDir}");
         Alc = AssemblyLoadContext.GetLoadContext(typeof(Bootstrap).Assembly)!;
-        ReuseLoadedAssemblies = reuseLoadedAssemblies;
         AddProbeDir(GameDataDir);
         Alc.Resolving += Resolve;
     }
@@ -119,13 +116,6 @@ internal static partial class Bootstrap
     // Called for every assembly our own runtime folder does not contain: the game's libraries and mod dependencies.
     static Assembly? Resolve(AssemblyLoadContext ctx, AssemblyName name)
     {
-        // External startup joins an existing game context; reuse its already loaded libraries.
-        if (ReuseLoadedAssemblies)
-        {
-            var shared = AppDomain.CurrentDomain.GetAssemblies()
-                .FirstOrDefault(assembly => AssemblyName.ReferenceMatchesDefinition(name, assembly.GetName()));
-            if (shared != null) return shared;
-        }
         foreach (string dir in ProbeDirs)
         {
             string path = Path.Combine(dir, name.Name + ".dll");

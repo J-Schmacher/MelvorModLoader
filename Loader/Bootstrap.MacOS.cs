@@ -17,7 +17,7 @@ internal static partial class Bootstrap
         var game = AppDomain.CurrentDomain.GetAssemblies()
             .FirstOrDefault(assembly => assembly.GetName().Name == GameAssemblyName)
             ?? throw new InvalidOperationException("The original game assembly must be loaded first.");
-        ConfigureGameAssemblies(FindExternalGameData(game), reuseLoadedAssemblies: true);
+        ConfigureGameAssemblies(FindExternalGameData(game));
         StartLoader();
         Log.Write("Loader scheduled");
     }
