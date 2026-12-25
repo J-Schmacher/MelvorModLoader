@@ -5,7 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 GAME = Path(sys.argv.pop(1)).resolve()
 SCRIPT = Path(__file__).with_name('package-linux.sh').resolve()
@@ -34,8 +34,13 @@ class Packaging(unittest.TestCase):
             self.assertIsNone(archive.testzip())
             names = set(archive.namelist())
             self.assertEqual({n.split('/')[0] for n in names}, {'override.cfg', PAYLOAD[:-1]})
-            self.assertIn(PAYLOAD + 'MelvorModLoader.dll', names)
-            self.assertIn(PAYLOAD + 'libhostfxr.so', names)
+            required = ('MelvorModLoader.dll', 'MelvorModLoader.runtimeconfig.json',
+                        'MelvorModLoader.deps.json', 'libcoreclr.so', 'libhostfxr.so',
+                        'System.Private.CoreLib.dll')
+            self.assertLessEqual({PAYLOAD + name for name in required}, names)
+            self.assertTrue(all(i.compress_type == ZIP_DEFLATED
+                                for i in archive.infolist() if not i.is_dir()))
+            self.assertFalse({n for n in names if Path(n).name == 'createdump' or n.endswith('.pdb')})
             for notice in ('LICENSE.TXT', 'THIRD-PARTY-NOTICES.TXT'):
                 self.assertTrue(archive.read(PAYLOAD + notice).strip())
             self.assertFalse({'GodotSharp.dll', 'GamesByMalcs.Melvor2.dll', 'MelvorIdle2.x86_64', 'libsteam_api.so'} & {Path(n).name for n in names})

@@ -37,8 +37,10 @@ dotnet build "$root/Loader/MelvorModLoader.csproj" -c Release \
     -p:DefaultItemExcludesInProjectFolder='obj/**%3Bbin/**' \
     -o "$stage/$payload"
 
-[[ -f "$stage/$payload/MelvorModLoader.dll" && -f "$stage/$payload/libhostfxr.so" ]] ||
-    fail 'The loader build did not produce a self-contained Linux payload.'
+for file in MelvorModLoader.dll MelvorModLoader.runtimeconfig.json MelvorModLoader.deps.json \
+    libcoreclr.so libhostfxr.so System.Private.CoreLib.dll; do
+    [[ -f "$stage/$payload/$file" ]] || fail "Missing file in the Linux loader payload: $file"
+done
 [[ ! -e "$stage/$payload/GodotSharp.dll" && ! -e "$stage/$payload/GamesByMalcs.Melvor2.dll" ]] ||
     fail 'Game assemblies must not be included in the ZIP.'
 
@@ -65,6 +67,18 @@ else:
 PY
 
 printf '[dotnet]\nproject/assembly_name="MelvorModLoader"\n' > "$stage/override.cfg"
-(cd -- "$stage" && python3 -m zipfile -c loader.zip override.cfg "$payload")
+python3 - "$stage" "$payload" <<'PY'
+import sys
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
+
+stage = Path(sys.argv[1])
+payload = stage / sys.argv[2]
+with ZipFile(stage / 'loader.zip', 'w', compression=ZIP_DEFLATED, compresslevel=9) as archive:
+    archive.write(stage / 'override.cfg', 'override.cfg')
+    for path in sorted(payload.rglob('*')):
+        if path.is_file() and path.name != 'createdump' and path.suffix.lower() != '.pdb':
+            archive.write(path, path.relative_to(stage).as_posix())
+PY
 ln -T -- "$stage/loader.zip" "$output" || fail "Could not create output (it may already exist): $output"
 printf 'Created %s\n' "$output"
