@@ -2,6 +2,8 @@
 #   powershell -File Dev\package.ps1 -Mod OneStyle
 #   powershell -File Dev\package.ps1 -Mod BulkSell
 #   powershell -File Dev\package.ps1 -Mod MelvorModLoader     (the loader itself: override.cfg, README.txt, its folder)
+# A mod's zip is the same for Windows and Linux; this script also runs under pwsh on Linux. The loader packed here is the
+# Windows one (it carries the Windows .NET runtime).
 # The zip has the game folder's own layout (mods\<Mod>\...), so a player extracts it into the game folder.
 # Nothing personal can get in: only the DLL, README.txt and the folders named in $extra are taken, from the SOURCE tree
 # (never from the installed mods folder, where the player's own settings and progress files live).
@@ -24,14 +26,15 @@ function New-Package([string]$stage, [string]$zip) {
     finally { $archive.Dispose(); $stream.Dispose() }
 }
 $src  = Split-Path $PSScriptRoot -Parent
+$temp = [IO.Path]::GetTempPath()
 if ($Mod -eq 'MelvorModLoader') {
     # The loader: the game folder's layout again. override.cfg next to Melvor2.exe, the loader's own folder with the
     # .NET runtime the engine needs to start it, and the README from the repository's root.
     $proj = Join-Path $src 'Loader'
     [xml]$csproj = Get-Content (Join-Path $proj 'MelvorModLoader.csproj')
     $version = ($csproj.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)
-    $build = Join-Path $env:TEMP 'pkg-build-MelvorModLoader'
-    $stage = Join-Path $env:TEMP 'pkg-stage-MelvorModLoader'
+    $build = Join-Path $temp 'pkg-build-MelvorModLoader'
+    $stage = Join-Path $temp 'pkg-stage-MelvorModLoader'
     foreach ($d in $build, $stage) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
     $out = & dotnet build $proj -c Release -o $build 2>&1
     if ($LASTEXITCODE -ne 0) { $out | Select-String 'error' | Select-Object -First 10 | ForEach-Object { $_.Line }; throw 'the build of the loader failed' }
@@ -76,15 +79,15 @@ if ($Mod -eq 'MelvorModLoader') {
     "MelvorModLoader.dll  version {0}  sha256 {1}" -f [Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductVersion, (Get-FileHash $dll).Hash
     return
 }
-$proj = Join-Path $src "Mods\$Mod"
+$proj = Join-Path $src "Mods/$Mod"
 if (-not (Test-Path (Join-Path $proj "$Mod.csproj"))) { throw "no such mod: $Mod" }
 # folders of the mod that ship with it (relative to Mods\<Mod>), and what each must hold
 $extra = @{
     OneStyle = @(
         @{ Path = 'data'; Filter = '*.json'; Count = 5 },                 # affixes, base-levels, dungeon-gear, elites, uniques
-        @{ Path = 'art\champion'; Filter = '*.webp'; Count = 179 },
-        @{ Path = 'art\unique';   Filter = '*.webp'; Count = 179 },
-        @{ Path = 'art\items';    Filter = '*.webp'; Count = 58 }
+        @{ Path = 'art/champion'; Filter = '*.webp'; Count = 179 },
+        @{ Path = 'art/unique';   Filter = '*.webp'; Count = 179 },
+        @{ Path = 'art/items';    Filter = '*.webp'; Count = 58 }
     )
     ActionQueue = @(
         @{ Path = 'lang'; Filter = '*.json'; Count = 1 }                  # en.json, the English for translators
@@ -97,14 +100,14 @@ $never = 'language.txt', 'elites-progress.json', 'onestyle.json', 'bulksell.json
 $version = ($csproj.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1)
 if (-not $version) { throw "no <Version> in $Mod.csproj" }
 
-$build = Join-Path $env:TEMP "pkg-build-$Mod"
-$stage = Join-Path $env:TEMP "pkg-stage-$Mod"
+$build = Join-Path $temp "pkg-build-$Mod"
+$stage = Join-Path $temp "pkg-stage-$Mod"
 foreach ($d in $build, $stage) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
 $out = & dotnet build $proj -c Release -o $build 2>&1
 if ($LASTEXITCODE -ne 0) { $out | Select-String 'error' | Select-Object -First 10 | ForEach-Object { $_.Line }; throw "the build of $Mod failed" }
 $warnings = @($out | Select-String -Pattern 'warning CS').Count
 
-$root = Join-Path $stage "mods\$Mod"
+$root = Join-Path $stage "mods/$Mod"
 New-Item -ItemType Directory -Force $root | Out-Null
 Copy-Item (Join-Path $build "$Mod.dll") $root
 Copy-Item (Join-Path $proj 'README.txt') $root

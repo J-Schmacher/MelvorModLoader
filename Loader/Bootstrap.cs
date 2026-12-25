@@ -129,7 +129,8 @@ internal static class Bootstrap
 
     static string FindGameDataDir()
     {
-        string expected = Path.Combine(GameRoot, "data_GamesByMalcs.Melvor2_windows_x86_64");
+        string platform = OperatingSystem.IsLinux() ? "linuxbsd" : "windows";
+        string expected = Path.Combine(GameRoot, $"data_GamesByMalcs.Melvor2_{platform}_x86_64");
         if (File.Exists(Path.Combine(expected, GameAssemblyName + ".dll")))
             return expected;
         foreach (string dir in Directory.GetDirectories(GameRoot, "data_*"))

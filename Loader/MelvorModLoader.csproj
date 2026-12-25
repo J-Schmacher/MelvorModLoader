@@ -14,7 +14,9 @@
     <Copyright>Copyright (c) 2026 falorfrozen. See LICENSE.</Copyright>
     <Nullable>enable</Nullable>
     <!-- Ships its own .NET runtime so the loader folder works by plain copy (no junction, no installer). -->
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- Built for the platform of the game folder it goes into (GamePlatform, see Directory.Build.props). -->
+    <RuntimeIdentifier Condition="'$(GamePlatform)' == 'linuxbsd'">linux-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(GamePlatform)' != 'linuxbsd'">win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <!-- Same runtime patch version the game ships with. -->
     <RuntimeFrameworkVersion>10.0.15</RuntimeFrameworkVersion>
@@ -22,7 +24,6 @@
     <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
     <DebugType>none</DebugType>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <GameData>..\..\data_GamesByMalcs.Melvor2_windows_x86_64</GameData>
   </PropertyGroup>
   <ItemGroup>
     <!-- Compile-time only: at runtime these are loaded from the game's own folder. -->
