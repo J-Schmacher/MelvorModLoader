@@ -73,7 +73,7 @@ public static class GameButtons
                 catch (Exception e) { Queue.Log("Could not attach to a recipe page: " + e.Message); }
             }
         }
-        s_hooked.RemoveAll(h => !GodotObject.IsInstanceValid(h.Page) || !GodotObject.IsInstanceValid(h.Create));
+        s_hooked.RemoveAll(h => !GodotObject.IsInstanceValid(h.Page) || !GodotObject.IsInstanceValid(h.Create) || !GodotObject.IsInstanceValid(h.Add));
         foreach ((Control page, Button create, Button add) in s_hooked)
         {
             if (add.Visible == Queue.HideQueueButton) add.Visible = !Queue.HideQueueButton;

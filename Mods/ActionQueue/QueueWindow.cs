@@ -1748,13 +1748,13 @@ public sealed partial class QueueWindow
     }
 
     /// <summary>
-    /// How many lanes the lists offer: as many as Multitask runs actions at once (up to 16), never fewer than five (as
-    /// before) nor than the highest lane a step is in.
+    /// How many lanes the lists offer: as many as Multitask runs actions at once (up to 16), never fewer than the
+    /// highest lane a step is in. (Up to 0.25.3 it never offered fewer than five, the old fixed number.)
     /// </summary>
     static int LanesOffered()
     {
         int used = Queue.Steps.Count == 0 ? 1 : Queue.Steps.Max(st => Math.Clamp(st.Lane, 1, Queue.MaxLanes));
-        return Math.Clamp(Math.Max(Math.Max(Targets.MultitaskCapacity(), used), 5), 1, Queue.MaxLanes);
+        return Math.Clamp(Math.Max(Targets.MultitaskCapacity(), used), 1, Queue.MaxLanes);
     }
 
     void OfferLanes(int count)

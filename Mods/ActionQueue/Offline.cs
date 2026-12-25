@@ -44,7 +44,7 @@ static class Offline
         // (another character: the last one's fight gets its music listener back; the new character set its own music)
         if (s_held) ReleaseFightMusic(setMusic: false);
         s_fight = null;
-        s_music = null;
+        s_taken.Clear();
         s_musicFailed = false;
         try
         {
@@ -88,17 +88,18 @@ static class Offline
     // ---- the fight's music, held while the game ticks away from the main thread
     // A fight that starts or ends (Idle and back) has the game switch its music list: it plays a new track and puts
     // up the "now playing" notice, from whatever thread it is on. Away from the main thread Godot refuses the notice
-    // ("only allowed from the main thread") and the music notice stays broken until the game is restarted. The game
-    // does that itself when a character dies in an offline fight. So, while the game ticks away from the main thread,
-    // the fight's own music listener (the game's StateChangedHandler) is taken off; once the game ticks on the main
-    // thread again it is put back and the music list set once for how things are then. With it off the queue may
-    // start and end fights offline (0.16.0); if it cannot be found (a game update), fights wait for the game as before.
+    // ("only allowed from the main thread") and the music notice stays broken until the game is restarted.
+    // Until 0.11.8 the fight itself listened for that (CombatActionComponent.StateChangedHandler), offline too. Since
+    // 0.11.9 the fight's page does (CombatPassiveView), and the game takes its pages' listeners off before it computes
+    // offline progress and sets the music again afterwards. So, while the game ticks away from the main thread, the
+    // fight's own listener and any page of the game that still listens are taken off, and put back once the game ticks
+    // on the main thread again. There being none is fine: then nothing in the game reacts to the fight offline. If the
+    // fight or its event cannot be read (a game update), fights wait for the game to be open, as before 0.16.0.
     // The guard ticks first in every game tick, so the hold is made before a fight can end in the first offline tick.
     static CombatActionComponent? s_fight;
-    static EventHandler<ValueChangedEventArgs<CombatActionState>>? s_music;
+    static readonly List<EventHandler<ValueChangedEventArgs<CombatActionState>>> s_taken = new();
     static FieldInfo? s_stateChanged;
     static bool s_musicFailed;
-    static int s_musicTaken;
     static volatile bool s_held;
 
     /// <summary>
@@ -121,25 +122,19 @@ static class Offline
         if (s_musicFailed || TestNoHold) return;
         try
         {
-            if (s_fight == null || s_music == null)
+            if (s_fight == null)
             {
                 if (!game.Entities.TryGetObjectById("MelvorBase:Combat", out GameEntity? e) || e is not CombatEntity combat || combat.Action is not CombatActionComponent fight)
                     throw new InvalidOperationException("no fight in this game");
-                MethodInfo handler = typeof(CombatActionComponent).GetMethod("StateChangedHandler", BindingFlags.NonPublic | BindingFlags.Instance)
-                    ?? throw new MissingMethodException("CombatActionComponent.StateChangedHandler");
                 s_stateChanged = typeof(CombatActionComponent).GetField("StateChanged", BindingFlags.NonPublic | BindingFlags.Instance)
                     ?? throw new MissingFieldException("CombatActionComponent.StateChanged");
-                s_music = (EventHandler<ValueChangedEventArgs<CombatActionState>>)Delegate.CreateDelegate(typeof(EventHandler<ValueChangedEventArgs<CombatActionState>>), fight, handler);
                 s_fight = fight;
             }
-            // Every copy of it that is there is taken off (and later put back). None there means the game hooks its music
-            // some other way now (an update): then fights wait offline, as before 0.16.0.
-            while (s_stateChanged!.GetValue(s_fight) is Delegate list && list.GetInvocationList().Contains(s_music))
+            foreach (var listener in Listeners().Where(OnlyOnTheMainThread))
             {
-                s_fight.StateChanged -= s_music;
-                s_musicTaken++;
+                s_fight.StateChanged -= listener;
+                s_taken.Add(listener);
             }
-            if (s_musicTaken == 0) throw new InvalidOperationException("the fight's music listener is not where it was");
             s_held = true;
         }
         catch (Exception e)
@@ -149,16 +144,32 @@ static class Offline
         }
     }
 
+    static List<EventHandler<ValueChangedEventArgs<CombatActionState>>> Listeners() =>
+        (s_stateChanged!.GetValue(s_fight) as Delegate)?.GetInvocationList().OfType<EventHandler<ValueChangedEventArgs<CombatActionState>>>().ToList() ?? new();
+
+    /// <summary>The fight's own listener (the music, until game 0.11.8) and the game's pages. Other mods' listeners are theirs to guard.</summary>
+    static bool OnlyOnTheMainThread(EventHandler<ValueChangedEventArgs<CombatActionState>> listener) =>
+        ReferenceEquals(listener.Target, s_fight) || listener.Target is GodotObject page && page.GetType().Assembly == typeof(CombatActionComponent).Assembly;
+
     static void ReleaseFightMusic(bool setMusic)
     {
         s_held = false;
         try
         {
-            if (s_fight == null || s_music == null) return;
-            for (; s_musicTaken > 0; s_musicTaken--) s_fight.StateChanged += s_music;
-            if (setMusic) AudioManager.SetPlaylist(s_fight.State == CombatActionState.Idle ? "NonCombat" : "Combat");
+            if (s_fight == null) return;
+            bool own = false;
+            foreach (var listener in s_taken)
+            {
+                if (ReferenceEquals(listener.Target, s_fight)) own = true;
+                // a page that is gone by now, or that listens again already, is left as it is
+                else if (!GodotObject.IsInstanceValid(listener.Target as GodotObject) || Listeners().Contains(listener)) continue;
+                s_fight.StateChanged += listener;
+            }
+            // (since 0.11.9 the game sets the music itself when it comes back)
+            if (own && setMusic) AudioManager.SetPlaylist(s_fight.State == CombatActionState.Idle ? "NonCombat" : "Combat");
         }
         catch (Exception e) { Queue.Log?.Invoke("The fight's music could not be given back: " + e.Message); }
+        finally { s_taken.Clear(); }
     }
 
     /// <summary>The heartbeat (last in the list): the queue's turn.</summary>
