@@ -84,7 +84,8 @@ What it does, in plain words:
 - **`GameDir`**: where the game is. If your Steam library is elsewhere (say `D:\SteamLibrary`), change the
   line for your system to that path.
 - **`GamePlatform`**: the game's folder names end in `_windows_x86_64` on Windows and `_linuxbsd_x86_64` on
-  Linux; this picks the right one. The mod you build works on both.
+  Linux; this picks the right one. The mod you build works on both. If you run the Windows version of the game
+  on Linux through Proton, build with `dotnet build -c Release -p:GamePlatform=windows`.
 - **`OutputPath`**: the build lands straight in the game's `mods` folder, so there is nothing to copy.
 - **The three references** let your code use the loader (`MelvorModLoader.dll`), the Godot engine
   (`GodotSharp.dll`) and the game itself (`GamesByMalcs.Melvor2.dll`). `Private=false` means "compile against

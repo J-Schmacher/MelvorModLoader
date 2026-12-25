@@ -34,6 +34,9 @@ Steps:
    dotnet build -c Release
    ```
 
+   On Linux with the Windows version of the game (through Proton), add `-p:GamePlatform=windows`: the build
+   looks for the native Linux game's folders otherwise.
+
    The project builds straight into the game: `mods\ExampleMod\ExampleMod.dll`.
 4. Start the game, open a character and press **F10** (or pick it in the top bar's **Mods** menu). A panel with your skill levels appears.
 
