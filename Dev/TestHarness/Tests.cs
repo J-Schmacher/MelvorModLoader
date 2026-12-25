@@ -27,7 +27,7 @@ using System.IO;
 namespace TestHarness;
 
 /// <summary>Automated checks for the Cheat Menu mod, run on the ModTest character.</summary>
-static partial class Tests
+static class Tests
 {
     static void Out(string s) => Harness.Out(s);
 
