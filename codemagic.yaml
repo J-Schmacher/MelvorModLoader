@@ -1,6 +1,6 @@
-# Build the macOS bridges and bootstrap without game files.
+# Build the macOS bridge and bootstrap without game files.
 # Before distribution, copy the Windows-built MelvorModLoader.dll into
-# both data_MelvorModLoader_macos/arm64 and data_MelvorModLoader_macos/x86_64.
+# data_MelvorModLoader_macos_arm64_x86_64/.
 workflows:
   macos-payload:
     name: macOS loader payload

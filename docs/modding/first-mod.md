@@ -90,7 +90,7 @@ On macOS, replace the path settings from `GameDir` through `LoaderDir` with:
 ```xml
     <GameDir Condition="'$(GameDir)' == ''">$(HOME)/Library/Application Support/Steam/steamapps/common/Melvor Idle 2</GameDir>
     <GameData>$(GameDir)/Melvor2.app/Contents/Resources/data_GamesByMalcs.Melvor2_macos_x86_64</GameData>
-    <LoaderDir>$(GameDir)/data_MelvorModLoader_macos/x86_64</LoaderDir>
+    <LoaderDir>$(GameDir)/data_MelvorModLoader_macos_arm64_x86_64</LoaderDir>
 ```
 
 Change `GameDir` if your Steam library is elsewhere. The rest of the project and C# code is shared.

@@ -54,7 +54,7 @@ Melvor Idle 2/
   Melvor2.app                                 the game
   melvor-mod-loader.sh                        NEW: starts the game with the loader
   uninstall-melvor-mod-loader.command         NEW: removes the loader
-  data_MelvorModLoader_macos/                 NEW: the loader
+  data_MelvorModLoader_macos_arm64_x86_64/    NEW: the loader
   README.txt                                  NEW: the loader's short manual
 ```
 
@@ -132,7 +132,7 @@ The game then starts exactly as before. The `mods` folder and `MelvorModLoader.l
   and text. The loader folder includes Microsoft's .NET 10 runtime (MIT license), which the game engine
   needs in order to start the loader. Those files are signed by Microsoft.
 - **macOS:** The launch script and removal command use built-in tools. The launch script clears the download
-  quarantine attribute only from the loader's two native bridges so the game can load them. The loader uses
+  quarantine attribute only from the loader's native bridge so the game can load it. The loader uses
   the game's .NET runtime.
 - They are **open source**. Anyone can read the code and build it themselves:
   [github.com/falorfrozen-cmd/MelvorModLoader](https://github.com/falorfrozen-cmd/MelvorModLoader).

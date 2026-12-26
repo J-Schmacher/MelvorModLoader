@@ -12,7 +12,7 @@ internal static partial class Bootstrap
     // and the import resolver, in that order. Reuse that GodotSharp instance.
     public static void RunExternalMacOS()
     {
-        InitializePaths("../..");
+        InitializePaths();
         Log.Write("macOS external startup");
         var game = AppDomain.CurrentDomain.GetAssemblies()
             .FirstOrDefault(assembly => assembly.GetName().Name == GameAssemblyName)

@@ -19,7 +19,7 @@ for candidate in "$game"/*.app; do
   fi
 done
 [ -n "$app" ] || fail 'Place MelvorModLoader_src beside Melvor2.app in the Steam game folder.'
-items=(data_MelvorModLoader_macos melvor-mod-loader.sh uninstall-melvor-mod-loader.command README.txt)
+items=(data_MelvorModLoader_macos_arm64_x86_64 melvor-mod-loader.sh uninstall-melvor-mod-loader.command README.txt)
 for item in "${items[@]}"; do
   destination="$game/$item"
   [ ! -L "$destination" ] || fail "Cannot replace a symbolic link: $item"

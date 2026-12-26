@@ -14,7 +14,7 @@ if [ "$1" != --payload-only ]; then
   [ -f "$app/Contents/Info.plist" ] || fail 'The game app was not found.'
   [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = com.gamesbymalcs.melvoridle2 ] || fail 'Select the Melvor Idle 2 game app.'
 fi
-for tool in dotnet clang codesign; do command -v "$tool" >/dev/null || fail "Install the developer tool: $tool"; done
+for tool in dotnet clang lipo codesign; do command -v "$tool" >/dev/null || fail "Install the developer tool: $tool"; done
 output="${2:-$source_root/dist}"
 mkdir -p "$output"
 output="$(cd "$output" && pwd -P)"
@@ -27,7 +27,7 @@ name="MelvorModLoader-$version-macos"
 temporary=$(mktemp -d "$output/.build-macos.XXXXXX")
 trap 'rm -rf "$temporary"' EXIT
 package="$temporary/$name"
-data="$package/data_MelvorModLoader_macos"
+data="$package/data_MelvorModLoader_macos_arm64_x86_64"
 mkdir -p "$data"
 # The separate bootstrap has no Godot/game references and is AnyCPU.
 cp -R "$source_root/Loader" "$temporary/Loader"
@@ -43,20 +43,20 @@ if [ -n "$app" ]; then
   dotnet build "$temporary/Loader/MelvorModLoader.csproj" -c Release -o "$temporary/managed" \
     -p:RuntimeIdentifier=osx-arm64 -p:SelfContained=false -p:PublishReadyToRun=false \
     -p:GameData="$game_data" --nologo -v q >/dev/null
+  cp "$temporary/managed/MelvorModLoader.dll" "$data/"
 fi
+cp "$temporary/bootstrap/MelvorModLoader.MacOS.dll" "$data/"
+bridge="$data/libmelvor_mod_loader.dylib"
 for architecture in arm64 x86_64; do
   minimum=11.0; [ "$architecture" != x86_64 ] || minimum=10.13
-  folder="$data/$architecture"
-  mkdir -p "$folder"
-  if [ -n "$app" ]; then cp "$temporary/managed/MelvorModLoader.dll" "$folder/"; fi
-  cp "$temporary/bootstrap/MelvorModLoader.MacOS.dll" "$folder/"
   clang -arch "$architecture" -mmacosx-version-min="$minimum" -std=c11 -Wall -Wextra -Werror \
     -fvisibility=hidden -dynamiclib -Wl,-install_name,@rpath/libmelvor_mod_loader.dylib \
     -I "$source_root/Loader/MacOS/Native" "$source_root/Loader/MacOS/Native/bridge.c" \
-    -o "$folder/libmelvor_mod_loader.dylib"
-  codesign --force --sign - --timestamp=none "$folder/libmelvor_mod_loader.dylib"
-  codesign --verify --strict "$folder/libmelvor_mod_loader.dylib"
+    -o "$temporary/$architecture.dylib"
 done
+lipo -create "$temporary/arm64.dylib" "$temporary/x86_64.dylib" -output "$bridge"
+codesign --force --sign - --timestamp=none "$bridge"
+codesign --verify --strict --all-architectures "$bridge"
 for file in melvor-mod-loader.sh uninstall-melvor-mod-loader.command; do
   cp "$source_root/Loader/MacOS/$file" "$package/"
 done

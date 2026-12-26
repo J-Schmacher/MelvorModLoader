@@ -22,7 +22,7 @@ After extracting, the game folder contains:
    Melvor2.app                                  (game)
    melvor-mod-loader.sh                         (launcher)
    uninstall-melvor-mod-loader.command          (remover)
-   data_MelvorModLoader_macos                   (mod loader)
+   data_MelvorModLoader_macos_arm64_x86_64      (mod loader)
    README.txt                                  (manual)
 
 
@@ -95,7 +95,7 @@ UNINSTALL
 
       Open the game folder (see INSTALL, step 1).
       Delete melvor-mod-loader.sh, uninstall-melvor-mod-loader.command,
-      the data_MelvorModLoader_macos folder and the loader's README.txt.
+      the data_MelvorModLoader_macos_arm64_x86_64 folder and the loader's README.txt.
       Open this file in a text editor:
 
       ~/Library/Application Support/Games By Malcs/Melvor Idle 2/device_settings/override.cfg
@@ -135,8 +135,8 @@ onscreen instructions.
 HOW IT WORKS
 ------------
 The Steam launch option runs the included script. It clears the download
-quarantine attribute only from the loader's two native bridges so the game
-can load them. It then registers a Godot autoload in the game's user settings
+quarantine attribute only from the loader's native bridge so the game
+can load it. It then registers a Godot autoload in the game's user settings
 and starts the game. On the first frame the autoload loads the native bridge,
 which starts MelvorModLoader.dll. The loader then loads the DLLs in "mods".
 No game file is modified. The app and its signature remain untouched.

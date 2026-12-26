@@ -11,7 +11,7 @@ internal static partial class Bootstrap
     // Keep Godot/game references out of this method until the resolver is installed.
     public static void Run(nint godotDllHandle, nint outManagedCallbacks, nint unmanagedCallbacks, int unmanagedCallbacksSize)
     {
-        InitializePaths("..");
+        InitializePaths();
         ConfigureGameAssemblies(FindGameDataDir());
         StartGame(godotDllHandle, outManagedCallbacks, unmanagedCallbacks, unmanagedCallbacksSize);
         Log.Write("Game started");

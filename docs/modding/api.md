@@ -19,7 +19,7 @@ All types are in the namespace **`MelvorModLoader`** (`using MelvorModLoader;`),
 `MelvorModLoader.dll`:
 
 - Windows: `data_MelvorModLoader_windows_x86_64\MelvorModLoader.dll`.
-- macOS: `data_MelvorModLoader_macos/<cpu>/MelvorModLoader.dll`, where `<cpu>` is `arm64` or `x86_64`.
+- macOS: `data_MelvorModLoader_macos_arm64_x86_64/MelvorModLoader.dll`.
 
 Both paths are relative to the game folder.
 

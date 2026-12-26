@@ -87,10 +87,10 @@ internal static partial class Bootstrap
         typeof(Bootstrap).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "?";
 
     // No Godot or game references here: the standard startup path installs the resolver before game initialization.
-    static void InitializePaths(string relativeGameRoot)
+    static void InitializePaths()
     {
         LoaderDir = Path.GetDirectoryName(Path.GetFullPath(typeof(Bootstrap).Assembly.Location))!;
-        GameRoot = Path.GetFullPath(Path.Combine(LoaderDir, relativeGameRoot));
+        GameRoot = Path.GetDirectoryName(LoaderDir)!;
         ModsDir = Path.Combine(GameRoot, "mods");
         Log.StartNewSession(GameRoot);
         Log.Write($"Melvor Mod Loader {Version} starting (.NET {System.Environment.Version})");
