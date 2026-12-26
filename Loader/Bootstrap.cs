@@ -74,7 +74,7 @@ public static class Log
     }
 }
 
-/// <summary>Shared paths, logging, assembly resolution and loader scheduling for platform entry points.</summary>
+/// <summary>Shared paths, logging, assembly resolution and loader scheduling for both startup paths.</summary>
 internal static partial class Bootstrap
 {
     const string GameAssemblyName = "GamesByMalcs.Melvor2";
@@ -86,7 +86,7 @@ internal static partial class Bootstrap
     public static string Version =>
         typeof(Bootstrap).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "?";
 
-    // No Godot or game references here: Windows installs its resolver before game initialization.
+    // No Godot or game references here: the standard startup path installs the resolver before game initialization.
     static void InitializePaths(string relativeGameRoot)
     {
         LoaderDir = Path.GetDirectoryName(Path.GetFullPath(typeof(Bootstrap).Assembly.Location))!;

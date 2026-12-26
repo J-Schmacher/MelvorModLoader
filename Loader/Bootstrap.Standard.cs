@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace MelvorModLoader;
 
-// The .NET entry point owns game initialization on Windows.
+// On Windows and Linux, the loader takes the game's place as the .NET entry point.
 internal static partial class Bootstrap
 {
     // Keep Godot/game references out of this method until the resolver is installed.
