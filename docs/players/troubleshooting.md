@@ -14,9 +14,8 @@ nav_order: 3
 
 ## First: the log file
 
-The loader writes down everything it does in **`MelvorModLoader.log`** (plus **`MelvorModLoader-runtime.log`** on macOS), in the game folder next to
-`Melvor2.exe` (`Melvor2.app` for macOS). It is rewritten every time the game starts.
-A healthy start on Windows looks like this:
+The loader writes down everything it does in **`MelvorModLoader.log`**, in the game folder next to
+`Melvor2.exe`. It is rewritten every time the game starts. A healthy start looks like this:
 
 ```
 [16:39:54] Melvor Mod Loader 0.1.3 starting (.NET 10.0.15)
@@ -29,11 +28,9 @@ A healthy start on Windows looks like this:
 [16:39:58] 2 mod(s) loaded
 ```
 
-When you ask for help, **attach these files**. They answer most questions at once.
+When you ask for help, **attach this file**. It answers most questions at once.
 
 ## There is no green line when the game starts
-
-On Windows, check the following.
 
 | Check | What to do |
 |:--|:--|
@@ -41,16 +38,6 @@ On Windows, check the following.
 | Is there a `MelvorModLoader.log` in the game folder? | No log at all means the game never started the loader: the files are in the wrong place. |
 | Does the log end with `STARTUP ERROR`? | The game was probably updated and the loader no longer fits. Delete `override.cfg` to play without mods, and look for a newer loader. |
 | Did you start the game from Steam? | Yes, start it from Steam as usual. Starting `Melvor2.exe` directly makes it restart through Steam. |
-
-On macOS, check the following.
-
-| Check | What to do |
-|:--|:--|
-| Is `melvor-mod-loader.sh` right next to `Melvor2.app`? | If it is in a sub-folder (often named like the zip), move it and the `data_MelvorModLoader_macos_arm64_x86_64` folder up to the game folder. |
-| Is the Steam launch option set? | In Steam > Properties > General > Launch Options, enter `/bin/bash ./melvor-mod-loader.sh %command%`. |
-| Are `MelvorModLoader.log` and `MelvorModLoader-runtime.log` in the game folder? | No log at all means the game never started the loader: check the file locations and Steam launch option. |
-| Does the runtime log show `STARTUP ERROR`? | The game was probably updated and the loader no longer fits. Remove the loader's Steam launch option to play without mods, and look for a newer loader. |
-| Did you start the game from Steam? | Yes, start it from Steam as usual. The loader won't start without its Steam launch option. |
 
 ## A mod does not show up
 
@@ -69,9 +56,7 @@ On macOS, check the following.
 Melvor Idle 2 is in Early Access and changes often. A mod uses the game's own code, so a game update can break
 it until the mod is updated.
 
-1. To play right away without any mods:
-   - Windows or Proton: delete `override.cfg` (or rename it). Put it back later.
-   - macOS: remove the loader's Steam launch option. Add it back later.
+1. To play right away without any mods: delete `override.cfg` (or rename it). Put it back later.
 2. To find the culprit: move mods out of the `mods` folder one by one.
 3. Check the mod's page for an update, and say which game version you have (it is shown at the top of the game
    window, for example `v0.11.6-alpha.1`).
@@ -99,19 +84,13 @@ check in the game that looks for mods. Still, if you share saves or compare prog
 about cheat mods.
 
 **Does it work on Mac, Linux or Steam Deck?**
-The loader supports Intel and Apple Silicon Macs. Put the loader files next to `Melvor2.app`, then set
-`/bin/bash ./melvor-mod-loader.sh %command%` in Steam > Properties > General > Launch Options.
-On Apple Silicon, Steam needs Rosetta to start the script. If Steam shows `OS Error 0` before the game starts,
-check that Rosetta is installed. To install it, run `softwareupdate --install-rosetta` in Terminal and follow the
-onscreen instructions.
-
-The native Linux version cannot start it and says
+The loader is built for the Windows version of the game. The native Linux version cannot start it and says
 ".NET assemblies not found". On Linux and Steam Deck, run the Windows version through Proton: back up your
 saves, then in Steam right-click Melvor Idle 2 > Properties > Compatibility and tick "Force the use of a
 specific Steam Play compatibility tool". Put the loader's files next to `Melvor2.exe` as usual. To go back,
 untick it again and delete `override.cfg`. We have not tested Proton ourselves; tell us on Discord how it
-goes.
+goes. There is no Mac version of the loader.
 
 **Where do I ask for help?**
 On [Discord](https://discord.gg/q6aexZZSAf) or in the Posts tab of the mod's Nexus page. Attach
-`MelvorModLoader.log` (plus `MelvorModLoader-runtime.log` on macOS).
+`MelvorModLoader.log`.
