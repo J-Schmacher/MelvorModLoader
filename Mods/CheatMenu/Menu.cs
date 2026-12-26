@@ -537,6 +537,7 @@ public sealed class Menu
     SpinBox FeatureBox(Feature f)
     {
         SpinBox spin = MakeSpin(f.Min, f.Max, f.Step, f.Off, f.Suffix, 104);
+        spin.CustomMinimumSize = new Vector2(104, 31);   // (whole pixels: a box wants 30.42 and is drawn 31 high, so 13 rows came out taller than their card)
         spin.ValueChanged += v => { if (!_syncing) Commit(f, v); };
         _refreshers.Add(() => spin.Value = Engine.GetValue(f.Id));
         return spin;
@@ -599,10 +600,10 @@ public sealed class Menu
         title.MouseFilter = Control.MouseFilterEnum.Pass;
         row.AddChild(title);
 
-        void Add(string name, string column, double max)
+        void Add(string name, string column, double max, double step)
         {
             List<string> ids = Features.All.Where(f => f.Column == column).Select(f => f.Id).ToList();
-            SpinBox spin = MakeSpin(1, max, 1, 2, "x", 104);
+            SpinBox spin = MakeSpin(1, max, step, 2, "x", 104);
             row.AddChild(Style.Label(T(name), Style.Muted));
             row.AddChild(spin);
             row.AddChild(MakeButton("Apply to all", () =>
@@ -612,9 +613,9 @@ public sealed class Menu
                 Say(spin.Value == 1 ? F("{0}: back to normal for all {1} skills", T(name), ids.Count) : F("{0}: {1}x for all {2} skills", T(name), spin.Value.ToString("0.##"), ids.Count));
             }));
         }
-        Add("XP", "xp", 1000);
+        Add("XP", "xp", 1000, 1);
         row.AddChild(new Control { CustomMinimumSize = new Vector2(14, 0) });
-        Add("Speed", "speed", 20);
+        Add("Speed", "speed", 20, 0.1);
         return Card(row, active: true);
     }
 

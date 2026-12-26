@@ -42,7 +42,7 @@ exec 3>&2 2>/dev/null
 trap 'fail "Launcher preparation failed (line $LINENO, exit $?)."' ERR
 
 config="${MELVOR_MODLOADER_USER_CONFIG:-$HOME/Library/Application Support/Games By Malcs/Melvor Idle 2/device_settings/override.cfg}"
-data_root="$mod_root/data_MelvorModLoader_macos"
+data_root="$mod_root/data_MelvorModLoader_macos_arm64_x86_64"
 processor="$data_root/user-config.awk"
 [ -f "$processor" ] && [ -s "$processor" ] && [ ! -L "$processor" ] || fail "The settings helper is missing. Copy the complete package first."
 case "$config" in /*) ;; *) fail "The user settings path must be absolute." ;; esac
@@ -52,18 +52,12 @@ fi
 
 # Loader-only payload; individual mods are installed separately beside the app.
 prepare_loader() {
-  local path name folder config_file
+  local path name config_file
   [ "$mod_root" = "$(dirname "$app")" ] || fail "Copy the loader beside the game app, not inside it."
   [ ! -L "$data_root" ] || fail "Loader paths must not be symbolic links."
-  for folder in arm64 x86_64; do
-    path="$data_root/$folder"
-    [ ! -L "$path" ] || fail "Loader paths must not be symbolic links."
-    for name in libmelvor_mod_loader.dylib MelvorModLoader.dll MelvorModLoader.MacOS.dll; do
-      [ -s "$path/$name" ] && [ -f "$path/$name" ] && [ ! -L "$path/$name" ] || fail "Loader files are missing. Copy the complete package first."
-    done
-  done
-  for name in melvor_mod_loader.gd melvor_mod_loader.gdextension; do
-    [ -s "$data_root/$name" ] && [ ! -L "$data_root/$name" ] || fail "Loader startup files are missing."
+  for name in libmelvor_mod_loader.dylib MelvorModLoader.dll MelvorModLoader.MacOS.dll melvor_mod_loader.gd melvor_mod_loader.gdextension; do
+    path="$data_root/$name"
+    [ -s "$path" ] && [ -f "$path" ] && [ ! -L "$path" ] || fail "Loader files are missing. Copy the complete package first."
   done
   [ ! -L "$mod_root/mods" ] || fail "The mods path must not be a symbolic link."
   # An app-internal .NET bootstrap would run first and suppress this external
@@ -77,13 +71,11 @@ prepare_loader() {
       fail "Another .NET loader is configured inside the app. Restore the original app first."
     fi
   done
-  # Archive Utility can propagate the download attribute to the native bridges.
-  for folder in arm64 x86_64; do
-    path="$data_root/$folder/libmelvor_mod_loader.dylib"
-    if /usr/bin/xattr -p com.apple.quarantine "$path" >/dev/null 2>&1; then
-      /usr/bin/xattr -d com.apple.quarantine "$path" || fail "Could not prepare the $folder loader bridge."
-    fi
-  done
+  # Archive Utility can propagate the download attribute to the native bridge.
+  path="$data_root/libmelvor_mod_loader.dylib"
+  if /usr/bin/xattr -p com.apple.quarantine "$path" >/dev/null 2>&1; then
+    /usr/bin/xattr -d com.apple.quarantine "$path" || fail "Could not prepare the loader bridge."
+  fi
   mkdir -p "$mod_root/mods" || fail "Could not create the mods folder."
 }
 

@@ -1,3 +1,6 @@
+# Build the macOS bridge and bootstrap without game files.
+# Before distribution, copy the Windows-built MelvorModLoader.dll into
+# data_MelvorModLoader_macos_arm64_x86_64/.
 workflows:
   macos-payload:
     name: macOS loader payload
@@ -16,6 +19,6 @@ workflows:
           fi
           package="$(/bin/bash Dev/package-macos.sh --payload-only "$CM_BUILD_DIR/dist" | tail -n 1)"
           archive="MelvorModLoader-macos-payload-cm-${PROJECT_BUILD_NUMBER}-${CM_COMMIT:0:7}.zip"
-          ditto -c -k --norsrc --keepParent "$package" "$CM_BUILD_DIR/dist/$archive"
+          mv "$package" "$CM_BUILD_DIR/dist/$archive"
     artifacts:
       - dist/MelvorModLoader-macos-payload-cm-*.zip

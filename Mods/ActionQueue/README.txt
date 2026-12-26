@@ -1,4 +1,4 @@
-Action Queue 0.25.3  -  a mod for Melvor Idle 2
+Action Queue 0.25.4  -  a mod for Melvor Idle 2
 ==============================================
 
 Chains actions: do one thing until a goal is reached, then start the next. For example:
@@ -7,7 +7,7 @@ Works with 16 skills including combat, dungeons and slayer tasks. Not a cheat.
 It also plans for you ("I want 100 Steel Platebodies" -> the steps), keeps several queues
 under a name, and turns a queue into a short code you can share.
 
-Tested with game version 0.11.9 (the update of 16 December 2026) and Melvor Mod Loader 0.3.2.
+Tested with game version 0.11.9 (the update of 21 December 2026) and Melvor Mod Loader 0.3.2.
 
 
 REQUIRES
@@ -154,11 +154,13 @@ THE GAME'S OWN BUTTONS
 ----------------------
 On the Smithing, Crafting, Fletching, Runecrafting, Beastcrafting, Cooking and Herblore
 pages of the game:
-  - "+ Queue" (under the game's Create button) puts the selected recipe at the end of the
-    queue, with the stop option you chose on the page: Recipe Creations, Products Owned,
+  - "+ Queue" (in the right end of the game's Create button) puts the selected recipe at the
+    end of the queue, with the stop option you chose on the page: Recipe Creations, Products Owned,
     Products Gained, Ingredients Spent, Ingredients Remaining or Reach Level (no stop
     option: until it stops by itself). It works even while you lack the materials.
     It always adds at the end, also with "Add at the top" ticked in the queue window.
+    If it is in the way there, untick "Show the "+ Queue" button on the game's recipe pages"
+    under "Queue options" in the queue window.
   - With "The game's Create button adds to the queue" ticked in the queue window, Create
     reads "Add to queue" and does the same. With nothing left in the queue, the recipe is
     started through the queue at once, so the next one you add lines up behind it.
@@ -243,8 +245,8 @@ planner's Add button). Lanes are queues of their own that run at the same time:
     finished as well (see UNEQUIP).
   - As many lanes run at once as Multitask has room for; two lanes that use the same skill
     take turns. With every step in lane 1 the queue works as one list, as before.
-  - Up to 16 lanes: the list offers as many lanes as Multitask runs actions at once (at
-    least five).
+  - Up to 16 lanes: the list offers as many lanes as Multitask runs actions at once. A
+    lane that still has a step in it stays in the list until you move the step out.
   - Lanes are kept in saved queues and share codes.
 
 
@@ -661,8 +663,9 @@ GOOD TO KNOW
   step takes over. Until then fights waited for the game to be open, because the game's
   music broke when a fight started or ended in that time (its "now playing" notice stopped
   showing until the game was restarted). The queue now holds the fight's music while the
-  game is closed and sets it once when you come back. If a game update changes that part of
-  the game, fights wait for the game to be open again, as before.
+  game is closed and sets it once when you come back. (Game 0.11.9 moved that part, and fights
+  waited for the game to be open again until 0.25.4.) If a game update changes it once
+  more, they wait again and MelvorModLoader.log says so.
   Good to know about that time:
     - Gear and food are still only changed while the game is open: an equip step waits for
       that, and the steps after it wait with it. Toolbelt items (since 0.17.0) and fishing
@@ -710,6 +713,9 @@ GOOD TO KNOW
   "start over at the end" on it is not started again and again; and a fight as the idle
   action is stopped (or not started) the same way. When the game itself ends such a fight,
   the step says why too.
+- Queues with many short steps no longer make your save grow. The game notes every action
+  start in the save for 24 hours of that skill's time, which could make it too big for the
+  cloud; the notes its rates never look at are removed twice a minute. Combat is left alone.
 - With "start over at the end" on, a step that waits for its turn in the next round shows how
   it ended the last time ("last time: done: out of runes"), until it starts again.
 - With the Multitask mod's slots on, what you keep running yourself (a fight next to the
@@ -768,6 +774,9 @@ Thank you!
 The arena ticket fix (0.25.2) was reported by DrikeX on Nexus, and the double-click and the
 Edit button first by Quizplz on Nexus. Thank you!
 The clearer window (0.25.3) came from playing it ourselves, and from Quizplz's request. Thank you!
+Pdiddy973 on GitHub made the smaller save and the "+ Queue" button inside Create (0.25.4).
+dersoda's report on Nexus led to the fix for fights while the game is closed, and mwoz asked for
+a lane list that matches Multitask. Thank you!
 
 
 UNINSTALL

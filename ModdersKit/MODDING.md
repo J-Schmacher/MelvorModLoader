@@ -25,13 +25,18 @@ You need:
 Steps:
 
 1. Copy the `ExampleMod` folder from this kit anywhere you like.
-2. If your game is not in `C:\Program Files (x86)\Steam\steamapps\common\Melvor Idle 2`, open
-   `ExampleMod.csproj` and change the `GameDir` line.
+2. If your game is not in `C:\Program Files (x86)\Steam\steamapps\common\Melvor Idle 2` (Windows),
+   `~/.local/share/Steam/steamapps/common/Melvor Idle 2` (Linux) or
+   `~/Library/Application Support/Steam/steamapps/common/Melvor Idle 2` (macOS), open `ExampleMod.csproj`
+   and change the `GameDir` line for your system.
 3. Open a terminal in that folder and run:
 
    ```
    dotnet build -c Release
    ```
+
+   On Linux with the Windows version of the game (through Proton), add `-p:GamePlatform=windows`: the build
+   looks for the native Linux game's folders otherwise.
 
    The project builds straight into the game: `mods\ExampleMod\ExampleMod.dll`.
 4. Start the game, open a character and press **F10** (or pick it in the top bar's **Mods** menu). A panel with your skill levels appears.

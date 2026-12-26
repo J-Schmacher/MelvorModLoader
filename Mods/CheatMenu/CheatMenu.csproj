@@ -3,7 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>CheatMenu</AssemblyName>
     <RootNamespace>CheatMenu</RootNamespace>
-    <Version>0.9.0</Version>
+    <Version>0.9.1</Version>
     <Product>Melvor Idle 2 Cheat Menu</Product>
     <AssemblyTitle>Cheat Menu</AssemblyTitle>
     <Description>Cheat and tuning menu for Melvor Idle 2 (requires Melvor Mod Loader). Opens with F8.</Description>
@@ -13,8 +13,6 @@
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <GameData>..\..\..\data_GamesByMalcs.Melvor2_windows_x86_64</GameData>
-    <LoaderDir>..\..\..\data_MelvorModLoader_windows_x86_64</LoaderDir>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Shared\WindowKey.cs" Link="WindowKey.cs" />

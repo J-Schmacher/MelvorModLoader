@@ -5,13 +5,13 @@ using System.Runtime.InteropServices;
 
 namespace MelvorModLoader;
 
-// The .NET entry point owns game initialization on Windows.
+// On Windows and Linux, the loader takes the game's place as the .NET entry point.
 internal static partial class Bootstrap
 {
     // Keep Godot/game references out of this method until the resolver is installed.
     public static void Run(nint godotDllHandle, nint outManagedCallbacks, nint unmanagedCallbacks, int unmanagedCallbacksSize)
     {
-        InitializePaths("..");
+        InitializePaths();
         ConfigureGameAssemblies(FindGameDataDir());
         StartGame(godotDllHandle, outManagedCallbacks, unmanagedCallbacks, unmanagedCallbacksSize);
         Log.Write("Game started");
@@ -35,7 +35,8 @@ internal static partial class Bootstrap
 
     static string FindGameDataDir()
     {
-        string expected = Path.Combine(GameRoot, "data_GamesByMalcs.Melvor2_windows_x86_64");
+        string platform = OperatingSystem.IsLinux() ? "linuxbsd" : "windows";
+        string expected = Path.Combine(GameRoot, $"data_GamesByMalcs.Melvor2_{platform}_x86_64");
         if (File.Exists(Path.Combine(expected, GameAssemblyName + ".dll")))
             return expected;
         foreach (string dir in Directory.GetDirectories(GameRoot, "data_*"))

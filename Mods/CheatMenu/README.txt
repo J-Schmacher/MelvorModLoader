@@ -1,11 +1,11 @@
-Cheat Menu 0.9.0  -  a mod for Melvor Idle 2
+Cheat Menu 0.9.1  -  a mod for Melvor Idle 2
 ============================================
 
 One window with more than 60 settings and tools: bank slots, XP, game speed, skill bonuses,
 combat, per-skill XP and speed, a loot filter, a list of materials no recipe should ask for,
 and tools that give items, currency and levels.
 
-Tested with game version 0.11.7 (the update of 25 November 2026) and Melvor Mod Loader 0.3.0.
+Tested with game version 0.11.9 (the update of 21 December 2026) and Melvor Mod Loader 0.3.2.
 
 
 REQUIRES
@@ -66,11 +66,18 @@ GOOD TO KNOW
   offline progress.
 - "Skill action speed" and a skill's own speed on the Per skill page multiply: x2 and x4
   together are x8. Together they stop at x20 (no action is left with no time at all).
+  Speeds go in steps of 0.1 (since 0.9.1). You can also type the number.
+- A bonus the game gives to some recipes only (Smelting is 20% faster from a Smithing rank on)
+  does not slow the skill's other recipes down any more (0.9.1). An item that takes 100 ms off
+  an action, like the Runecrafter's Tiara, takes off less the faster you set the skill: at x20
+  it used to leave no time at all, and the game stopped every action.
 - A speed setting also counts for crops that are already growing: change it and the plots
   show their new time at once.
 - Materials page: mark a material (Coal, for example) as "Not needed" and no recipe or item
   upgrade asks for it any more. Your bank is not touched. "Needed again" puts it back.
   Farming recipes follow after the character has been opened again.
+- "Farming: automation without Wine" (Skills page, new in 0.9.1): plots that plant and harvest
+  by themselves cost no Wine. What unlocks the automation in the game is still needed.
 - "Slayer task: most kills" (Combat page): no slayer task asks for more kills than this, e.g. 10,
   at every master. New, rerolled and extended tasks get it at once; a task already running is
   shortened (one already past it ends with its next kill). 0 = the game's own lengths, which grow

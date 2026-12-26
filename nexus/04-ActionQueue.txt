@@ -15,12 +15,18 @@ GEREKSINIM (Requirements):
 Melvor Mod Loader (link the loader's mod page)
 
 YUKLENECEK DOSYALAR (MelvorModLoader_src klasorunden):
-MAIN FILE:  dist\ActionQueue-0.25.3.zip   (name: Action Queue, version 0.25.3)  -  0.25.2 dosyasini Archived yap
+MAIN FILE:  dist\ActionQueue-0.25.4.zip   (name: Action Queue, version 0.25.4)  -  0.25.3 dosyasini Archived yap
 
 YUKLENECEK GORUNTULER (MelvorModLoader_src klasorunden):
 Dev\shots\sira-2-pencere.png (main image), sira-5-yan-yana.png, sira-3-plan.png, sira-4-kayitli.png, sira-1-ekran-seridi.png
 
 DEGISIKLIK LISTESI (Changelogs sekmesi):
+0.25.4
+- Fixed: since game version 0.11.9 the queue stayed at a fight for the whole time the game was closed, even when the fight's goal was reached. Fights start and end while you are away again, and the next step takes over (reported by dersoda, thank you!)
+- Fixed: many short steps could make the save grow too big for the cloud. The game notes every action start in the save, and the queue now clears the notes the game never looks at. Your rates stay the same (made by Pdiddy973 on GitHub, thank you!)
+- The "+ Queue" button sits inside the game's Create button, so it is no longer cut off on long recipes. "Queue options" has a box to hide it (made by Pdiddy973, thank you!)
+- The Lane list shows as many lanes as Multitask runs at once. Before, it never showed fewer than five. A lane that still has a step in it stays in the list (asked by mwoz, thank you!)
+
 0.25.3
 - The window is easier to find your way in. A new step gets a goal that fits it: cutting, mining, fishing, a fight and other actions that never run out get "100 more" or "100 times" instead of "it stops by itself", which kept the next steps from ever starting. If you pick it anyway, the form says so in red
 - The buttons for the selected step are right under the list. What you set once (the action while the queue waits, the game's Create button, the queue's own stop, the saved queue to go on with) is under "Queue options", closed at first, with a short line saying what is set there. The list gets the room and shows about twice as many steps
@@ -259,7 +265,7 @@ Not a cheat: it only presses the buttons you would press, at the moment you woul
 [center][b][url=https://discord.gg/q6aexZZSAf]Join Discord for updates, support and feedback[/url]  |  [url=https://falorfrozen-cmd.github.io/MelvorModLoader/]Wiki and guides[/url]  |  [url=https://github.com/falorfrozen-cmd/MelvorModLoader]Source on GitHub[/url]  |  [url=https://www.patreon.com/cw/ModPact]Support on Patreon[/url][/b][/center]
 
 [size=5][b]Start here[/b][/size]
-This is Action Queue [b]0.25.3[/b], tested on game version [b]0.11.9[/b] (the update of 16 December 2026) with Melvor Mod Loader 0.3.2. Open a character and press [b]F6[/b] (or use the [b]Mods[/b] button in the top bar, where the key can be changed). Drag the window by its title bar to put it where you like; a double-click there centres it again. Its right edge and bottom-right corner make it bigger.
+This is Action Queue [b]0.25.4[/b], tested on game version [b]0.11.9[/b] (the update of 21 December 2026) with Melvor Mod Loader 0.3.2. Open a character and press [b]F6[/b] (or use the [b]Mods[/b] button in the top bar, where the key can be changed). Drag the window by its title bar to put it where you like; a double-click there centres it again. Its right edge and bottom-right corner make it bigger.
 
 [size=5][b]New in 0.25: add at the top[/b][/size]
 Tick [b]Add at the top[/b] (top right, in the row with "Saved queues") and every new step goes first instead of last: the button then reads [b]Add step at the top[/b]. Each one you add goes above the last, so the newest comes first. In lanes it goes to the top of its own lane. A plan from "Plan an item" goes there as one block in its own order, and it counts only what runs now, not the steps it will run before. A running step is never interrupted: the new step starts as soon as there is room. To bring steps that are already in the list up, select them and right-click: [b]Move to top[/b]. Asked for by TiberXtreme: thank you!
@@ -352,7 +358,7 @@ A step can now also wait for a Mastery Guild task: fish at Deep Blue until "Catc
 [size=5][b]New: use the game's own buttons[/b][/size]
 On the Smithing, Crafting, Fletching, Runecrafting, Beastcrafting, Cooking and Herblore pages:
 [list]
-[*][b]+ Queue[/b] (next to the game's Create button): the selected recipe goes to the end of the queue (also with "Add at the top" ticked), with the stop option you chose on the page (Recipe Creations, Products Owned, Products Gained, Ingredients Spent, Ingredients Remaining, Reach Level). It works even while you lack the materials.
+[*][b]+ Queue[/b] (inside the game's Create button, at its right end; "Queue options" can hide it): the selected recipe goes to the end of the queue (also with "Add at the top" ticked), with the stop option you chose on the page (Recipe Creations, Products Owned, Products Gained, Ingredients Spent, Ingredients Remaining, Reach Level). It works even while you lack the materials.
 [*][b]Create itself can do it:[/b] switch on "The game's Create button adds to the queue" in the queue window and Create reads [b]Add to queue[/b]. With nothing left in the queue it starts the recipe through the queue, so the next one lines up behind it.
 [*][b]Stop moves on:[/b] the game's Stop button on a running step ("Stop Cutting", "Stop", "Run"...) takes that step out of the queue and the next one starts. A saved queue keeps it.
 [*][b]Reorder any time:[/b] move steps up and down while the queue runs. The running step is not interrupted; the new order decides what comes next.

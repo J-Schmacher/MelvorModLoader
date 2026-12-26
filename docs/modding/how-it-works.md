@@ -64,11 +64,11 @@ startup script to `device_settings/override.cfg` in the game's user data folder:
 
 ```ini
 [autoload]
-MelvorModLoader="*/path/to/Melvor Idle 2/data_MelvorModLoader_macos/melvor_mod_loader.gd"
+MelvorModLoader="*/path/to/Melvor Idle 2/data_MelvorModLoader_macos_arm64_x86_64/melvor_mod_loader.gd"
 ```
 
-On the first frame, the autoload loads `libmelvor_mod_loader.dylib` from the matching `arm64/` or `x86_64/`
-folder in `data_MelvorModLoader_macos`. The bridge starts `MelvorModLoader.MacOS.dll`, which loads
+On the first frame, the autoload loads `libmelvor_mod_loader.dylib`, a universal binary for Apple Silicon
+and Intel. The bridge starts `MelvorModLoader.MacOS.dll`, which loads
 `MelvorModLoader.dll` into the game's .NET runtime.
 
 ### 2. Starting the game

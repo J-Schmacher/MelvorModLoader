@@ -2,7 +2,7 @@
 
 **Wiki: [falorfrozen-cmd.github.io/MelvorModLoader](https://falorfrozen-cmd.github.io/MelvorModLoader/)** - installing mods, writing your own, the full API, tested recipes.
 
-An unofficial mod loader for **Melvor Idle 2** (Steam, Windows and macOS), plus the mods built on it.
+An unofficial mod loader for **Melvor Idle 2** (Steam, Windows, Linux and macOS), plus the mods built on it.
 
 The loader lets the game load C# mods from a `mods` folder. It changes none of the game's own files, ships no `.exe`, and is easy to remove.
 
@@ -86,30 +86,48 @@ The projects reference the game's DLLs by relative path, so clone into the game 
 
 Then run `dotnet build -c Release` in `Loader` or in any mod folder. Mods need the loader installed first, because they reference `MelvorModLoader.dll` in the game folder.
 
+If the clone is somewhere else, tell the build where the game is, on the command line or once as an environment variable:
+
+```
+dotnet build -c Release -p:GameDir="D:\SteamLibrary\steamapps\common\Melvor Idle 2"
+export GameDir="$HOME/.local/share/Steam/steamapps/common/Melvor Idle 2"
+```
+
+### Linux
+
+The native Linux version of the game (`MelvorIdle2.x86_64`) builds the same way. Its folders end in `_linuxbsd_x86_64` instead of `_windows_x86_64`, and [`Directory.Build.props`](Directory.Build.props) picks those names when you build on Linux. There the loader builds for `linux-x64`, with the Linux .NET runtime. Mod DLLs are the same on both systems. Start the game from Steam: started directly, it relaunches itself through Steam. `Dev/run-test.ps1` is Windows-only.
+
+#### Packaging the Linux zip
+
+On Linux, install the .NET 10 SDK and Python 3. From the repo root, run:
+
+```bash
+bash Dev/package-linux.sh "/absolute/path/to/Melvor Idle 2" "/absolute/output/dir/MelvorModLoader-linux-x86_64.zip"
+```
+
+Use the native Linux x86_64 Steam install as the first argument and an existing output directory outside that install. The script builds against the local game assemblies and leaves the game directory untouched. The ZIP contains the loader and bundled .NET runtime, plus `override.cfg`. It does not contain any game files or mods.
+
 ### macOS
 
-You also need Apple's Command Line Tools (`xcode-select --install`). Put the source folder next to the game app under the name `MelvorModLoader_src`:
+The loader DLL and mods build the same way as on Windows and Linux. [`Directory.Build.props`](Directory.Build.props) picks the right game DLL folder for Apple Silicon or Intel. The loader uses the game's .NET runtime.
 
-```text
-<game folder>/Melvor2.app
-<game folder>/MelvorModLoader_src/        <- this repository
+#### Packaging the macOS zip
+
+On macOS, install the .NET 10 SDK and Apple's Command Line Tools (`xcode-select --install`). From the repo root, run:
+
+```bash
+bash Dev/package-macos.sh "/absolute/path/to/Melvor Idle 2/Melvor2.app" "/absolute/output/dir"
 ```
 
-In `MelvorModLoader_src`, run:
-
-```sh
-/bin/bash ./Dev/build-macos.sh
-```
-
-The loader files are placed beside the app.
+Use the Steam game app as the first argument and an output directory outside the game folder. The ZIP contains the loader, the native bridge for Apple Silicon and Intel, and the launch and removal scripts.
 
 No game files are included here, and none may be added.
 
 ## How it works
 
-### Windows
+### Windows and Linux
 
-`override.cfg` next to `Melvor2.exe` is a standard Godot feature. It tells the engine to load `MelvorModLoader.dll` first. The loader loads the game's own DLL untouched, starts the game normally, and then loads every DLL in `mods`.
+`override.cfg` next to `Melvor2.exe` (`MelvorIdle2.x86_64` on Linux) is a standard Godot feature. It tells the engine to load `MelvorModLoader.dll` first. The loader loads the game's own DLL untouched, starts the game normally, and then loads every DLL in `mods`.
 
 ### macOS
 

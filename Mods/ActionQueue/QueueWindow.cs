@@ -171,6 +171,7 @@ public sealed partial class QueueWindow
     readonly Label _idleState = Style.Label("", Style.Muted, 12);
     readonly CheckBox _idleAlways = new() { Text = Lang.T("window.also_when_queue_not_running", "Also when the queue is not running") };
     readonly CheckBox _gameCreate = new() { Text = Lang.T("window.game_create_button_adds_queue", "The game's Create button adds to the queue") };
+    readonly CheckBox _queueButton = new() { Text = Lang.T("window.show_queue_button", "Show the \"+ Queue\" button on the game's recipe pages") };
     /// <summary>0.25.0 (TiberXtreme on Nexus): new steps from this window go to the top of the list (of their lane).</summary>
     readonly CheckBox _addTop = new() { Text = Lang.T("window.add_top", "Add at the top") };
 
@@ -605,7 +606,7 @@ public sealed partial class QueueWindow
         _idleAlways.TooltipText = Lang.T("window.idle_action_above_also_runs", "ON: the idle action above also runs while the queue is paused, finished or not used at all,\nwhenever your character does nothing. Press Stop on it in the game and it waits until you start something yourself.\nOFF: it only runs while the queue runs and after the queue has finished.");
         _idleAlways.Toggled += on => { if (!_syncing) Queue.SetIdleAlways(on); };
         optionRow.AddChild(_idleAlways);
-        _gameCreate.TooltipText = Lang.T("window.smithing_crafting_fletching_runecrafting_beastcrafting", "ON: on the Smithing, Crafting, Fletching, Runecrafting, Beastcrafting, Cooking and Herblore pages,\nthe game's Create button (it then reads \"Add to queue\") puts the recipe at the end of the queue, with the\nstop option you chose there. With nothing left in the queue, it starts the recipe through the queue.\nThe \"+ Queue\" button next to it always adds to the queue, even when you lack the materials yet.");
+        _gameCreate.TooltipText = Lang.T("window.smithing_crafting_fletching_runecrafting_beastcrafting", "ON: on the Smithing, Crafting, Fletching, Runecrafting, Beastcrafting, Cooking and Herblore pages,\nthe game's Create button (it then reads \"Add to queue\") puts the recipe at the end of the queue, with the\nstop option you chose there. With nothing left in the queue, it starts the recipe through the queue.\nThe \"+ Queue\" button in its right end always adds to the queue, even when you lack the materials yet.");
         _gameCreate.Toggled += on => { if (!_syncing) Queue.SetGameCreate(on); };
         optionRow.AddChild(_gameCreate);
         // "Remove finished" (0.20.0) sits at the right of the "Queue options" row, under the list (0.25.3).
@@ -613,6 +614,10 @@ public sealed partial class QueueWindow
         _removeDone.TooltipText = Lang.T("window.remove_finished.tip", "Takes out the steps that are over: done, skipped or not taken. A step that runs or waits stays.\nWith \"Repeat the queue\" on, a finished step only waits for the next round, so it stays\n(in lanes, only the lanes that run once are cleared).");
         _removeDone.Disabled = true;
         _optionsBox.AddChild(optionRow);
+        _queueButton.TooltipText = Lang.T("window.show_queue_button.tip", "ON: the recipe pages show \"+ Queue\" in the right end of the game's Create button.\nOFF: the button is hidden. Steps can still be added in this window, or with Create\nwhen \"The game's Create button adds to the queue\" is ticked.");
+        _queueButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        _queueButton.Toggled += on => { if (!_syncing) Queue.SetHideQueueButton(!on); };
+        _optionsBox.AddChild(_queueButton);
         _idleState.Visible = false;
         _optionsBox.AddChild(_idleState);
 
@@ -1743,13 +1748,13 @@ public sealed partial class QueueWindow
     }
 
     /// <summary>
-    /// How many lanes the lists offer: as many as Multitask runs actions at once (up to 16), never fewer than five (as
-    /// before) nor than the highest lane a step is in.
+    /// How many lanes the lists offer: as many as Multitask runs actions at once (up to 16), never fewer than the
+    /// highest lane a step is in. (Up to 0.25.3 it never offered fewer than five, the old fixed number.)
     /// </summary>
     static int LanesOffered()
     {
         int used = Queue.Steps.Count == 0 ? 1 : Queue.Steps.Max(st => Math.Clamp(st.Lane, 1, Queue.MaxLanes));
-        return Math.Clamp(Math.Max(Math.Max(Targets.MultitaskCapacity(), used), 5), 1, Queue.MaxLanes);
+        return Math.Clamp(Math.Max(Targets.MultitaskCapacity(), used), 1, Queue.MaxLanes);
     }
 
     void OfferLanes(int count)
@@ -3612,6 +3617,7 @@ public sealed partial class QueueWindow
             : Lang.F("window.options.stop", "stops when {stop}", ("stop", Queue.StopText(stop))));
         if (Queue.Then != "") parts.Add(Lang.F("window.options.then", "then: {name}", ("name", Queue.Shown(Queue.Then))));
         if (Queue.GameCreate) parts.Add(Lang.T("window.options.create", "Create adds to the queue"));
+        if (Queue.HideQueueButton) parts.Add(Lang.T("window.options.no_queue_button", "\"+ Queue\" is hidden"));
         _optionsSummary.Text = parts.Count == 0 ? Lang.T("window.options.none", "nothing set") : string.Join("  ·  ", parts);
         _optionsSummary.TooltipText = _optionsSummary.Text;
     }
@@ -3854,6 +3860,7 @@ public sealed partial class QueueWindow
         _syncing = true;
         _idleAlways.ButtonPressed = Queue.IdleAlways;
         _gameCreate.ButtonPressed = Queue.GameCreate;
+        _queueButton.ButtonPressed = !Queue.HideQueueButton;
         _addTop.ButtonPressed = Queue.AddTop;
         _syncing = false;
         PaintAddLabels();

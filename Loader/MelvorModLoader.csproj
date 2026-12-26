@@ -13,18 +13,22 @@
     <Company>Melvor Mod Loader</Company>
     <Copyright>Copyright (c) 2026 falorfrozen. See LICENSE.</Copyright>
     <Nullable>enable</Nullable>
-    <!-- Ships its own .NET runtime so the loader folder works by plain copy (no junction, no installer). -->
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- Windows and Linux ship their own runtime. On macOS the game starts .NET. -->
+    <RuntimeIdentifier Condition="'$(GamePlatform)' == 'linuxbsd'">linux-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(GamePlatform)' == 'windows'">win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(GamePlatform)' == 'macos' and '$(MacArch)' == 'arm64'">osx-arm64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(GamePlatform)' == 'macos' and '$(MacArch)' == 'x86_64'">osx-x64</RuntimeIdentifier>
     <!-- The Windows package ships the x64 runtime. Both Mac architectures reuse the managed DLL. -->
     <PlatformTarget>AnyCPU</PlatformTarget>
-    <SelfContained>true</SelfContained>
+    <SelfContained Condition="'$(GamePlatform)' != 'macos'">true</SelfContained>
+    <SelfContained Condition="'$(GamePlatform)' == 'macos'">false</SelfContained>
+    <PublishReadyToRun Condition="'$(GamePlatform)' == 'macos'">false</PublishReadyToRun>
     <!-- Same runtime patch version the game ships with. -->
     <RuntimeFrameworkVersion>10.0.15</RuntimeFrameworkVersion>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
     <DebugType>none</DebugType>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <GameData>..\..\data_GamesByMalcs.Melvor2_windows_x86_64</GameData>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="MacOS/**/*.cs" />
