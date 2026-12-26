@@ -88,14 +88,14 @@ public static class Features
 
         // ---------------- Speed ----------------
         new() { Id = "speed.game", Tab = TabSpeed, En = "Game speed", Suffix = "x",
-                Min = 1, Max = 20, Off = 1, Custom = true },
+                Min = 1, Max = 20, Step = 0.1, Off = 1, Custom = true },
         // The passive skills at their normal pace while the rest of the game runs faster (see NormalPace).
         new() { Id = "speed.farmingNormal", Tab = TabSpeed, En = "Farming: normal pace", Kind = FeatureKind.Toggle, Custom = true },
         new() { Id = "speed.ranchingNormal", Tab = TabSpeed, En = "Ranching: normal pace", Kind = FeatureKind.Toggle, Custom = true },
         new() { Id = "speed.actions", Tab = TabSpeed, En = "Skill action speed", Suffix = "x",
-                Min = 1, Max = 20, Off = 1, ToMultiplier = Faster, Globals = { new("GlobalPercentActionInterval", -1) } },
+                Min = 1, Max = 20, Step = 0.1, Off = 1, ToMultiplier = Faster, Globals = { new("GlobalPercentActionInterval", -1) } },
         new() { Id = "speed.spawn", Tab = TabSpeed, En = "Monster respawn speed", Suffix = "x",
-                Min = 1, Max = 20, Off = 1, ToMultiplier = Faster, Stats = { Combat("CombatAction", "PercentSpawnInterval", "Action", -1) } },
+                Min = 1, Max = 20, Step = 0.1, Off = 1, ToMultiplier = Faster, Stats = { Combat("CombatAction", "PercentSpawnInterval", "Action", -1) } },
         new() { Id = "speed.offlineHours", Tab = TabSpeed, En = "Extra offline time limit", Suffix = " h",
                 Max = 720, Stats = { new("OfflineProgress", "FlatOfflineTime", "OfflineProgress", "Component", 3600000) } },
 
@@ -141,6 +141,7 @@ public static class Features
                 Stats = { new("CookingAction", "FlatProficiency", "Cooking", "Action", 1) } },
         new() { Id = "skills.cookingKeepOnFail", Tab = TabSkills, En = "Cooking: keep the ingredients of a failed cook", Kind = FeatureKind.Toggle,
                 Stats = { new("CookingAction", "PreservationChanceOnFail", "Cooking", "Action", 1) } },
+        new() { Id = FarmingWine.Setting, Tab = TabSkills, En = "Farming: automation without Wine", Kind = FeatureKind.Toggle, Custom = true },
         // Only the chance to avoid the damage: setting "Damage Taken" to -100% would make the game roll a number
         // between 1 and 0 for the damage.
         new() { Id = "skills.agilityNoDamage", Tab = TabSkills, En = "Agility: no damage from a failed obstacle", Kind = FeatureKind.Toggle,
@@ -158,7 +159,7 @@ public static class Features
         new() { Id = "combat.damage", Tab = TabCombat, En = "Damage dealt", Suffix = "x",
                 Min = 1, Max = 1000, Off = 1, ToMultiplier = Times, Stats = { Player("PercentDamageDealt", 1) } },
         new() { Id = "combat.attackSpeed", Tab = TabCombat, En = "Attack speed", Suffix = "x",
-                Min = 1, Max = 10, Off = 1, ToMultiplier = Faster, Stats = { Player("PercentAttackInterval", -1) } },
+                Min = 1, Max = 10, Step = 0.1, Off = 1, ToMultiplier = Faster, Stats = { Player("PercentAttackInterval", -1) } },
         new() { Id = "combat.accuracy", Tab = TabCombat, En = "Accuracy", Suffix = "x",
                 Min = 1, Max = 100, Off = 1, ToMultiplier = Times, Stats = { Player("PercentAccuracyRating", 1) } },
         new() { Id = "combat.maxHp", Tab = TabCombat, En = "Maximum hitpoints", Suffix = "x",
@@ -258,7 +259,7 @@ public static class Features
             yield return new Feature
             {
                 Id = $"skill.{name}.speed", Tab = TabPerSkill, En = name + " speed", Skill = name, Column = "speed", Suffix = "x",
-                Min = 1, Max = 20, Off = 1, ToMultiplier = Faster, Stats = ticks ? new() : stats, Custom = ticks
+                Min = 1, Max = 20, Step = 0.1, Off = 1, ToMultiplier = Faster, Stats = ticks ? new() : stats, Custom = ticks
             };
         }
     }
@@ -291,6 +292,7 @@ public static class Features
         ["skills.thievingRareLoot"] = "Multiplies the chance of a target's rare loot.",
         ["skills.cookingProficiency"] = "Adds to your cooking proficiency, so fewer cooks fail. +500 makes every recipe succeed.",
         ["skills.cookingKeepOnFail"] = "A failed cook gives its ingredients back.",
+        [FarmingWine.Setting] = "Plots that run by themselves cost no Wine.",
         ["skills.agilityNoDamage"] = "Failing an agility obstacle no longer hurts you (God mode only covers combat).",
         ["skills.agilityKeepReward"] = "Failing an agility obstacle no longer loses the item reward it was carrying.",
         ["skills.astroKnowledge"] = "Multiplies the Knowledge each study adds to a constellation. Astrology XP is a separate setting.",
