@@ -109,20 +109,17 @@ Use the native Linux x86_64 Steam install as the first argument and an existing 
 
 ### macOS
 
-You also need Apple's Command Line Tools (`xcode-select --install`). Put the source folder next to the game app under the name `MelvorModLoader_src`:
+The loader DLL and mods build the same way as on Windows and Linux. [`Directory.Build.props`](Directory.Build.props) picks the right game DLL folder for Apple Silicon or Intel. The loader uses the game's .NET runtime.
 
-```text
-<game folder>/Melvor2.app
-<game folder>/MelvorModLoader_src/        <- this repository
+#### Packaging the macOS zip
+
+On macOS, install the .NET 10 SDK and Apple's Command Line Tools (`xcode-select --install`). From the repo root, run:
+
+```bash
+bash Dev/package-macos.sh "/absolute/path/to/Melvor Idle 2/Melvor2.app" "/absolute/output/dir"
 ```
 
-In `MelvorModLoader_src`, run:
-
-```sh
-/bin/bash ./Dev/build-macos.sh
-```
-
-The loader files are placed beside the app.
+Use the Steam game app as the first argument and an output directory outside the game folder. The ZIP contains the loader, the native bridge for Apple Silicon and Intel, and the launch and removal scripts.
 
 No game files are included here, and none may be added.
 

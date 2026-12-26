@@ -53,14 +53,26 @@ In it, create a file named **`HelloMelvor.csproj`** with this content:
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>
 
-    <!-- Where the game is installed (Linux, then Windows). Change this if your Steam library is somewhere else. -->
+    <!-- Where the game is installed (Linux, macOS, then Windows). Change this if your Steam library is somewhere else. -->
     <GameDir Condition="'$(GameDir)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">$(HOME)/.local/share/Steam/steamapps/common/Melvor Idle 2</GameDir>
+    <GameDir Condition="'$(GameDir)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">$(HOME)/Library/Application Support/Steam/steamapps/common/Melvor Idle 2</GameDir>
     <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Melvor Idle 2</GameDir>
     <!-- The game's folders end in _windows_x86_64 on Windows and _linuxbsd_x86_64 on Linux. -->
     <GamePlatform Condition="'$(GamePlatform)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">linuxbsd</GamePlatform>
+    <GamePlatform Condition="'$(GamePlatform)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">macos</GamePlatform>
     <GamePlatform Condition="'$(GamePlatform)' == ''">windows</GamePlatform>
-    <GameData>$(GameDir)\data_GamesByMalcs.Melvor2_$(GamePlatform)_x86_64</GameData>
-    <LoaderDir>$(GameDir)\data_MelvorModLoader_$(GamePlatform)_x86_64</LoaderDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(GamePlatform)' == 'macos'">
+    <!-- The game DLLs are inside the app. The loader is beside it. -->
+    <GameApp Condition="'$(GameApp)' == ''">$(GameDir)/Melvor2.app</GameApp>
+    <MacArch Condition="'$(MacArch)' == '' and '$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture)' == 'Arm64'">arm64</MacArch>
+    <MacArch Condition="'$(MacArch)' == ''">x86_64</MacArch>
+    <GameData Condition="'$(GameData)' == ''">$(GameApp)/Contents/Resources/data_GamesByMalcs.Melvor2_macos_$(MacArch)</GameData>
+    <LoaderDir Condition="'$(LoaderDir)' == ''">$(GameDir)/data_MelvorModLoader_macos_arm64_x86_64</LoaderDir>
+  </PropertyGroup>
+  <PropertyGroup>
+    <GameData Condition="'$(GameData)' == ''">$(GameDir)/data_GamesByMalcs.Melvor2_$(GamePlatform)_x86_64</GameData>
+    <LoaderDir Condition="'$(LoaderDir)' == ''">$(GameDir)/data_MelvorModLoader_$(GamePlatform)_x86_64</LoaderDir>
 
     <!-- Build straight into the game: mods\HelloMelvor\HelloMelvor.dll -->
     <OutputPath>$(GameDir)\mods\$(AssemblyName)\</OutputPath>
@@ -85,16 +97,6 @@ In it, create a file named **`HelloMelvor.csproj`** with this content:
 </Project>
 ```
 
-On macOS, replace the path settings from `GameDir` through `LoaderDir` with:
-
-```xml
-    <GameDir Condition="'$(GameDir)' == ''">$(HOME)/Library/Application Support/Steam/steamapps/common/Melvor Idle 2</GameDir>
-    <GameData>$(GameDir)/Melvor2.app/Contents/Resources/data_GamesByMalcs.Melvor2_macos_x86_64</GameData>
-    <LoaderDir>$(GameDir)/data_MelvorModLoader_macos_arm64_x86_64</LoaderDir>
-```
-
-Change `GameDir` if your Steam library is elsewhere. The rest of the project and C# code is shared.
-
 What it does, in plain words:
 
 - **`net10.0`**: the game runs on .NET 10, so your mod targets it too.
@@ -103,6 +105,7 @@ What it does, in plain words:
 - **`GamePlatform`**: the game's folder names end in `_windows_x86_64` on Windows and `_linuxbsd_x86_64` on
   Linux; this picks the right one. The mod you build works on both. If you run the Windows version of the game
   on Linux through Proton, build with `dotnet build -c Release -p:GamePlatform=windows`.
+- **`MacArch`**: on macOS, this picks the game's `arm64` or `x86_64` folder to match the .NET SDK.
 - **`GameData` and `LoaderDir`**: where the game and loader DLL references are found.
 - **`OutputPath`**: the build lands straight in the game's `mods` folder, so there is nothing to copy.
 - **The three references** let your code use the loader (`MelvorModLoader.dll`), the Godot engine

@@ -25,9 +25,10 @@ You need:
 Steps:
 
 1. Copy the `ExampleMod` folder from this kit anywhere you like.
-2. If your game is not in `C:\Program Files (x86)\Steam\steamapps\common\Melvor Idle 2` (Windows) or
-   `~/.local/share/Steam/steamapps/common/Melvor Idle 2` (Linux), open `ExampleMod.csproj` and change the
-   `GameDir` line for your system.
+2. If your game is not in `C:\Program Files (x86)\Steam\steamapps\common\Melvor Idle 2` (Windows),
+   `~/.local/share/Steam/steamapps/common/Melvor Idle 2` (Linux) or
+   `~/Library/Application Support/Steam/steamapps/common/Melvor Idle 2` (macOS), open `ExampleMod.csproj`
+   and change the `GameDir` line for your system.
 3. Open a terminal in that folder and run:
 
    ```
