@@ -182,7 +182,7 @@ Your settings are [b]not written into your save file[/b]. They live in a small f
 [list=1]
 [*]Install [b]Melvor Mod Loader[/b] first (see Requirements).
 [*]Open the game folder: Steam > right-click Melvor Idle 2 > Manage > Browse local files.
-[*]Extract [b]CheatMenu-0.9.0.zip[/b] there. The mod ends up in [b]mods\CheatMenu[/b].
+[*]Extract [b]CheatMenu-0.9.1.zip[/b] there. The mod ends up in [b]mods\CheatMenu[/b].
 [*]Start the game from Steam as usual.
 [/list]
 No installer, no .exe, no script. Nothing is written outside the game folder.
