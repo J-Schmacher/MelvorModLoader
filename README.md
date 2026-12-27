@@ -2,7 +2,7 @@
 
 **Wiki: [falorfrozen-cmd.github.io/MelvorModLoader](https://falorfrozen-cmd.github.io/MelvorModLoader/)** - installing mods, writing your own, the full API, tested recipes.
 
-An unofficial mod loader for **Melvor Idle 2** (Steam, Windows, Linux and macOS), plus the mods built on it.
+An unofficial mod loader for **Melvor Idle 2** (Steam, Windows and Linux), plus the mods built on it. The next loader release will support macOS.
 
 The loader lets the game load C# mods from a `mods` folder. It changes none of the game's own files, ships no `.exe`, and is easy to remove.
 

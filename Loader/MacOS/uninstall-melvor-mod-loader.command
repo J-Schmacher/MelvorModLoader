@@ -8,7 +8,9 @@ root="$(cd "$(dirname "$0")" && pwd -P)"
 directory="$root/data_MelvorModLoader_macos_arm64_x86_64"
 [ ! -L "$directory" ] || fail "Loader paths must not be symbolic links."
 if [ -d "$directory" ]; then
-  [ -z "$(/usr/bin/find "$directory" -type l -print -quit)" ] || fail "The loader contains symbolic links; nothing was removed."
+  link="$(/usr/bin/find "$directory" -type l -print -quit)" ||
+    fail "Could not check the loader folder for symbolic links. Nothing was removed."
+  [ -z "$link" ] || fail "The loader folder contains symbolic links. Nothing was removed."
 fi
 for name in melvor-mod-loader.sh uninstall-melvor-mod-loader.command; do
   [ ! -L "$root/$name" ] || fail "Loader files must not be symbolic links."
